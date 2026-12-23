@@ -34,7 +34,7 @@
 - [x] 5.2 本機跑一次完整流程(測試、建置、冒煙);驗證:L4,全部通過後提交
 - [x] 5.3 取得使用者同意後建立 GitHub 私人 repo 並推送;驗證:`gh repo view` 顯示 PRIVATE,遠端 main 等於本機
 - [x] 5.4 手動試跑,再以關閉試跑的方式觸發一次;驗證:前者每一步成功、可下載 zip 且沒有 Release,後者在第一步失敗
-- [ ] 5.5 取得使用者同意後推送 `v0.1.0`;驗證:Release 只有一個預期的附檔,下載後以 `tools/smoke_windows.ps1` 檢查通過
+- [x] 5.5 取得使用者同意後推送 `v0.1.0`;驗證:Release 只有一個預期的附檔,下載後以 `tools/smoke_windows.ps1` 檢查通過
 
 ## Workflow follow-up
 
