@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=8 format=3]
+[gd_resource type="Theme" load_steps=9 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansTC.ttf" id="1"]
 
@@ -25,6 +25,17 @@ content_margin_top = 10.0
 content_margin_right = 24.0
 content_margin_bottom = 10.0
 bg_color = Color(0.91, 0.69, 0.29, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="disabled"]
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+bg_color = Color(0.8, 0.82, 0.82, 0.6)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -60,6 +71,8 @@ Button/colors/font_color = Color(0.13, 0.25, 0.23, 1)
 Button/colors/font_focus_color = Color(0.13, 0.25, 0.23, 1)
 Button/colors/font_hover_color = Color(0.13, 0.25, 0.23, 1)
 Button/colors/font_pressed_color = Color(0.13, 0.25, 0.23, 1)
+Button/colors/font_disabled_color = Color(0.13, 0.25, 0.23, 0.45)
+Button/styles/disabled = SubResource("disabled")
 Button/styles/focus = SubResource("focus")
 Button/styles/hover = SubResource("hover")
 Button/styles/normal = SubResource("normal")

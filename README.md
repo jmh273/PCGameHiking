@@ -1,6 +1,6 @@
 # 行山
 
-3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。目前是空殼:主選單與資料來源頁。
+3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。目前可以沿玉山主峰線從塔塔加走到主峰。
 
 規劃在 `openspec/`。不可作為實際登山導航。
 
@@ -23,6 +23,16 @@ tools\smoke_windows.ps1    # 檢查打包後的執行檔
 
 `tools\smoke_windows.ps1 -Shots <資料夾>` 會改以視窗模式執行並存下截圖。
 
+## 重新產生山區資料
+
+`data/yushan/` 由 `data/source/` 與內政部 DTM 產生,已放進 repo;只有修改路線、地標或修路面的參數時才需要重跑。需要 [uv](https://docs.astral.sh/uv/)。
+
+```powershell
+uv run tools\build_mountain_data.py yushan
+```
+
+第一次會下載南投縣 DTM(約 63 MB)到 `build\dtm` 並比對雜湊。`route.json` 含 OpenStreetMap 衍生資料(ODbL),把執行檔交給別人之前,要備妥這份資料的提供方式。
+
 ## 發版
 
 1. 修改 `project.godot` 的 `config/version`(版號只寫在這裡),提交並推送。
@@ -33,4 +43,4 @@ tools\smoke_windows.ps1    # 檢查打包後的執行檔
 
 ## 加入素材
 
-放進 `assets/` 的第三方檔案都要登記在 `assets/credits.json`(名稱、作者、來源網址、授權、檔案),否則單元測試會失敗。登記後會自動出現在「資料來源」頁。
+放進 `assets/` 或 `data/` 的第三方檔案都要登記在 `assets/credits.json`(名稱、作者、來源網址、授權、檔案),否則單元測試會失敗。登記後會自動出現在「資料來源」頁。

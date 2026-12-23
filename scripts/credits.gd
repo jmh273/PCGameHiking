@@ -10,7 +10,7 @@ static func load_entries(path := PATH) -> Array:
 	return data if data is Array else []
 
 
-## 回傳問題清單;files 是 assets/ 下實際存在、需要登記的檔案(相對路徑)。
+## 回傳問題清單;files 是 實際存在、需要登記的檔案(相對於專案根目錄)。
 static func find_problems(entries: Array, files: Array) -> Array[String]:
 	var problems: Array[String] = []
 	var listed := {}

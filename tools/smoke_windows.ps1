@@ -28,12 +28,13 @@ try {
 
     if ($r.version -ne $ExpectedVersion) { Stop-Smoke 'VERSION' "exe reports '$($r.version)', expected '$ExpectedVersion'" }
     if ($r.scene -ne 'res://scenes/main_menu.tscn' -or -not $r.credits_visible) { Stop-Smoke 'SCENE' "scene '$($r.scene)', credits visible: $($r.credits_visible)" }
-    if ($r.credits_count -lt 2) { Stop-Smoke 'CREDITS' "only $($r.credits_count) entries" }
+    if ($r.credits_count -lt 4) { Stop-Smoke 'CREDITS' "only $($r.credits_count) entries" }
+    if ($r.trail.scene -ne 'res://scenes/trail_game.tscn' -or $r.trail.km -lt 1.7 -or $r.trail.elevation -lt 2700) { Stop-Smoke 'TRAIL' "trail did not load or progress; after 60 minutes: $($r.trail.km)K, $($r.trail.elevation) m" }
     if ($r.font -notlike 'Noto Sans TC*' -or $r.missing_glyphs) { Stop-Smoke 'FONT' "font '$($r.font)', missing '$($r.missing_glyphs)'" }
     if ($r.user_dir.Replace('/', '\') -ne "$env:APPDATA\PCGameHiking") { Stop-Smoke 'USERDIR' $r.user_dir }
     if (-not ($r.files -like 'res://scenes/main_menu.tscn*')) { Stop-Smoke 'CONTENTS' 'file list does not contain the main menu, so it proves nothing' }
-    $forbidden = @($r.files | Where-Object { $_ -match '^res://(addons|tests|tools|openspec|docs|build|\.git|\.claude)/|README|gutconfig|\.(pfx|p12|pem|env)$' })
+    $forbidden = @($r.files | Where-Object { $_ -match '^res://(addons|tests|tools|openspec|docs|build|data/source|\.git|\.claude)/|README|gutconfig|\.(pfx|p12|pem|env)$' })
     if ($forbidden) { Stop-Smoke 'CONTENTS' ("development files in the exe: " + ($forbidden[0..4] -join ', ')) }
     if ((Get-Listing) -ne $before) { Stop-Smoke 'WRITES' 'the app folder changed after running' }
-    Write-Host "Smoke OK: v$($r.version), renderer $($r.renderer), $($r.files.Count) packed files"
+    Write-Host "Smoke OK: v$($r.version), trail $([math]::Round($r.trail.km, 1))K, renderer $($r.renderer), $($r.files.Count) packed files"
 } finally { Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue }

@@ -11,6 +11,37 @@
     "author": "Adobe、Google",
     "source": "https://github.com/google/fonts/tree/main/ofl/notosanstc",
     "license": "SIL Open Font License 1.1",
-    "files": ["fonts/NotoSansTC.ttf", "fonts/NotoSansTC-OFL.txt"]
+    "files": [
+      "assets/fonts/NotoSansTC.ttf",
+      "assets/fonts/NotoSansTC-OFL.txt"
+    ]
+  },
+  {
+    "name": "2026年版全臺灣20公尺網格數值地形模型DTM資料",
+    "author": "內政部,2026年",
+    "source": "https://data.gov.tw/dataset/178729",
+    "license": "政府資料開放授權條款-第1版(https://data.gov.tw/license)",
+    "files": [
+      "data/yushan/terrain.bin"
+    ]
+  },
+  {
+    "name": "步道與地標",
+    "author": "© OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0(https://www.openstreetmap.org/copyright)",
+    "files": [
+      "data/yushan/route.json",
+      "data/source/yushan-osm.json"
+    ]
+  },
+  {
+    "name": "里程與路段時間",
+    "author": "參考健行筆記",
+    "source": "https://hiking.biji.co/index.php?act=detail&id=2138",
+    "license": "僅引用事實數值",
+    "files": [
+      "data/source/yushan.json"
+    ]
   }
 ]

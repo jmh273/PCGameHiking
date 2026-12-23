@@ -1,0 +1,43 @@
+{
+  "id": "yushan",
+  "name": "玉山主峰線",
+  "dtm": {
+    "file": "nantou.zip",
+    "url": "https://www.tgos.tw:443/MDE/VirtualDir_TC/Product/ece449b3-93b9-4f3a-9c33-2cffe2cee92a/%E5%88%86%E5%B9%85_%E5%8D%97%E6%8A%95%E7%B8%A320MDEM%282026%29.zip",
+    "sha256": "09b7de634a3fa4543191d745eedf4fd2dd48535970446d4a05f92ed83a82ce84",
+    "sheets": ["95191005","95191006","95191007","95191008","95191009","95191015","95191016","95191017","95191018","95191019","95202095","95202096","95202097","95202098","95202099"]
+  },
+  "bounds": [235460, 2593900, 248320, 2602280],
+  "main_ways": [60039572,893894750,893894755,893894751,893894753,893894752,893894754,893894749],
+  "milestones": {"0.5":746259917,"1":746259930,"1.5":746259987,"2":7174304676,"2.5":7174304675,"3":7174304674,"3.5":7174304672,"4":12228028487,"4.5":746259861,"5.5":7174304666,"6":746260499,"6.5":746260703,"7":7174304665,"7.5":7174304664,"8":7174304663,"9":9812766954},
+  "places": [
+    {"id":"trailhead","name":"塔塔加登山口","km":0,"osm":8103960342,"kind":"scene","start":true,"exit":true},
+    {"id":"menglu","name":"孟祿亭","km":1.7,"osm":1478679906,"kind":"scene"},
+    {"id":"front_fork","name":"前峰登山口","km":2.7,"osm":7856822483,"kind":"fork"},
+    {"id":"white_forest","name":"白木林休憩亭","km":5,"osm":1478679920,"kind":"scene"},
+    {"id":"great_cliff","name":"大峭壁","km":6.7,"kind":"scene"},
+    {"id":"paiyun","name":"排雲山莊","km":8.5,"osm":9812742747,"kind":"scene","fork":true},
+    {"id":"south_fork","name":"主南岔路","km":9.2,"osm":746260781,"kind":"fork"},
+    {"id":"juniper","name":"圓柏與碎石坡","km":9.7,"kind":"scene"},
+    {"id":"wind_gap","name":"風口","km":10.6,"kind":"scene"},
+    {"id":"north_fork","name":"主北岔路","km":10.7,"osm":8103960330,"kind":"fork"},
+    {"id":"summit","name":"玉山主峰","km":10.9,"osm":3428095932,"kind":"scene","goal":true,"fork":true}
+  ],
+  "segments": [
+    {"from":"trailhead","to":"menglu","up":50},
+    {"from":"menglu","to":"front_fork","up":35},
+    {"from":"front_fork","to":"great_cliff","up":115},
+    {"from":"great_cliff","to":"paiyun","up":50},
+    {"from":"paiyun","to":"south_fork","up":45},
+    {"from":"south_fork","to":"north_fork","up":90},
+    {"from":"north_fork","to":"summit","up":25}
+  ],
+  "down_ratio": 0.65,
+  "branches": [
+    {"at":"front_fork","name":"玉山前峰","toward":625249201,"open":false},
+    {"at":"paiyun","name":"玉山西峰","toward":3355904061,"open":false},
+    {"at":"south_fork","name":"圓峰、南峰","toward":3428077866,"open":false},
+    {"at":"north_fork","name":"玉山北峰、八通關","toward_way":60039568,"open":false},
+    {"at":"summit","name":"玉山東峰","toward":625245738,"open":false}
+  ]
+}

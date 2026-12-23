@@ -1,22 +1,24 @@
 extends GutTest
 
 ## 自製、不需登記的檔案。
-const OWN_FILES := ["credits.json", "theme.tres", "icon/icon.svg"]
+const OWN_FILES := ["assets/credits.json", "assets/theme.tres", "assets/icon/icon.svg"]
 
 
-func _asset_files(dir := "res://assets", prefix := "") -> Array:
+func _asset_files(dir: String) -> Array:
 	var found := []
-	for file in DirAccess.get_files_at(dir):
-		if file.get_extension() not in ["import", "uid"] and prefix + file not in OWN_FILES:
-			found.append(prefix + file)
-	for sub in DirAccess.get_directories_at(dir):
-		found.append_array(_asset_files(dir.path_join(sub), prefix + sub + "/"))
+	for file in DirAccess.get_files_at("res://" + dir):
+		var path := dir.path_join(file)
+		if file.get_extension() not in ["import", "uid"] and path not in OWN_FILES:
+			found.append(path)
+	for sub in DirAccess.get_directories_at("res://" + dir):
+		found.append_array(_asset_files(dir.path_join(sub)))
 	return found
 
 
 func test_all_shipped_assets_are_registered():
-	var files := _asset_files()
-	assert_has(files, "fonts/NotoSansTC.ttf", "掃描必須看得到已知存在的字型")
+	var files := _asset_files("assets") + _asset_files("data")
+	for known in ["assets/fonts/NotoSansTC.ttf", "data/yushan/route.json"]:
+		assert_has(files, known, "掃描必須看得到已知存在的檔案")
 	assert_eq(Credits.find_problems(Credits.load_entries(), files), [] as Array[String])
 
 
