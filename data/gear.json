@@ -1,0 +1,17 @@
+{
+  "limit": 8.0,
+  "items": [
+    {"id": "raincoat", "name": "雨衣", "kg": 0.6, "max": 1, "note": "擋雨擋風"},
+    {"id": "jacket", "name": "保暖外套", "kg": 0.8, "max": 1, "note": "保暖,走動時易流汗"},
+    {"id": "dry_clothes", "name": "備用乾衣", "kg": 0.6, "max": 1, "note": "衣物濕透時換一次"},
+    {"id": "hat_gloves", "name": "毛帽手套", "kg": 0.3, "max": 1, "note": "少量保暖"},
+    {"id": "headlamp", "name": "頭燈", "kg": 0.2, "max": 1, "note": "入夜後不會走太慢"},
+    {"id": "poles", "name": "登山杖", "kg": 0.6, "max": 1, "note": "省體力,下坡較快"},
+    {"id": "water", "name": "水 1 公升", "kg": 1.0, "max": 4, "note": "自動飲用"},
+    {"id": "food", "name": "行動糧", "kg": 0.4, "max": 4, "note": "自動食用"},
+    {"id": "stove", "name": "爐具", "kg": 0.9, "max": 1, "note": "停下時回溫較快"},
+    {"id": "sleeping_bag", "name": "睡袋", "kg": 1.2, "max": 1, "note": "過夜恢復更多體力"},
+    {"id": "altitude_medicine", "name": "高山症預防藥", "kg": 0.1, "max": 1, "note": "高山症增加較慢"},
+    {"id": "blanket", "name": "急救毯", "kg": 0.2, "max": 1, "note": "失溫且停下時保溫"}
+  ]
+}

@@ -7,6 +7,7 @@ signal playable
 const TIME_SCALE := 20.0
 const FOLDER := "res://data/yushan/"
 
+var expedition: Expedition
 var journey: Journey
 var is_playable := false
 
@@ -21,16 +22,22 @@ func _ready() -> void:
 	%Hud.leave_confirmed.connect(_leave)
 	var route := RouteNetwork.load_file(FOLDER + "route.json")
 	var terrain := TerrainData.load_file(FOLDER + "terrain.bin")
-	if not route or not terrain:
-		%LoadingText.text = "找不到路線資料,請重新解壓縮遊戲"
+	if not TripSetup.gear:
+		TripSetup.renew(0)
+	if not route or not terrain or not TripSetup.gear:
+		%LoadingText.text = "找不到遊戲資料,請重新解壓縮遊戲"
 		return
 	journey = Journey.new(route, route.plan_between(route.places_with("start")[0]["id"], route.places_with("goal")[0]["id"]))
+	expedition = Expedition.new(journey, TripSetup.weather, TripSetup.gear, TripSetup.seed_value)
 	await get_tree().process_frame
 	await %Terrain.build(terrain)
 	%Trail.build(journey, terrain)
 	_camera.terrain = terrain
 	_facing = _path_direction()
-	%Hud.setup(journey)
+	%Weather.environment = %Environment.environment
+	%Weather.sun = %Sun
+	%Weather.lamp = %Lamp
+	%Hud.setup(expedition)
 	%Hud.visible = true
 	%Loading.visible = false
 	_update_view(0.0)
@@ -40,7 +47,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	journey.advance(delta * TIME_SCALE / 60.0)
+	expedition.advance(delta * TIME_SCALE / 60.0)
 	_update_view(delta)
 	%Hud.refresh(delta)
 
@@ -63,6 +70,7 @@ func _update_view(delta: float) -> void:
 	_hiker.basis = Basis.looking_at(_facing)
 	_hiker.stride(journey.distance, journey.pace != Journey.Pace.STOP)
 	_camera.follow(at, _facing)
+	%Weather.show_weather(expedition.current_weather(), journey.clock, at, expedition.gear.has("headlamp"), delta)
 
 
 func _leave() -> void:

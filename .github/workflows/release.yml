@@ -57,6 +57,9 @@ jobs:
       - name: Check packaged build
         run: tools\smoke_windows.ps1
 
+      - name: Check updater
+        run: tools\check_update.ps1
+
       - uses: actions/upload-artifact@v7
         with:
           name: windows-build

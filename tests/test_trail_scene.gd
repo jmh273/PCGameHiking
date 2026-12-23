@@ -6,6 +6,8 @@ var journey: Journey
 
 
 func before_all() -> void:
+	TripSetup._last = {}
+	TripSetup.renew(1)
 	game = load("res://scenes/trail_game.tscn").instantiate()
 	add_child(game)
 	if not game.is_playable:
@@ -22,6 +24,8 @@ func after_all() -> void:
 func before_each() -> void:
 	journey.heading = 1
 	journey.clock = 480.0
+	game.expedition.state = HikerState.new()
+	hud.show_all = false
 	hud.set_pace(Journey.Pace.STOP)
 	game.jump_to(0.0)
 	hud.refresh(10.0)
@@ -164,3 +168,58 @@ func test_pause_and_leave_confirmation():
 	hud.get_node("%ResumeButton").pressed.emit()
 	assert_false(get_tree().paused)
 	assert_false(hud.get_node("%PausePanel").visible)
+
+
+func test_condition_hidden_until_tab_or_danger():
+	assert_false(hud.get_node("%Condition").visible)
+	_key(KEY_TAB)
+	assert_true(hud.get_node("%Condition").visible)
+	assert_string_contains(Glyphs.texts_in(hud.get_node("%Condition")), "高山症")
+	_key(KEY_TAB)
+	assert_false(hud.get_node("%Condition").visible)
+	game.expedition.state.temperature = 35.2
+	hud.refresh(0.0)
+	assert_true(hud.get_node("%Condition").visible)
+	assert_true(hud._rows["temperature"][0].visible)
+	assert_eq(hud._rows["temperature"][2].text, "35.2°C 失溫")
+	assert_false(hud._rows["stamina"][0].visible)
+
+
+func test_weather_and_clothes():
+	assert_eq(hud.get_node("%WeatherName").text, Weather.NAMES[game.expedition.current_weather()])
+	hud.get_node("%JacketButton").button_pressed = true
+	assert_true(game.expedition.gear.worn["jacket"])
+	hud.get_node("%JacketButton").button_pressed = false
+	assert_false(game.expedition.gear.worn["jacket"])
+	game.expedition.gear.counts["raincoat"] = 0
+	hud.refresh(0.0)
+	assert_true(hud.get_node("%RaincoatButton").disabled)
+	game.expedition.gear.counts["raincoat"] = 1
+
+
+func test_sleep_button_at_hut_only():
+	assert_false(hud.get_node("%Hut").visible)
+	game.jump_to(journey.place_distances()["paiyun"])
+	journey.clock = 720.0
+	hud.refresh(0.0)
+	assert_true(hud.get_node("%Hut").visible)
+	assert_true(hud.get_node("%SleepButton").disabled)
+	assert_string_contains(hud.get_node("%SleepButton").text, "14:00")
+	journey.clock = 900.0
+	hud.refresh(0.0)
+	hud.get_node("%SleepButton").pressed.emit()
+	assert_eq(hud.get_node("%Clock").text, "第 2 天 05:00")
+	assert_string_contains(hud.get_node("%HutForecast").text, "今日預報")
+
+
+func test_exhausted_disables_pace():
+	game.expedition.state.exhausted = true
+	hud.refresh(0.0)
+	assert_true(hud.get_node("%NormalButton").disabled)
+
+
+func test_rescue_panel():
+	game.expedition.rescued.emit("失溫")
+	assert_true(hud.get_node("%RescuePanel").visible)
+	assert_string_contains(hud.get_node("%RescueText").text, "失溫\n08:00 0.0K")
+	hud.get_node("%RescuePanel").visible = false

@@ -32,6 +32,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "0 m"
 
+[node name="WeatherName" type="Label" parent="Status/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "晴"
+
 [node name="PlaceTitle" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
@@ -58,6 +64,48 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
 theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Condition" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 24.0
+offset_top = 118.0
+mouse_filter = 2
+
+[node name="ConditionRows" type="GridContainer" parent="Condition"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 8
+columns = 3
+mouse_filter = 2
+
+[node name="Hut" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 222.0
+grow_horizontal = 2
+theme_override_constants/separation = 10
+mouse_filter = 2
+
+[node name="SleepButton" type="Button" parent="Hut"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "過夜"
+
+[node name="HutForecast" type="Label" parent="Hut"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
+theme_override_constants/outline_size = 8
 horizontal_alignment = 1
 
 [node name="Bottom" type="MarginContainer" parent="."]
@@ -126,6 +174,27 @@ custom_minimum_size = Vector2(88, 0)
 layout_mode = 2
 focus_mode = 0
 text = "掉頭"
+
+[node name="Gap2" type="Control" parent="Bottom/Rows/Buttons"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="JacketButton" type="Button" parent="Bottom/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "外套"
+
+[node name="RaincoatButton" type="Button" parent="Bottom/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "雨衣"
 
 [node name="BarPanel" type="PanelContainer" parent="Bottom/Rows"]
 layout_mode = 2
@@ -201,3 +270,41 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 text = "取消"
+
+[node name="RescuePanel" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("dim")
+
+[node name="Center" type="CenterContainer" parent="RescuePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="PanelContainer" parent="RescuePanel/Center"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="RescuePanel/Center/Box"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="RescueTitle" type="Label" parent="RescuePanel/Center/Box/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "待援"
+horizontal_alignment = 1
+
+[node name="RescueText" type="Label" parent="RescuePanel/Center/Box/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="RescueButton" type="Button" parent="RescuePanel/Center/Box/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+text = "回主選單"

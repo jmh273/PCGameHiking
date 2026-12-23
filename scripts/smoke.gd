@@ -59,6 +59,19 @@ func _walk(menu: Node, shots: String) -> Dictionary:
 	var menu_path := menu.scene_file_path
 	menu.get_node("%StartButton").pressed.emit()
 	await get_tree().scene_changed
+	await _settle()
+	var prepare := get_tree().current_scene
+	await _shot(shots, "prepare")
+	var font := ThemeDB.get_project_theme().default_font
+	var missing := Glyphs.missing(font, Glyphs.texts_in(prepare))
+	if prepare.get_node("%GoButton").disabled:   # 裝備資料讀不到,交給檢查腳本回報
+		var reason: String = prepare.get_node("%Weight").text
+		get_tree().change_scene_to_file(menu_path)
+		await get_tree().scene_changed
+		return {"scene": reason, "km": -1.0, "elevation": 0.0, "missing_glyphs": ""}
+	TripSetup.weather = Weather.new(1)
+	prepare.get_node("%GoButton").pressed.emit()
+	await get_tree().scene_changed
 	var game := get_tree().current_scene
 	var trail_path := game.scene_file_path
 	if not game.journey:   # 路線資料讀不到,交給檢查腳本回報
@@ -71,19 +84,22 @@ func _walk(menu: Node, shots: String) -> Dictionary:
 	var hud := game.get_node("%Hud")
 	hud.set_pace(Journey.Pace.NORMAL)
 	await _settle()
-	game.journey.advance(60.0)
+	game.expedition.advance(90.0)
+	hud.show_all = true
+	hud.refresh(0.0)
 	await _settle()
 	var here: Dictionary = game.journey.current()
 	var signs := ""
 	for label: Label3D in get_tree().get_nodes_in_group("sign_labels"):
 		signs += label.text
-	var font := ThemeDB.get_project_theme().default_font
 	var result := {
 		"scene": trail_path,
 		"km": here["km"],
 		"elevation": here["position"].y,
 		"elevation_text": hud.get_node("%Elevation").text,
-		"missing_glyphs": Glyphs.missing(font, Glyphs.texts_in(game) + signs),
+		"stamina": game.expedition.state.stamina,
+		"gear_kg": game.expedition.gear.weight(),
+		"missing_glyphs": missing + Glyphs.missing(font, Glyphs.texts_in(game) + signs),
 	}
 	hud.leave_confirmed.emit()
 	await get_tree().scene_changed

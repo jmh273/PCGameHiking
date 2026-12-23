@@ -21,6 +21,7 @@ Invoke-Godot $godot @('--headless', '-s', 'res://tools/write_licenses.gd', '--',
 if (-not (Test-Path "$stage\licenses\Godot-LICENSES.txt")) { throw 'Godot license file was not written.' }
 Copy-Item "$ProjectRoot\assets\fonts\NotoSansTC-OFL.txt" "$stage\licenses"
 Copy-Item "$PSScriptRoot\player_readme.txt" "$stage\README.txt"
+Copy-Item "$PSScriptRoot\player\*" $stage
 
 $fileVersion = (Get-Item "$stage\PCGameHiking.exe").VersionInfo.FileVersion
 if ($fileVersion -notmatch "^$([regex]::Escape($version))(\.0)?$") { throw "exe file version is '$fileVersion', expected $version." }

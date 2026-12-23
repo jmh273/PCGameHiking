@@ -8,7 +8,10 @@
 畫面異常或打不開時,在這個資料夾開啟命令提示字元,執行:
   PCGameHiking.exe --rendering-driver opengl3
 
-存檔與設定位於 %APPDATA%\PCGameHiking,更新版本時直接換掉執行檔即可。
+存檔與設定位於 %APPDATA%\PCGameHiking,更新不會動到。
+
+更新:關閉遊戲後執行 update.bat,會下載最新版並換掉舊檔,完成後開啟遊戲。
+專案不公開時,電腦要先安裝 GitHub CLI 並用有權限的帳號執行過 gh auth login。
 
 本遊戲不可作為實際登山導航。
 授權文件在 licenses 資料夾。

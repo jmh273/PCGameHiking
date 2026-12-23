@@ -19,6 +19,8 @@ var clock: float
 ## 沿行程的距離(公尺)。
 var distance := 0.0
 var total_length := 0.0
+## 負重、狀態與天氣造成的時間倍率。
+var slowdown := 1.0
 
 var _starts := PackedFloat32Array()
 
@@ -50,7 +52,7 @@ func advance(minutes: float) -> void:
 		var item: Dictionary = plan[step]
 		var length := route.segment_length(item["index"])
 		var forward: bool = item["forward"] == (heading > 0)
-		var speed: float = length / (route.minutes(item["index"], forward) * PACE_FACTOR[pace])
+		var speed: float = length / (route.minutes(item["index"], forward) * PACE_FACTOR[pace] * slowdown)
 		var edge := _starts[step] + (length if heading > 0 else 0.0)
 		var needed := absf(edge - distance) / speed
 		if needed > left:

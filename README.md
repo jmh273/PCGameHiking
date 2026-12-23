@@ -1,6 +1,6 @@
 # 行山
 
-3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。目前可以沿玉山主峰線從塔塔加走到主峰。
+3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。目前可以沿玉山主峰線從塔塔加走到主峰並下山,途中要顧體力、體溫、水分、熱量與高山症,也會遇到天氣變化。
 
 規劃在 `openspec/`。不可作為實際登山導航。
 
@@ -19,9 +19,22 @@ tools\setup_godot.ps1      # 安裝 Godot(只需一次)
 tools\test.ps1             # 單元測試
 tools\build_windows.ps1    # 產出 build\PCGameHiking-v<版號>-windows-x64.zip
 tools\smoke_windows.ps1    # 檢查打包後的執行檔
+tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 ```
 
 `tools\smoke_windows.ps1 -Shots <資料夾>` 會改以視窗模式執行並存下截圖。
+
+調整 `rules/` 或 `data/gear.json` 的數值後,用批次模擬看各種走法的勝敗(約 25 秒):
+
+```powershell
+& C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd
+```
+
+## 操作
+
+- 下方按鈕切換停下、慢、正常、快,以及掉頭、穿脫外套與雨衣。
+- 按住或按下 Tab 看五項狀態;某一項危險時會自己出現。
+- 下午 2 點後在排雲山莊可以過夜。
 
 ## 重新產生山區資料
 
@@ -40,6 +53,8 @@ uv run tools\build_mountain_data.py yushan
 3. 推送同版號的 tag,例如 `v0.1.0`。檢查通過後會自動建立 Release。
 
 已用過的 tag 不重用;有問題就發下一個修正版。
+
+壓縮檔內附 `update.bat`:玩家執行後會下載最新的 Release、比對雜湊並換掉舊檔。專案維持私人時,那台電腦要有 `gh auth login` 或 `GH_TOKEN`。v0.2.0 以前的資料夾沒有這個檔,把新版壓縮檔裡的 `update.bat` 與 `update.ps1` 放進去即可使用。
 
 ## 加入素材
 

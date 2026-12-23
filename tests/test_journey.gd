@@ -123,3 +123,10 @@ func test_loop_returns_to_start_in_one_direction():
 func test_plan_prefers_faster_direction():
 	# a → c:順走 40 分,反走最後一段只要 10 分。
 	assert_eq(_loop().plan_between("a", "c"), [{"index": 2, "forward": false}])
+
+
+func test_slowdown_stretches_time():
+	var journey := _yushan()
+	journey.slowdown = 1.5
+	journey.pace = Journey.Pace.NORMAL
+	assert_almost_eq(_arrival(journey, 1.0) - 480.0, 615.0, 1.0)
