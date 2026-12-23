@@ -15,6 +15,43 @@ function Get-ExeVersion([string]$Path) {
     return [version]('{0}.{1}.{2}' -f $v.FileMajorPart, $v.FileMinorPart, $v.FileBuildPart)
 }
 
+# Streams the file and prints a line every 3 seconds. The built-in progress bar makes PowerShell 5.1 very slow.
+# .NET drops the Authorization header when GitHub redirects to its storage.
+function Save-Download([string]$Url, [hashtable]$Headers, [string]$Path) {
+    $response = $null; $file = $null
+    try {
+        $request = [Net.HttpWebRequest][Net.WebRequest]::Create($Url)
+        $request.UserAgent = $Headers['User-Agent']
+        $request.Accept = 'application/octet-stream'
+        if ($Headers['Authorization']) { $request.Headers['Authorization'] = $Headers['Authorization'] }
+        $request.Timeout = 60000; $request.ReadWriteTimeout = 60000
+        $response = $request.GetResponse()
+        $total = $response.ContentLength
+        $stream = $response.GetResponseStream()
+        $file = [IO.File]::Create($Path)
+        $buffer = New-Object byte[] 65536
+        $done = [long]0; $next = 3; $clock = [Diagnostics.Stopwatch]::StartNew()
+        while (($read = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            $file.Write($buffer, 0, $read); $done += $read
+            $seconds = $clock.Elapsed.TotalSeconds
+            if ($seconds -ge $next -and $total -gt 0) {
+                $left = [TimeSpan]::FromSeconds([math]::Ceiling(($total - $done) * $seconds / $done))
+                Write-Host ([string]::Format([Globalization.CultureInfo]::InvariantCulture, 'Downloaded {0:0} of {1:0} MB ({2}%), {3:0.0} MB/s, {4}:{5:00} left',
+                    ($done / 1MB), ($total / 1MB), [math]::Floor($done * 100 / $total), ($done / 1MB / $seconds), [math]::Floor($left.TotalMinutes), $left.Seconds))
+                $next = $seconds + 3
+            }
+        }
+        if ($total -ge 0 -and $done -ne $total) { throw "got $done of $total bytes" }
+    } catch {
+        $reason = $_.Exception
+        while ($reason.InnerException) { $reason = $reason.InnerException }
+        throw "The download stopped early. Check the network and try again. ($($reason.Message))"
+    } finally {
+        if ($file) { $file.Close() }
+        if ($response) { $response.Close() }
+    }
+}
+
 try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $headers = @{ 'User-Agent' = 'PCGameHiking-updater' }
@@ -50,8 +87,7 @@ try {
     if ($asset.digest -notmatch '^sha256:[0-9a-f]{64}$') { throw "Release v$latest has no checksum." }
     New-Item -ItemType Directory $temp | Out-Null
     Write-Host ('Downloading {0:N0} MB...' -f ($asset.size / 1MB))
-    $headers['Accept'] = 'application/octet-stream'
-    Invoke-WebRequest $asset.url -Headers $headers -OutFile "$temp\new.zip" -UseBasicParsing
+    Save-Download $asset.url $headers "$temp\new.zip"
     if ((Get-FileHash "$temp\new.zip" -Algorithm SHA256).Hash -ne $asset.digest.Substring(7)) { throw 'The download is damaged (checksum mismatch). Try again.' }
     Expand-Archive "$temp\new.zip" "$temp\new"
     if ((Get-ExeVersion "$temp\new\PCGameHiking.exe") -ne $latest) { throw 'The downloaded game has the wrong version.' }
