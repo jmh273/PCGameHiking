@@ -35,4 +35,4 @@ func test_summit_is_colder_and_windier():
 	var weather := Weather.new(1)
 	for clock in range(0, 2880, 120):
 		assert_lt(weather.temperature(clock, 3944.0), weather.temperature(clock, 2606.0))
-		assert_gt(weather.wind(clock, 3944.0, 10.9), weather.wind(clock, 2606.0, 0.0))
+		assert_gt(weather.wind(clock, 3944.0), weather.wind(clock, 2606.0))

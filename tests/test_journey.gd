@@ -20,9 +20,11 @@ func _loop() -> RouteNetwork:
 	return RouteNetwork.from_data({"id": "loop", "name": "環", "places": places, "segments": segments})
 
 
+## 岔路停下另外在 test_route_choice 測,這裡關閉支線。
 func _yushan() -> Journey:
 	var route := RouteNetwork.load_file("res://data/yushan/route.json")
-	return Journey.new(route, route.plan_between("trailhead", "summit"))
+	route.branches = []
+	return Journey.new(route, route.line_plan("main"))
 
 
 func _arrival(journey: Journey, step: float) -> float:

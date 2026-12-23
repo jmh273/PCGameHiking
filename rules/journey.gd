@@ -1,8 +1,11 @@
 class_name Journey
 extends RefCounted
-## 一次行程:沿規劃好的路段移動,並推進遊戲時間。以遊戲分鐘推進,不依賴畫面。
+## 一次行程:沿一條線移動,在岔路換線,並推進遊戲時間。以遊戲分鐘推進,不依賴畫面。
 
+## 在行程盡頭或要去的地方停下。
 signal arrived(place_id: String)
+## 經過路段端點,包含停下的那個。
+signal reached(place_id: String)
 
 enum Pace { STOP, SLOW, NORMAL, FAST }
 
@@ -10,7 +13,15 @@ enum Pace { STOP, SLOW, NORMAL, FAST }
 const PACE_FACTOR := {Pace.SLOW: 1.35, Pace.NORMAL: 1.0, Pace.FAST: 0.8}
 
 var route: RouteNetwork
+## 目前這條線的所有路段。
 var plan: Array
+var line := RouteNetwork.MAIN
+## 撤退時接下來要走的路段;空的代表沿目前這條線走。
+var course := []
+## 撤退的目的地;空的代表沒有指定。
+var going_to := ""
+## 停在哪個岔路等玩家選擇。
+var choosing := ""
 var pace := Pace.STOP
 ## 1 為朝行程終點,-1 為往回走。
 var heading := 1
@@ -22,24 +33,104 @@ var total_length := 0.0
 ## 負重、狀態與天氣造成的時間倍率。
 var slowdown := 1.0
 
-var _starts := PackedFloat32Array()
+var _starts := PackedFloat64Array()
+var _places := {}
 
 
 func _init(network: RouteNetwork, journey_plan: Array, start_clock := 480.0) -> void:
 	route = network
-	plan = journey_plan
 	clock = start_clock
-	for step: Dictionary in plan:
-		_starts.append(total_length)
-		total_length += route.segment_length(step["index"])
+	_follow(journey_plan)
 
 
 func turn_around() -> void:
 	heading = -heading
+	course = []
+	going_to = ""
+	choosing = ""
 
 
 func at_end() -> bool:
 	return distance >= total_length if heading > 0 else distance <= 0.0
+
+
+## 撤退或前往某地時,接下來要走的路段;走到路段端點時依序取用。
+func go_to(place_id: String) -> void:
+	var steps: Array = _path_to(place_id)["steps"]
+	if steps.is_empty():
+		return
+	choosing = ""
+	var first: Dictionary = steps.pop_front()
+	if first["index"] == plan[_step_index()]["index"]:
+		heading = 1 if first["forward"] == plan[_step_index()]["forward"] else -1
+	else:
+		_enter(first)
+	course = steps
+	going_to = place_id
+
+
+## 目前位置到路段端點、再沿一串路段走的里程差總和(現場標示的公里數)。
+func km_of(steps: Array) -> float:
+	var total := 0.0
+	for i in steps.size():
+		var index: int = steps[i]["index"]
+		var ends := [route.sample(index, 0.0)["km"], route.sample(index, route.segment_length(index))["km"]]
+		if i == 0 and index == plan[_step_index()]["index"] and choosing.is_empty():
+			ends[0 if steps[i]["forward"] else 1] = current()["km"]
+		total += absf(ends[1] - ends[0])
+	return total
+
+
+## 由目前位置到某地的 {distance, minutes},時間為正常步調且不含減速。
+func cost_to(place_id: String) -> Dictionary:
+	return _path_to(place_id)
+
+
+## 站在岔路上能走的方向:[{target, line, distance, minutes, step}]。
+func options() -> Array:
+	var result := []
+	if choosing.is_empty():
+		return result
+	for info: Dictionary in route.lines:
+		var steps := route.line_plan(info["id"])
+		for i in steps.size():
+			if route.start_of(steps[i]) == choosing:
+				_add_option(result, info["id"], steps.slice(i))
+		for i in steps.size():
+			if route.end_of(steps[i]) == choosing:
+				var back := steps.slice(0, i + 1)
+				back.reverse()
+				_add_option(result, info["id"], back.map(
+						func(step: Dictionary) -> Dictionary: return {"index": step["index"], "forward": not step["forward"]}))
+	return result
+
+
+func _add_option(result: Array, on_line: String, steps: Array) -> void:
+	var item := route.measure(steps)
+	item["km"] = km_of(steps)
+	item.merge({"target": route.end_of(steps[-1]), "line": on_line, "step": steps[0]})
+	result.append(item)
+
+
+func choose(option: Dictionary) -> void:
+	choosing = ""
+	course = []
+	going_to = ""
+	_enter(option["step"])
+
+
+## 目前方向走到底會到的地點。
+func destination() -> String:
+	if not going_to.is_empty():
+		return going_to
+	var item: Dictionary = plan[-1 if heading > 0 else 0]
+	return route.end_of(item) if heading > 0 else route.start_of(item)
+
+
+## 往山頂或目標前進,而不是往回走。
+func is_advancing() -> bool:
+	var target := route.place(destination())
+	return target.get("goal", false) or target.get("peak", false)
 
 
 func advance(minutes: float) -> void:
@@ -48,6 +139,7 @@ func advance(minutes: float) -> void:
 		if at_end():
 			_stop_at_end()
 			break
+		choosing = ""
 		var step := _step_index()
 		var item: Dictionary = plan[step]
 		var length := route.segment_length(item["index"])
@@ -55,16 +147,76 @@ func advance(minutes: float) -> void:
 		var speed: float = length / (route.minutes(item["index"], forward) * PACE_FACTOR[pace] * slowdown)
 		var edge := _starts[step] + (length if heading > 0 else 0.0)
 		var needed := absf(edge - distance) / speed
-		if needed > left:
+		if needed > left + 1e-6:
 			distance += heading * speed * left
 			clock += left
 			return
 		distance = edge if step < plan.size() - 1 or heading < 0 else total_length
 		clock += needed
 		left -= needed
-		if at_end():
-			_stop_at_end()
+		_pass(route.segments[item["index"]]["to" if forward else "from"])
 	clock += left
+
+
+## 走到路段端點:依行程換線、在岔路停下,或在盡頭停下。
+func _pass(place_id: String) -> void:
+	reached.emit(place_id)
+	if not course.is_empty():
+		_enter(course.pop_front())
+	elif not going_to.is_empty():
+		_stop_at_end()
+	elif route.has_choice(place_id):
+		choosing = place_id
+		pace = Pace.STOP
+	elif at_end():
+		_stop_at_end()
+
+
+func _enter(step: Dictionary) -> void:
+	var target := RouteNetwork.line_of(route.segments[step["index"]])
+	if target != line or not plan.any(func(item: Dictionary) -> bool: return item["index"] == step["index"]):
+		_follow(route.line_plan(target))
+	for i in plan.size():
+		if plan[i]["index"] == step["index"]:
+			var same: bool = plan[i]["forward"] == step["forward"]
+			heading = 1 if same else -1
+			distance = _starts[i] + (0.0 if same else route.segment_length(step["index"]))
+
+
+func _follow(journey_plan: Array) -> void:
+	plan = journey_plan
+	line = RouteNetwork.line_of(route.segments[plan[0]["index"]])
+	_starts = PackedFloat64Array()
+	total_length = 0.0
+	for step: Dictionary in plan:
+		_starts.append(total_length)
+		total_length += route.segment_length(step["index"])
+	_places = _find_places()
+
+
+## 往前、往後各找一次,取較快的一邊。steps 的第一項是目前所在的路段。
+func _path_to(place_id: String) -> Dictionary:
+	var index := _step_index()
+	var item: Dictionary = plan[index]
+	var length := route.segment_length(item["index"])
+	var best := {"distance": INF, "minutes": INF, "steps": []}
+	for ahead: bool in [true, false]:
+		var step := {"index": item["index"], "forward": item["forward"] == ahead}
+		var part := absf(_starts[index] + (length if ahead else 0.0) - distance)
+		var from := route.end_of(step)
+		var rest := route.plan_between(from, place_id)
+		if rest.is_empty() and from != place_id:
+			continue
+		var cost := route.measure(rest)
+		cost["distance"] += part
+		cost["minutes"] += route.minutes(step["index"], step["forward"]) * part / length
+		if part > 0.01 or rest.is_empty():
+			rest.push_front(step)
+		if cost["minutes"] < best["minutes"]:
+			best = cost
+			best["steps"] = rest
+	best["km"] = km_of(best["steps"])
+	return best
 
 
 func current() -> Dictionary:
@@ -81,8 +233,12 @@ func sample(at: float) -> Dictionary:
 	return route.sample(item["index"], local)
 
 
-## 行程上每個點的沿線距離:{place_id: 公尺}。環狀路線的起點記第一次經過處。
+## 目前這條線上每個點的沿線距離:{place_id: 公尺}。環狀路線的起點記第一次經過處。
 func place_distances() -> Dictionary:
+	return _places
+
+
+func _find_places() -> Dictionary:
 	var result := {}
 	for i in plan.size():
 		var item: Dictionary = plan[i]
@@ -95,7 +251,7 @@ func place_distances() -> Dictionary:
 			if not result.has(to):
 				result[to] = total_length
 	for place: Dictionary in route.places:
-		if not result.has(place["id"]):
+		if not result.has(place["id"]) and RouteNetwork.line_of(place) == line:
 			var found := _distance_of_km(place["km"])
 			if found >= 0.0:
 				result[place["id"]] = found
@@ -127,7 +283,7 @@ func _step_index() -> int:
 
 
 func _stop_at_end() -> void:
+	var here := destination()
 	pace = Pace.STOP
-	var item: Dictionary = plan[-1 if heading > 0 else 0]
-	var toward: bool = item["forward"] == (heading > 0)
-	arrived.emit(route.segments[item["index"]]["to" if toward else "from"])
+	going_to = ""
+	arrived.emit(here)

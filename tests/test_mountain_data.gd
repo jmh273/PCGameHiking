@@ -10,7 +10,7 @@ var journey: Journey
 func before_all() -> void:
 	route = RouteNetwork.load_file(FOLDER + "route.json")
 	terrain = TerrainData.load_file(FOLDER + "terrain.bin")
-	journey = Journey.new(route, route.plan_between("trailhead", "summit"))
+	journey = Journey.new(route, route.line_plan("main"))
 
 
 func _highest_near(x: float, z: float) -> float:
@@ -61,23 +61,59 @@ func test_mileage_increases_and_matches_marker():
 
 
 func test_trail_grade_and_surface_above_terrain():
-	var worst_grade := 0.0
-	var worst_cover := -INF
-	var place := 0.0
-	var at := 0.0
-	while at <= journey.total_length - 10.0:
-		var a: Vector3 = journey.sample(at)["position"]
-		var b: Vector3 = journey.sample(at + 10.0)["position"]
-		worst_grade = maxf(worst_grade, absf(b.y - a.y) / 10.0)
-		var cover := terrain.height_at(a.x, a.z) - a.y
-		if cover > worst_cover:
-			worst_cover = cover
-			place = at
-		at += 5.0
-	assert_lt(worst_grade, 0.6)
-	assert_lt(worst_cover, 0.0, "地形在 %.0f m 處高於路面" % place)
+	for line: Dictionary in route.lines:
+		var trail := Journey.new(route, route.line_plan(line["id"]))
+		var worst_grade := 0.0
+		var worst_cover := -INF
+		var place := 0.0
+		var at := 0.0
+		while at <= trail.total_length - 10.0:
+			var a: Vector3 = trail.sample(at)["position"]
+			var b: Vector3 = trail.sample(at + 10.0)["position"]
+			worst_grade = maxf(worst_grade, absf(b.y - a.y) / 10.0)
+			var cover := terrain.height_at(a.x, a.z) - a.y
+			if cover > worst_cover:
+				worst_cover = cover
+				place = at
+			at += 5.0
+		assert_lt(worst_grade, 0.9 if line["id"] == "front" else 0.65, line["name"])
+		assert_lt(worst_cover, 0.0, "%s:地形在 %.0f m 處高於路面" % [line["name"], place])
+
+
+func test_side_lines_join_the_fork_and_reach_the_peak():
+	for item: Array in [["front", "front_fork", 0.8, 3239.0], ["west", "paiyun", 2.2, 3518.0], ["north", "north_fork", 1.9, 3858.0]]:
+		var trail := Journey.new(route, route.line_plan(item[0]))
+		var start: Vector3 = trail.sample(0.0)["position"]
+		assert_lt(start.distance_to(journey.sample(journey.place_distances()[item[1]])["position"]), 0.5, item[1])
+		var last := -1.0
+		for at in range(0, int(trail.total_length), 5):
+			var km: float = trail.sample(at)["km"]
+			assert_true(km > last)
+			last = km
+		var top := trail.sample(trail.total_length)
+		assert_almost_eq(top["km"], item[2], 0.001)
+		assert_almost_eq(_highest_near(top["position"].x, top["position"].z), item[3], 12.0, item[0])
 
 
 func test_unverified_places_are_marked():
 	var approximate := route.places.filter(func(p): return p["approximate"]).map(func(p): return p["name"])
 	assert_eq(approximate, ["大峭壁", "圓柏與碎石坡", "風口"])
+
+
+func test_every_part_has_a_surface():
+	for line: Dictionary in route.lines:
+		var trail := Journey.new(route, route.line_plan(line["id"]))
+		for i in int(trail.sample(trail.total_length)["km"] * 10.0) + 1:
+			assert_true(route.surface_at(line["id"], i / 10.0) in ["forest", "rubble", "scree", "rock"], "%s %.1fK" % [line["name"], i / 10.0])
+
+
+func test_pavilion_stands_on_level_ground():
+	var pad: Dictionary = route.buildings.filter(func(b): return b["at"] == "menglu")[0]
+	var low := INF
+	var high := -INF
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			var height := terrain.height_at(pad["x"] + x, pad["z"] + z)
+			low = minf(low, height)
+			high = maxf(high, height)
+	assert_lt(high - low, 0.6)

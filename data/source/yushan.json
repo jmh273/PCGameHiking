@@ -8,6 +8,7 @@
     "sheets": ["95191005","95191006","95191007","95191008","95191009","95191015","95191016","95191017","95191018","95191019","95202095","95202096","95202097","95202098","95202099"]
   },
   "bounds": [235460, 2593900, 248320, 2602280],
+  "main": {"id":"main","name":"主峰線","max_grade":0.55},
   "main_ways": [60039572,893894750,893894755,893894751,893894753,893894752,893894754,893894749],
   "milestones": {"0.5":746259917,"1":746259930,"1.5":746259987,"2":7174304676,"2.5":7174304675,"3":7174304674,"3.5":7174304672,"4":12228028487,"4.5":746259861,"5.5":7174304666,"6":746260499,"6.5":746260703,"7":7174304665,"7.5":7174304664,"8":7174304663,"9":9812766954},
   "places": [
@@ -21,7 +22,20 @@
     {"id":"juniper","name":"圓柏與碎石坡","km":9.7,"kind":"scene"},
     {"id":"wind_gap","name":"風口","km":10.6,"kind":"scene"},
     {"id":"north_fork","name":"主北岔路","km":10.7,"osm":8103960330,"kind":"fork"},
-    {"id":"summit","name":"玉山主峰","km":10.9,"osm":3428095932,"kind":"scene","goal":true,"fork":true}
+    {"id":"summit","name":"玉山主峰","km":10.9,"osm":3428095932,"kind":"scene","goal":true,"fork":true,"height":3952},
+    {"id":"vajra_rock","line":"front","name":"金剛岩觀景點","km":0.34,"osm":8234410615,"kind":"scene"},
+    {"id":"front_peak","line":"front","name":"玉山前峰","km":0.8,"osm":625249201,"kind":"scene","peak":true,"height":3239},
+    {"id":"west_peak","line":"west","name":"玉山西峰","km":2.2,"osm":3355904061,"kind":"scene","peak":true,"height":3518},
+    {"id":"batongguan_fork","line":"north","name":"八通關岔路","km":0.18,"osm":3355931890,"kind":"fork"},
+    {"id":"north_peak","line":"north","name":"玉山北峰","km":1.9,"osm":625239452,"kind":"scene","peak":true,"height":3858}
+  ],
+  "side_lines": [
+    {"id":"front","name":"前峰支線","from":"front_fork","to":"front_peak","way":328766668,"max_grade":0.85,"milestones":{"0.4":9812759782},"up":80,"down":65,
+     "source":["https://travel.yam.com/article/139413","https://blog.udn.com/cck2326/13048418"]},
+    {"id":"west","name":"西峰支線","from":"paiyun","to":"west_peak","way":60039570,"max_grade":0.55,"milestones":{"1":13677243659,"1.5":13677243660},"up":80,"down":70,
+     "source":["https://www.luhuawei.blog/2022/12/blog-post_22.html","https://iiii.tw/archives/2523"]},
+    {"id":"north","name":"北峰支線","from":"north_fork","to":"north_peak","way":60039568,"max_grade":0.55,"milestones":{"0.5":7174385439,"1":3428460705,"1.5":9812746153},"up":95,"down":90,
+     "source":["https://hiking.biji.co/index.php?q=review&act=info&review_id=30235","https://hiking.biji.co/index.php?q=review&act=info&review_id=28847","https://colorfulbutterfly.net/2023/11/11/"]}
   ],
   "segments": [
     {"from":"trailhead","to":"menglu","up":50},
@@ -33,11 +47,50 @@
     {"from":"north_fork","to":"summit","up":25}
   ],
   "down_ratio": 0.65,
+  "sections": [
+    {"line":"main","from":0,"to":2.7,"surface":"forest"},
+    {"line":"main","from":2.7,"to":4.6,"surface":"forest"},
+    {"line":"main","from":4.6,"to":8.5,"surface":"rubble"},
+    {"line":"main","from":8.5,"to":9.5,"surface":"rubble"},
+    {"line":"main","from":9.5,"to":10.7,"surface":"scree"},
+    {"line":"main","from":10.7,"to":10.9,"surface":"rock"},
+    {"line":"front","from":0,"to":0.34,"surface":"rubble"},
+    {"line":"front","from":0.34,"to":0.8,"surface":"rock"},
+    {"line":"west","from":0,"to":1.5,"surface":"forest"},
+    {"line":"west","from":1.5,"to":2.2,"surface":"rubble"},
+    {"line":"north","from":0,"to":0.6,"surface":"scree"},
+    {"line":"north","from":0.6,"to":1.9,"surface":"rubble"}
+  ],
+  "features": [
+    {"line":"main","from":0.93,"to":0.96,"kind":"bridge"},
+    {"line":"main","from":2.76,"to":2.84,"kind":"bridge"},
+    {"line":"main","from":3.42,"to":3.46,"kind":"bridge"},
+    {"line":"main","from":4.20,"to":4.25,"kind":"bridge"},
+    {"line":"main","from":5.62,"to":5.66,"kind":"bridge"},
+    {"line":"main","from":3.05,"to":3.12,"kind":"cliff"},
+    {"line":"main","from":5.90,"to":5.98,"kind":"cliff"},
+    {"line":"main","from":6.62,"to":6.78,"kind":"cliff"},
+    {"line":"main","from":7.05,"to":7.15,"kind":"cliff"},
+    {"line":"main","from":7.05,"to":7.15,"kind":"chain"},
+    {"line":"main","from":7.60,"to":7.68,"kind":"cliff"},
+    {"line":"main","from":7.60,"to":7.68,"kind":"chain"},
+    {"line":"main","from":10.45,"to":10.68,"kind":"cliff"},
+    {"line":"main","from":10.45,"to":10.58,"kind":"chain"},
+    {"line":"main","from":10.58,"to":10.65,"kind":"shelter"},
+    {"line":"main","from":10.70,"to":10.88,"kind":"chain"}
+  ],
+  "buildings": [
+    {"at":"menglu","kind":"pavilion","offset":4.6,"radius":3.2},
+    {"at":"white_forest","kind":"pavilion_deck","offset":6.0,"radius":4.6},
+    {"at":"paiyun","kind":"lodge","offset":13.0,"radius":10.5}
+  ],
   "branches": [
-    {"at":"front_fork","name":"玉山前峰","toward":625249201,"open":false},
-    {"at":"paiyun","name":"玉山西峰","toward":3355904061,"open":false},
+    {"at":"front_fork","name":"玉山前峰","line":"front","open":true},
+    {"at":"paiyun","name":"玉山西峰","line":"west","open":true},
     {"at":"south_fork","name":"圓峰、南峰","toward":3428077866,"open":false},
-    {"at":"north_fork","name":"玉山北峰、八通關","toward_way":60039568,"open":false},
+    {"at":"north_fork","name":"玉山北峰","line":"north","open":true},
+    {"at":"north_fork","name":"八通關","toward_way":60039568,"open":false},
+    {"at":"batongguan_fork","name":"八通關","toward_way":409205677,"open":false},
     {"at":"summit","name":"玉山東峰","toward":625245738,"open":false}
   ]
 }

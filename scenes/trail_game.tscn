@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/trail/trail_game.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/trail/terrain_view.gd" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/trail/weather_view.gd" id="7"]
 [ext_resource type="Shader" path="res://scripts/trail/sky.gdshader" id="8"]
 [ext_resource type="Script" path="res://scripts/trail/scenery.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/trail/trail_works.gd" id="10"]
 
 [sub_resource type="ShaderMaterial" id="skymat"]
 shader = ExtResource("8")
@@ -59,6 +60,10 @@ script = ExtResource("2")
 [node name="Trail" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("3")
+
+[node name="Works" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("10")
 
 [node name="Scenery" type="Node3D" parent="."]
 unique_name_in_owner = true

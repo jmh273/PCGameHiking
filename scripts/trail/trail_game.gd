@@ -27,15 +27,20 @@ func _ready() -> void:
 	if not route or not terrain or not TripSetup.gear:
 		%LoadingText.text = "找不到遊戲資料,請重新解壓縮遊戲"
 		return
-	journey = Journey.new(route, route.plan_between(route.places_with("start")[0]["id"], route.places_with("goal")[0]["id"]))
+	journey = Journey.new(route, route.line_plan(RouteNetwork.MAIN))
 	expedition = Expedition.new(journey, TripSetup.weather, TripSetup.gear, TripSetup.seed_value)
 	await get_tree().process_frame
 	await %Terrain.build(terrain)
 	%Trail.build(journey, terrain, %Terrain.material)
-	var points := PackedVector3Array()
-	for i in int(journey.total_length / 1.5):
-		points.append(journey.sample(i * 1.5)["position"])
-	await %Scenery.build(terrain, points, %Trail.marker_spots())
+	await get_tree().process_frame
+	%Works.build(%Trail)
+	await get_tree().process_frame
+	%Scenery.roughness = %Trail.roughness()
+	var white := Vector2.INF
+	for building: Dictionary in route.buildings:
+		if building["at"] == "white_forest":
+			white = Vector2(building["x"], building["z"])
+	await %Scenery.build(terrain, %Trail.path_points(1.5), %Trail.marker_spots(), %Works.pads(), white)
 	_camera.terrain = terrain
 	_facing = _path_direction()
 	%Weather.environment = %Environment.environment

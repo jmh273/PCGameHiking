@@ -2,11 +2,19 @@ class_name RouteNetwork
 extends RefCounted
 ## 由點與路段組成的路線。「行程」是依序走過的路段,可以是原路、環狀或縱走。
 
+const MAIN := "main"
+
 var id: String
 var name: String
 var places: Array
 var segments: Array
 var branches: Array
+## 主線與支線:[{id, name}],主線在前。
+var lines: Array
+## 畫面用:路面種類、工程設施與建物(見 tools/build_mountain_data.py)。
+var sections: Array
+var features: Array
+var buildings: Array
 
 var _place_by_id := {}
 var _lengths: Array[PackedFloat32Array] = []
@@ -24,6 +32,10 @@ static func from_data(data: Dictionary) -> RouteNetwork:
 	route.places = data["places"]
 	route.segments = data["segments"]
 	route.branches = data.get("branches", [])
+	route.lines = data.get("lines", [{"id": MAIN, "name": route.name}])
+	route.sections = data.get("sections", [])
+	route.features = data.get("features", [])
+	route.buildings = data.get("buildings", [])
 	for item: Dictionary in route.places:
 		route._place_by_id[item["id"]] = item
 	for segment: Dictionary in route.segments:
@@ -42,6 +54,57 @@ func place(place_id: String) -> Dictionary:
 
 func places_with(flag: String) -> Array:
 	return places.filter(func(item: Dictionary) -> bool: return item.get(flag, false))
+
+
+## 路段或地標屬於哪條線。
+static func line_of(item: Dictionary) -> String:
+	return item.get("line", MAIN)
+
+
+func line_name(line: String) -> String:
+	for item: Dictionary in lines:
+		if item["id"] == line:
+			return item["name"]
+	return ""
+
+
+## 某里程的路面:forest、rubble、scree、rock;沒有資料時為空字串。
+func surface_at(line: String, km: float) -> String:
+	for section: Dictionary in sections:
+		if section["line"] == line and km <= section["to"] + 0.001:
+			return section["surface"]
+	return ""
+
+
+## 走完整條線的行程,依資料順序。
+func line_plan(line: String) -> Array:
+	var plan := []
+	for i in segments.size():
+		if line_of(segments[i]) == line:
+			plan.append({"index": i, "forward": true})
+	return plan
+
+
+func start_of(step: Dictionary) -> String:
+	return segments[step["index"]]["from" if step["forward"] else "to"]
+
+
+func end_of(step: Dictionary) -> String:
+	return segments[step["index"]]["to" if step["forward"] else "from"]
+
+
+## 一串路段的 {distance, minutes},時間為正常步調。
+func measure(steps: Array) -> Dictionary:
+	var total := {"distance": 0.0, "minutes": 0.0}
+	for step: Dictionary in steps:
+		total["distance"] += segment_length(step["index"])
+		total["minutes"] += minutes(step["index"], step["forward"])
+	return total
+
+
+## 岔路上有開放的支線可選。
+func has_choice(place_id: String) -> bool:
+	return branches.any(func(b: Dictionary) -> bool: return b["at"] == place_id and b["open"])
 
 
 func segment_length(index: int) -> float:

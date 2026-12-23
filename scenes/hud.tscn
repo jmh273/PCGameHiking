@@ -108,6 +108,26 @@ theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
 theme_override_constants/outline_size = 8
 horizontal_alignment = 1
 
+[node name="Side" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 120
+mouse_filter = 2
+
+[node name="Ways" type="PanelContainer" parent="Side"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 4
+
+[node name="WayRows" type="VBoxContainer" parent="Side/Ways"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
 [node name="Bottom" type="MarginContainer" parent="."]
 anchors_preset = 12
 anchor_top = 1.0
@@ -175,6 +195,14 @@ layout_mode = 2
 focus_mode = 0
 text = "掉頭"
 
+[node name="RetreatButton" type="Button" parent="Bottom/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "撤退"
+
 [node name="Gap2" type="Control" parent="Bottom/Rows/Buttons"]
 custom_minimum_size = Vector2(20, 0)
 layout_mode = 2
@@ -205,6 +233,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 script = ExtResource("2")
+
+[node name="LineName" type="Label" parent="Bottom/Rows/BarPanel/RouteBar"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+mouse_filter = 2
 
 [node name="HoverName" type="Label" parent="Bottom/Rows/BarPanel/RouteBar"]
 unique_name_in_owner = true
@@ -271,7 +307,7 @@ custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 text = "取消"
 
-[node name="RescuePanel" type="Panel" parent="."]
+[node name="Summary" type="Panel" parent="."]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 15
@@ -279,32 +315,65 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_styles/panel = SubResource("dim")
 
-[node name="Center" type="CenterContainer" parent="RescuePanel"]
+[node name="Center" type="CenterContainer" parent="Summary"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Box" type="PanelContainer" parent="RescuePanel/Center"]
+[node name="Box" type="PanelContainer" parent="Summary/Center"]
 layout_mode = 2
 
-[node name="Rows" type="VBoxContainer" parent="RescuePanel/Center/Box"]
+[node name="Rows" type="VBoxContainer" parent="Summary/Center/Box"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 18
 
-[node name="RescueTitle" type="Label" parent="RescuePanel/Center/Box/Rows"]
+[node name="Columns" type="HBoxContainer" parent="Summary/Center/Box/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 40
-text = "待援"
-horizontal_alignment = 1
+theme_override_constants/separation = 48
 
-[node name="RescueText" type="Label" parent="RescuePanel/Center/Box/Rows"]
+[node name="Left" type="VBoxContainer" parent="Summary/Center/Box/Rows/Columns"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SummaryTitle" type="Label" parent="Summary/Center/Box/Rows/Columns/Left"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 40
 
-[node name="RescueButton" type="Button" parent="RescuePanel/Center/Box/Rows"]
+[node name="SummaryReason" type="Label" parent="Summary/Center/Box/Rows/Columns/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryScore" type="Label" parent="Summary/Center/Box/Rows/Columns/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="SummaryParts" type="GridContainer" parent="Summary/Center/Box/Rows/Columns/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Summary/Center/Box/Rows/Columns"]
+custom_minimum_size = Vector2(460, 380)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Timeline" type="GridContainer" parent="Summary/Center/Box/Rows/Columns/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="SummaryButton" type="Button" parent="Summary/Center/Box/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
+size_flags_horizontal = 4
 text = "回主選單"

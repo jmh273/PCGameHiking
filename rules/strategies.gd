@@ -11,6 +11,12 @@ const ALL := {
 	"過夜硬上": {"gear": {"raincoat": 1, "jacket": 1, "poles": 1, "headlamp": 1, "water": 2, "food": 2}, "pace": Journey.Pace.NORMAL, "sleep": true},
 	"慢走重裝": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "stove": 1, "sleeping_bag": 1, "headlamp": 1, "water": 2, "food": 3,
 			"altitude_medicine": 1}, "pace": Journey.Pace.SLOW, "sleep": true, "turn_back": true},
+	"加走西峰": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "poles": 1, "headlamp": 1, "sleeping_bag": 1, "water": 2, "food": 3,
+			"altitude_medicine": 1}, "pace": Journey.Pace.NORMAL, "sleep": true, "turn_back": true, "peaks": ["west_peak"]},
+	"四峰全走": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "poles": 1, "headlamp": 1, "sleeping_bag": 1, "water": 2, "food": 3,
+			"altitude_medicine": 1}, "pace": Journey.Pace.NORMAL, "sleep": true, "turn_back": true, "peaks": ["front_peak", "west_peak", "north_peak"]},
+	"只走前峰": {"gear": {"raincoat": 1, "jacket": 1, "poles": 1, "water": 1, "food": 1}, "pace": Journey.Pace.NORMAL, "sleep": false,
+			"peaks": ["front_peak"], "skip_goal": true},
 	"不帶雨具": {"gear": {"jacket": 1, "headlamp": 1, "poles": 1, "water": 2, "food": 2}, "pace": Journey.Pace.NORMAL, "sleep": true},
 }
 const TIMEOUT := 3 * 1440.0
@@ -31,23 +37,21 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 	for id: String in strategy["gear"]:
 		for i in strategy["gear"][id]:
 			gear.change(id, 1)
-	var trip := Expedition.new(Journey.new(route, route.plan_between("trailhead", "summit")), Weather.new(seed_value), gear, seed_value)
+	var trip := Expedition.new(Journey.new(route, route.line_plan(RouteNetwork.MAIN)), Weather.new(seed_value), gear, seed_value)
 	var journey := trip.journey
 	var state := trip.state
 	var begin := journey.clock
 	var slept := false
-	var reached := false
 	var resting := false
 	while journey.clock - begin < TIMEOUT and not trip.is_over():
 		var kind := trip.current_weather()
-		var going_up := journey.heading > 0
-		if going_up and journey.at_end():
-			reached = true
+		var going_up := journey.going_to.is_empty() and not trip.peaks.has("summit")
+		if not journey.choosing.is_empty():
+			trip.choose(_pick(trip, strategy))
+		elif journey.at_end() and journey.distance > 0.0:
 			journey.turn_around()
-		elif going_up and strategy.get("turn_back", false) and _should_retreat(trip):
-			journey.turn_around()
-		elif not going_up and journey.at_end():
-			break
+		if journey.going_to.is_empty() and strategy.get("turn_back", false) and _should_retreat(trip):
+			trip.retreat("trailhead")
 		if strategy["sleep"] and not slept and going_up and trip.near_hut():
 			if trip.can_sleep():
 				trip.sleep()
@@ -65,17 +69,27 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 		trip.wear("jacket", resting or state.temperature < 36.6)
 		trip.set_pace(Journey.Pace.STOP if resting else strategy["pace"])
 		trip.advance(5.0)
-	var outcome := state.rescue
-	if outcome.is_empty():
-		outcome = "timeout" if journey.clock - begin >= TIMEOUT else ("summit" if reached else "retreat")
-	return {"outcome": outcome, "hours": (journey.clock - begin) / 60.0}
+	var outcome := "timeout"
+	if trip.is_over():
+		outcome = state.rescue if not state.rescue.is_empty() else ("summit" if trip.peaks.has("summit") else "retreat")
+	return {"outcome": outcome, "hours": (journey.clock - begin) / 60.0, "score": trip.result()["score"]}
+
+
+## 岔路上先走想去且還沒去的支線,再往主峰,最後下山。
+static func _pick(trip: Expedition, strategy: Dictionary) -> Dictionary:
+	var options := trip.journey.options()
+	for option: Dictionary in options:
+		if option["target"] in strategy.get("peaks", []) and option["target"] not in trip.peaks:
+			return option
+	var next := "trailhead" if trip.peaks.has("summit") or strategy.get("skip_goal", false) else "summit"
+	return options.filter(func(o: Dictionary) -> bool: return o["target"] == next)[0]
 
 
 static func _should_retreat(trip: Expedition) -> bool:
 	return trip.state.temperature < 35.5 or trip.state.sickness > 70.0
 
 
-## 每個種子中,結果最好的策略各得一勝:登頂平安 > 平安撤退 > 待援;同級比時間。
+## 每個種子中,分數最高的策略得一勝;同分比時間。
 static func wins(results: Dictionary) -> Dictionary:
 	var tally := {}
 	var count: int = results.values()[0].size()
@@ -84,7 +98,7 @@ static func wins(results: Dictionary) -> Dictionary:
 		var best_score := -INF
 		for name: String in results:
 			var one: Dictionary = results[name][i]
-			var score: float = {"summit": 2000.0, "retreat": 1000.0}.get(one["outcome"], 0.0) - one["hours"]
+			var score: float = one["score"] * 1000.0 - one["hours"]
 			if score > best_score:
 				best_score = score
 				best = name

@@ -1,5 +1,5 @@
 extends CanvasLayer
-## 時間、海拔、天氣、狀態、路線條、步調與衣物按鈕、場景名稱、過夜、暫停與待援。
+## 時間、海拔、天氣、狀態、路線條、步調與衣物按鈕、場景名稱、岔路與撤退、過夜、暫停與結算。
 
 signal leave_confirmed
 
@@ -13,16 +13,15 @@ var journey: Journey
 var show_all := false
 var shown_place := ""
 
-var _places := {}
 var _pace_buttons := {}
 var _resume_pace := Journey.Pace.NORMAL
 var _rows := {}
+var _shown_ways := ""
 
 
 func setup(trip: Expedition) -> void:
 	expedition = trip
 	journey = trip.journey
-	_places = journey.place_distances()
 	%RouteBar.setup(journey)
 	_pace_buttons = {Journey.Pace.STOP: %StopButton, Journey.Pace.SLOW: %SlowButton,
 			Journey.Pace.NORMAL: %NormalButton, Journey.Pace.FAST: %FastButton}
@@ -36,8 +35,9 @@ func setup(trip: Expedition) -> void:
 	%JacketButton.toggled.connect(_wear.bind("jacket"))
 	%RaincoatButton.toggled.connect(_wear.bind("raincoat"))
 	%SleepButton.pressed.connect(_sleep)
-	%RescueButton.pressed.connect(leave_confirmed.emit)
-	expedition.rescued.connect(_show_rescue)
+	%SummaryButton.pressed.connect(leave_confirmed.emit)
+	%RetreatButton.toggled.connect(_ask_retreat)
+	expedition.finished.connect(_show_summary)
 	for id: String in CONDITIONS:
 		_rows[id] = _condition_row(CONDITIONS[id])
 	refresh(0.0)
@@ -72,15 +72,105 @@ func _sleep() -> void:
 	refresh(0.0)
 
 
-func _show_rescue(reason: String) -> void:
-	%RescueText.text = "%s\n%s %.1fK" % [reason, clock_text(), journey.current()["km"]]
-	%RescuePanel.visible = true
-	%RescueButton.grab_focus()
+func _show_summary() -> void:
+	var result := expedition.result()
+	%SummaryTitle.text = result["title"]
+	%SummaryReason.text = result["reason"]
+	%SummaryReason.visible = not result["reason"].is_empty()
+	%SummaryScore.text = "%d 分" % result["score"]
+	for box: Node in [%SummaryParts, %Timeline]:
+		for child in box.get_children():
+			child.free()
+	for part: Array in result["parts"]:
+		_add_text(%SummaryParts, part[0])
+		_add_text(%SummaryParts, "+%d" % part[1])
+	for entry: Dictionary in expedition.log.entries:
+		for text: String in [clock_text(entry["clock"]), entry["text"]]:
+			var label := _add_text(%Timeline, text)
+			if entry["risky"]:
+				label.add_theme_color_override("font_color", DANGER)
+	%Summary.visible = true
+	%SummaryButton.grab_focus()
 	refresh(0.0)
 
 
-func clock_text() -> String:
-	var minutes := int(journey.clock)
+func _add_text(box: Node, text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	box.add_child(label)
+	return label
+
+
+## 岔路選項與出口清單共用同一個位置。
+func _update_ways() -> void:
+	var retreating: bool = %RetreatButton.button_pressed
+	var at_fork := not journey.choosing.is_empty()
+	var wanted := ""
+	if not expedition.is_over():
+		wanted = "exits" if retreating else journey.choosing
+	%RetreatButton.disabled = expedition.is_over() or journey.route.place(_here()).get("exit", false)
+	%Ways.visible = not wanted.is_empty()
+	# 時間估計每 5 分鐘更新一次。
+	var version := "%s %d" % [wanted, int(journey.clock / 5.0)]
+	if version == _shown_ways:
+		return
+	_shown_ways = version
+	for child in %WayRows.get_children():   # 可能正在處理其中一個按鈕的點擊,不能立刻釋放
+		%WayRows.remove_child(child)
+		child.queue_free()
+	if retreating:
+		for way: Dictionary in expedition.exits():
+			_add_way(way["place"], way["km"], way["minutes"], _retreat.bind(way["place"]["id"]))
+	elif at_fork:
+		for way: Dictionary in journey.options():
+			_add_way(journey.route.place(way["target"]), way["km"], way["minutes"] * journey.slowdown, _choose.bind(way))
+
+
+## 一個方向:名稱、里程與預估時間。
+func _add_way(place: Dictionary, km: float, minutes: float, action: Callable) -> void:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.text = "%s  %.1fK  %s" % [place["name"], km, duration(minutes)]
+	button.pressed.connect(action)
+	%WayRows.add_child(button)
+
+
+## 取整到 5 分鐘。
+static func duration(minutes: float) -> String:
+	var rounded := maxi(5, roundi(minutes / 5.0) * 5)
+	if rounded < 60:
+		return "%d 分" % rounded
+	return "%d 小時" % (rounded / 60) if rounded % 60 == 0 else "%d 小時 %d 分" % [rounded / 60, rounded % 60]
+
+
+## 剛好站在哪個地點;不在任何地點時為空字串。
+func _here() -> String:
+	var places := journey.place_distances()
+	for id: String in places:
+		if absf(places[id] - journey.distance) < 0.5:
+			return id
+	return ""
+
+
+func _choose(option: Dictionary) -> void:
+	expedition.choose(option)
+	set_pace(_resume_pace)
+
+
+func _ask_retreat(_on: bool) -> void:
+	_shown_ways = ""
+	refresh(0.0)
+
+
+func _retreat(place_id: String) -> void:
+	%RetreatButton.set_pressed_no_signal(false)
+	expedition.retreat(place_id)
+	set_pace(_resume_pace)
+
+
+func clock_text(clock := journey.clock) -> String:
+	var minutes := int(clock)
 	var day := minutes / Expedition.DAY
 	var text := "%02d:%02d" % [minutes / 60 % 24, minutes % 60]
 	return text if day == 0 else "第 %d 天 %s" % [day + 1, text]
@@ -143,7 +233,7 @@ func refresh(delta: float) -> void:
 	%Elevation.text = "%d m" % roundi(here["position"].y)
 	for pace: int in _pace_buttons:
 		_pace_buttons[pace].set_pressed_no_signal(pace == journey.pace)
-	var blocked := journey.at_end() or expedition.state.exhausted or expedition.is_over()
+	var blocked := journey.at_end() and journey.going_to.is_empty() or expedition.state.exhausted or expedition.is_over()
 	for pace: int in [Journey.Pace.SLOW, Journey.Pace.NORMAL, Journey.Pace.FAST]:
 		_pace_buttons[pace].disabled = blocked
 	for id: String in ["jacket", "raincoat"]:
@@ -154,7 +244,8 @@ func refresh(delta: float) -> void:
 	%SleepButton.disabled = not expedition.can_sleep()
 	%SleepButton.text = "過夜" if expedition.hut_is_open() else "過夜(14:00 開放)"
 	_update_condition()
-	%RouteBar.queue_redraw()
+	_update_ways()
+	%RouteBar.follow()
 	_update_place_name(delta)
 
 
@@ -185,8 +276,10 @@ func _update_condition() -> void:
 func _update_place_name(delta: float) -> void:
 	var closest := NEAR
 	var found := {}
-	for place: Dictionary in journey.route.places:
-		var gap := absf(_places[place["id"]] - journey.distance)
+	var places := journey.place_distances()
+	for id: String in places:
+		var place := journey.route.place(id)
+		var gap := absf(places[id] - journey.distance)
 		if gap <= closest:
 			closest = gap
 			found = place

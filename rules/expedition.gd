@@ -2,7 +2,8 @@ class_name Expedition
 extends RefCounted
 ## 一次完整行程:整合路線、狀態、天氣與裝備。狀態只在每個整分鐘更新,結果與步進大小無關。
 
-signal rescued(reason: String)
+## 抵達出口或必須待援。
+signal finished
 
 const HUT := "paiyun"
 const HUT_RANGE := 60.0
@@ -10,13 +11,21 @@ const HUT_OPENS := 14 * 60
 const HUT_CLOSES := 4 * 60
 const WAKE_UP := 5 * 60
 const DAY := 1440
+## 結算分數(設計值):回得來才算。
+const HOME_SCORE := 40
+const GOAL_SCORE := 30
+const PEAK_SCORE := 10
 
 var journey: Journey
 var state := HikerState.new()
 var weather: Weather
 var gear: Gear
+var log := TripLog.new()
+## 依序登上的山。
+var peaks: Array[String] = []
+## 從哪個出口下山;空的代表還在山上。
+var exit_id := ""
 
-var _hut_distance: float
 var _next_tick: float
 
 
@@ -27,13 +36,15 @@ func _init(trip: Journey, sky: Weather, pack: Gear, seed_value: int) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = seed_value + 7919
 	state.sensitivity = random.randf_range(0.5, 2.0)
-	_hut_distance = journey.place_distances().get(HUT, -INF)
+	journey.reached.connect(_reached)
+	journey.arrived.connect(_arrived)
+	log.add(journey.clock, "%s出發" % journey.route.place(journey.route.start_of(journey.plan[0])).get("name", ""))
 	_next_tick = floorf(journey.clock) + 1.0
 	_update_slowdown(surroundings())
 
 
 func is_over() -> bool:
-	return not state.rescue.is_empty()
+	return not state.rescue.is_empty() or not exit_id.is_empty()
 
 
 func advance(minutes: float) -> void:
@@ -43,6 +54,8 @@ func advance(minutes: float) -> void:
 			journey.advance(maxf(0.0, until - journey.clock))
 			return
 		journey.advance(maxf(0.0, _next_tick - journey.clock))
+		if is_over():
+			return
 		_tick()
 		_next_tick += 1.0
 
@@ -51,6 +64,72 @@ func set_pace(pace: int) -> void:
 	if pace != Journey.Pace.STOP and (state.exhausted or is_over() or journey.at_end()):
 		pace = Journey.Pace.STOP
 	journey.pace = pace as Journey.Pace
+
+
+## 能撤退到的出口:[{place, km, minutes}],快的在前。
+func exits() -> Array:
+	var result := []
+	for place: Dictionary in journey.route.places_with("exit"):
+		var cost := journey.cost_to(place["id"])
+		if cost["minutes"] < INF:
+			result.append({"place": place, "km": cost["km"], "minutes": cost["minutes"] * journey.slowdown})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["minutes"] < b["minutes"])
+	return result
+
+
+func retreat(place_id: String) -> void:
+	if is_over():
+		return
+	if not _has_goal():
+		log.add(journey.clock, "決定撤退")
+	journey.go_to(place_id)
+
+
+func choose(option: Dictionary) -> void:
+	var target: Dictionary = journey.route.place(option["target"])
+	if option["line"] != journey.line and target.get("peak", false):
+		log.add(journey.clock, "轉往%s" % target["name"])
+	journey.choose(option)
+
+
+## 結局:{title, reason, score, parts:[[項目, 分數]]}。
+func result() -> Dictionary:
+	var home := not exit_id.is_empty()
+	var parts := []
+	if home:
+		parts.append(["平安下山", HOME_SCORE])
+	for id: String in peaks:
+		var place := journey.route.place(id)
+		parts.append([place["name"], (GOAL_SCORE if place.get("goal", false) else PEAK_SCORE) if home else 0])
+	var score := 0
+	for part: Array in parts:
+		score += part[1]
+	var title := "待援"
+	if home:
+		title = "登頂並下山" if _has_goal() else "撤退"
+	return {"title": title, "reason": state.rescue, "score": score, "parts": parts}
+
+
+func _has_goal() -> bool:
+	return peaks.any(func(id: String) -> bool: return journey.route.place(id).get("goal", false))
+
+
+func _reached(place_id: String) -> void:
+	var place := journey.route.place(place_id)
+	if (place.get("goal", false) or place.get("peak", false)) and place_id not in peaks:
+		peaks.append(place_id)
+		log.add(journey.clock, "登上%s" % place["name"])
+	elif place_id == HUT and not log.entries.any(func(e: Dictionary) -> bool: return e["text"] == "抵達" + place["name"]):
+		log.add(journey.clock, "抵達" + place["name"])
+
+
+func _arrived(place_id: String) -> void:
+	if not journey.route.place(place_id).get("exit", false) or is_over():
+		return
+	exit_id = place_id
+	log.flush(journey)
+	log.add(journey.clock, "回到%s" % journey.route.place(place_id)["name"])
+	finished.emit()
 
 
 func wear(id: String, on: bool) -> void:
@@ -62,7 +141,7 @@ func current_weather() -> int:
 
 
 func near_hut() -> bool:
-	return absf(journey.distance - _hut_distance) <= HUT_RANGE
+	return absf(journey.distance - journey.place_distances().get(HUT, -INF)) <= HUT_RANGE
 
 
 func hut_is_open() -> bool:
@@ -78,6 +157,8 @@ func sleep() -> void:
 	if not can_sleep():
 		return
 	journey.pace = Journey.Pace.STOP
+	log.flush(journey)
+	log.add(journey.clock, "在%s過夜" % journey.route.place(HUT)["name"])
 	var today := floorf(journey.clock / DAY)
 	if fmod(journey.clock, DAY) >= WAKE_UP:
 		today += 1.0
@@ -98,7 +179,7 @@ func surroundings() -> Dictionary:
 		"climbing": ahead >= elevation,
 		"elevation": elevation,
 		"temperature": weather.temperature(journey.clock, elevation),
-		"wind": weather.wind(journey.clock, elevation, here["km"]),
+		"wind": weather.wind(journey.clock, elevation),
 		"rain": kind == Weather.Kind.RAIN,
 		"fog": kind == Weather.Kind.FOG,
 	}
@@ -112,7 +193,11 @@ func _tick() -> void:
 	_update_slowdown(around)
 	if is_over():
 		journey.pace = Journey.Pace.STOP
-		rescued.emit(state.rescue)
+		log.flush(journey)
+		log.add(journey.clock, "%s,待援" % state.rescue)
+		finished.emit()
+	else:
+		log.watch(journey.clock, journey, current_weather(), state.dangers())
 
 
 func _update_slowdown(around: Dictionary) -> void:

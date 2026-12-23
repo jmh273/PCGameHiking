@@ -40,26 +40,42 @@ func _build_chunk(column: int, row: int) -> void:
 				_quad(indices, z * (width + 1) + x, width + 1)
 	var step := data.cell / data.subdivisions
 	var stride := data.subdivisions + 1
+	var fine_vertices := PackedVector3Array()
+	var fine_indices := PackedInt32Array()
 	for key: Vector2i in fine:
-		var first := vertices.size()
+		var first := fine_vertices.size()
 		var start: int = data.fine_cells[key]
 		for z in stride:
 			for x in stride:
-				vertices.append(Vector3(key.x * data.cell + x * step, data.fine_heights[start + z * stride + x],
+				fine_vertices.append(Vector3(key.x * data.cell + x * step, data.fine_heights[start + z * stride + x],
 						key.y * data.cell + z * step))
 		for z in data.subdivisions:
 			for x in data.subdivisions:
-				_quad(indices, first + z * stride + x, stride)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_INDEX] = indices
+				_quad(fine_indices, first + z * stride + x, stride)
+	var flat := PackedVector3Array()
+	flat.resize(vertices.size())
+	flat.fill(Vector3.UP)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays(vertices, flat, indices))
 	mesh.surface_set_material(0, material)
+	if fine:   # 修路的陡坡不在法線圖上,細地形自帶平滑法線
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(_arrays(fine_vertices, null, fine_indices))
+		tool.generate_normals()
+		tool.commit(mesh)
+		mesh.surface_set_material(1, material)
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	add_child(instance)
+
+
+static func _arrays(vertices: PackedVector3Array, normals: Variant, indices: PackedInt32Array) -> Array:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	return arrays
 
 
 func _prepare_material() -> void:

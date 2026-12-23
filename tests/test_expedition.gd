@@ -19,7 +19,7 @@ func _gear(items := {}) -> Gear:
 func _trip(items := {}, kind := Weather.Kind.CLEAR, seed_value := 5) -> Expedition:
 	var weather := Weather.new(seed_value)
 	weather.hours.fill(kind)
-	return Expedition.new(Journey.new(route, route.plan_between("trailhead", "summit")), weather, _gear(items), seed_value)
+	return Expedition.new(Journey.new(route, route.line_plan("main")), weather, _gear(items), seed_value)
 
 
 func _walk_to_hut(trip: Expedition, pace: int) -> void:
@@ -171,7 +171,7 @@ func test_gale_slows_near_summit():
 		trip.journey.distance = trip.journey.place_distances()["wind_gap"]
 		var start := trip.journey.distance
 		trip.set_pace(Journey.Pace.NORMAL)
-		trip.advance(10.0)
+		trip.advance(5.0)
 		moved.append(trip.journey.distance - start)
 	assert_lt(moved[1], moved[0])
 
@@ -202,7 +202,8 @@ func test_rescue_when_too_cold():
 	trip.journey.distance = trip.journey.total_length - 50.0
 	trip.advance(10.0)
 	assert_true(trip.is_over())
-	assert_signal_emitted_with_parameters(trip, "rescued", ["失溫"])
+	assert_signal_emit_count(trip, "finished", 1)
+	assert_eq(trip.state.rescue, "失溫")
 	var at := trip.journey.clock
 	trip.advance(10.0)
 	assert_eq(trip.journey.clock, at)

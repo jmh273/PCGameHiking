@@ -15,14 +15,19 @@ const PLANT_REACH := {true: 46.0, false: 26.0}
 const PLANT_DENSITY := {true: 5.0, false: 1.6}
 
 var terrain: TerrainData
+## 4 m 格 → 路面碎石程度 0 到 1,由步道場景提供。
+var roughness := {}
 ## 角色位置,由步道場景更新。
 var focus := Vector3.ZERO
 
 var _high := true
 var _noise := FastNoiseLite.new()
-var _near_path := {}      ## 4 m 格 → 步道取樣點
+var _near_path := {}      ## 4 m 格 → 步道取樣點(含高程)
 var _path_field := {}     ## 20 m 格 → 離步道約幾格
 var _clear: Array[Vector3] = []
+var _pads: Array[Vector3] = []
+var _white := Vector2.INF  ## 白木林中心
+var _shards: Array[Mesh] = []
 var _trees := {}          ## 近樹分塊 → 每棵的 [位置, 縮放, 角度, 樹種]
 var _live_trees := {}
 var _live_plants := {}
@@ -33,8 +38,11 @@ var _rocks: Array[Mesh] = []
 
 
 ## clear:標示的位置,周圍不種會擋住文字的植物。
-func build(data: TerrainData, points: PackedVector3Array, clear: Array[Vector3]) -> void:
+## pads:建物範圍 Vector3(x, z, 半徑);white:枯立白木林的中心。
+func build(data: TerrainData, points: PackedVector3Array, clear: Array[Vector3], pads: Array[Vector3] = [], white := Vector2.INF) -> void:
 	terrain = data
+	_pads = pads
+	_white = white
 	_clear = clear
 	_high = Quality.is_high()
 	_noise.seed = 11
@@ -62,13 +70,22 @@ func grow(milliseconds: int) -> void:
 
 
 func path_distance(x: float, z: float) -> float:
+	return _path_point(x, z).w
+
+
+## 最近的步道取樣點(xyz)與水平距離(w)。
+func _path_point(x: float, z: float) -> Vector4:
 	var key := Vector2i(floori(x / 4.0), floori(z / 4.0))
 	var best := 81.0
+	var found := Vector3.ZERO
 	for i in range(-2, 3):
 		for k in range(-2, 3):
-			for point: Vector2 in _near_path.get(key + Vector2i(i, k), []):
-				best = minf(best, point.distance_squared_to(Vector2(x, z)))
-	return sqrt(best)
+			for point: Vector3 in _near_path.get(key + Vector2i(i, k), []):
+				var gap := (point.x - x) * (point.x - x) + (point.z - z) * (point.z - z)
+				if gap < best:
+					best = gap
+					found = point
+	return Vector4(found.x, found.y, found.z, sqrt(best))
 
 
 ## 0 到 1:這裡像不像森林。與地表著色器各自取樣,只求大致相符。
@@ -108,7 +125,7 @@ func _index_path(points: PackedVector3Array) -> void:
 		var key := Vector2i(floori(point.x / 4.0), floori(point.z / 4.0))
 		if not _near_path.has(key):
 			_near_path[key] = []
-		_near_path[key].append(Vector2(point.x, point.z))
+		_near_path[key].append(point)
 		var cell := Vector2i(int(point.x / 20.0), int(point.z / 20.0))
 		if not _path_field.has(cell):
 			_path_field[cell] = 0
@@ -149,11 +166,17 @@ func _plant_forest() -> void:
 			var y := terrain.height_at(x, z)
 			if absf(terrain.height_at(x + 4.0, z) - y) + absf(terrain.height_at(x, z + 4.0) - y) > 7.0:
 				continue
-			if ring < 2 and path_distance(x, z) < 4.2 or _near_sign(x, z, 9.0):
+			if ring < 2 and path_distance(x, z) < 2.7 or _near_sign(x, z, 6.0) or _on_pad(x, z, 2.5):
 				continue
 			# 越高越矮。
 			var size := random.randf_range(0.55, 1.1) * lerpf(1.0, 0.45, smoothstep(3000.0, 3480.0, y))
-			var tree := [Vector3(x, y - 0.3, z), size, random.randf() * TAU, random.randi() % 2]
+			var kind := random.randi() % 2
+			if random.randf() < 1.15 - Vector2(x, z).distance_to(_white) / 420.0:
+				if random.randf() < 0.55:
+					continue
+				kind = 2
+				size *= random.randf_range(0.7, 1.5)
+			var tree := [Vector3(x, y - 0.3, z), size, random.randf() * TAU, kind]
 			var close := _high and ring < 9
 			var chunk := Vector2i(floori(x / TREE_CHUNK), floori(z / TREE_CHUNK))
 			if close:
@@ -163,7 +186,7 @@ func _plant_forest() -> void:
 	for key: Vector3i in far:
 		_far_trees(far[key], key.z, 0.0)
 	for key: Vector2i in _trees:
-		for kind in 2:
+		for kind in 3:
 			_far_trees(_trees[key].filter(func(t: Array) -> bool: return t[3] == kind), kind, SWAP)
 
 
@@ -181,7 +204,7 @@ func _far_trees(trees: Array, kind: int, begin: float) -> void:
 
 
 func _make_trees(key: Vector2i, parent: Node3D) -> void:
-	for kind in 2:
+	for kind in 3:
 		var picked: Array = _trees.get(key, []).filter(func(t: Array) -> bool: return t[3] == kind)
 		var node := _multi(_tree_meshes[kind], picked.map(func(t: Array) -> Transform3D: return _placed(t)), parent)
 		if node:
@@ -202,8 +225,12 @@ func _make_plants(key: Vector2i, parent: Node3D) -> void:
 		var roll := random.randf()
 		var turn := random.randf() * TAU
 		var big := random.randf()
-		var away := path_distance(x, z)
-		if away < 0.95:
+		var path := _path_point(x, z)
+		var away := path.w
+		if away < 0.75:
+			_scatter_shards(found, random, path, x, z)
+			continue
+		if _on_pad(x, z, 0.0):
 			continue
 		var y := terrain.height_at(x, z)
 		var slope := absf(terrain.height_at(x + 1.0, z) - y) + absf(terrain.height_at(x, z + 1.0) - y)
@@ -217,7 +244,7 @@ func _make_plants(key: Vector2i, parent: Node3D) -> void:
 		elif slope > 1.7:
 			continue
 		elif roll < 0.022 + bare * 0.045:
-			if away > 2.0 and y < 3830.0 and not _near_sign(x, z, 3.5):
+			if away > 1.5 and y < 3830.0 and not _near_sign(x, z, 3.5):
 				kind = "shrub"
 				size = lerpf(0.5, 1.0, big)
 		elif roll < 0.022 + wood * 0.035:
@@ -225,17 +252,44 @@ func _make_plants(key: Vector2i, parent: Node3D) -> void:
 			size = lerpf(0.6, 1.1, big)
 		elif roll > lerpf(0.10, 0.985, maxf(bare, wood * 0.5)):
 			kind = "grass_1" if roll * 97.0 - floorf(roll * 97.0) < 0.25 + bare else "grass_0"
-			size = lerpf(0.55, 1.35, big * big) * (1.0 if away > 1.8 else 0.55)
+			size = lerpf(0.55, 1.35, big * big) * (1.0 + wood * smoothstep(1.0, 2.0, away) * 0.9 if away > 1.2 else 0.6)
 		if kind:
 			var basis := Basis(Vector3.UP, turn)
 			if kind.begins_with("rock"):
 				basis = basis * Basis(Vector3.RIGHT, big * 0.5)
 			_append(found, kind, [Transform3D(basis.scaled(Vector3.ONE * size), Vector3(x, y - 0.04 * size, z))])
 	for kind: String in found:
-		var mesh: Mesh = _rocks[int(kind[-1])] if kind.begins_with("rock") else _plants[kind]
+		var mesh: Mesh = _plants.get(kind)
+		if kind.begins_with("rock"):
+			mesh = _rocks[int(kind[-1])]
+		elif kind.begins_with("shard"):
+			mesh = _shards[int(kind[-1])]
 		var node := _multi(mesh, found[kind].map(func(e: Array) -> Transform3D: return e[0]), parent)
-		if kind.begins_with("grass") or not _high:
+		node.set_meta("kind", kind)
+		if kind.begins_with("grass") or kind.begins_with("shard") or not _high:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## 路面上的板岩碎石,密度依路面種類。
+func _scatter_shards(found: Dictionary, random: RandomNumberGenerator, path: Vector4, x: float, z: float) -> void:
+	var rough: float = roughness.get(Vector2i(floori(path.x / 4.0), floori(path.z / 4.0)), 0.3)
+	for i in ceili((2.0 + rough * 5.0) * (1.0 if _high else 1.6)):
+		if random.randf() > 0.35 + rough:
+			continue
+		var px := x + random.randf_range(-0.3, 0.3)
+		var pz := z + random.randf_range(-0.3, 0.3)
+		var big := random.randf()
+		var size := lerpf(0.09, 0.42, big * big * big) * (0.7 + rough * 0.5)
+		var basis := Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(-0.25, 0.25))
+		_append(found, "shard_%d" % (random.randi() % _shards.size()),
+				[Transform3D(basis.scaled(Vector3.ONE * size), Vector3(px, path.y + 0.01, pz))])
+
+
+func _on_pad(x: float, z: float, margin: float) -> bool:
+	for pad in _pads:
+		if Vector2(pad.x - x, pad.y - z).length() < pad.z + margin:
+			return true
+	return false
 
 
 func _near_sign(x: float, z: float, reach: float) -> bool:
@@ -271,6 +325,12 @@ func _prepare_meshes() -> void:
 	for kind in 2:
 		_tree_meshes.append(_tree(kind, bark, needles))
 		_far_meshes.append(_cards(_foliage("tree_%d.png" % kind, Color(0.68, 0.80, 0.66), 0.4), [19.2, 14.1][kind] / 2.0, [19.2, 14.1][kind], 2, 0.4))
+	_tree_meshes.append(_dead_tree(24, 5))
+	_far_meshes.append(_dead_tree(9, 3))
+	for i in 4:
+		var shard := TrailWorks.shard(100 + i, 0.5, 0.14, 0.8)
+		shard.surface_set_material(0, TrailWorks.stone_material(TrailWorks.SLATE, 1.3))
+		_shards.append(shard)
 	_plants["grass_0"] = _cards(_foliage("grass_0.png", Color(0.95, 1.0, 0.80), 0.35), 0.8, 0.4, 4, 1.0, 0.24)
 	_plants["grass_1"] = _cards(_foliage("grass_1.png", Color(0.72, 0.68, 0.50), 0.4), 0.8, 0.4, 4, 1.0, 0.24)
 	_plants["fern"] = _cards(_foliage("fern.png", Color(0.75, 0.85, 0.75), 0.4), 1.2, 0.6, 4, 0.5, 0.2)
@@ -314,6 +374,38 @@ static func _cards(material: Material, width: float, height: float, count: int, 
 			tool.add_vertex(side * corner.x + Vector3.UP * height * corner.y + push * (0.6 + corner.y))
 	tool.set_material(material)
 	return tool.commit()
+
+
+## 森林火災後枯立的白木:只剩樹幹與斷枝。
+static func _dead_tree(limbs: int, sides: int) -> Mesh:
+	var random := RandomNumberGenerator.new()
+	random.seed = 9
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const HEIGHT := 12.0
+	_limb(tool, Vector3.ZERO, Vector3(0.3, HEIGHT, 0.2), 0.27, 0.05, sides)
+	for i in limbs:
+		var t := lerpf(0.22, 0.96, i / (limbs - 1.0))
+		var out := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4 + random.randf()) * lerpf(2.3, 0.5, t) * random.randf_range(0.5, 1.1)
+		_limb(tool, Vector3(0.3, HEIGHT, 0.2) * t, Vector3(0.3, HEIGHT, 0.2) * t + out + Vector3.UP * random.randf_range(-0.3, 0.5), 0.07, 0.015, sides)
+	tool.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.44, 0.42, 0.39)
+	material.roughness = 1.0
+	tool.set_material(material)
+	return tool.commit()
+
+
+static func _limb(tool: SurfaceTool, a: Vector3, b: Vector3, thick: float, thin: float, sides: int) -> void:
+	var up := (b - a).normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	for i in sides:
+		var ring := []
+		for angle: float in [TAU * i / sides, TAU * (i + 1) / sides]:
+			var out := side.rotated(up, angle)
+			ring.append([a + out * thick, b + out * thin])
+		for point: Vector3 in [ring[0][0], ring[0][1], ring[1][1], ring[0][0], ring[1][1], ring[1][0]]:
+			tool.add_vertex(point)
 
 
 ## 樹幹加上一圈圈枝條貼片,輪廓比照遠景的整棵樹。

@@ -99,11 +99,26 @@ func _walk(menu: Node, shots: String) -> Dictionary:
 		"elevation_text": hud.get_node("%Elevation").text,
 		"stamina": game.expedition.state.stamina,
 		"gear_kg": game.expedition.gear.weight(),
+		"retreat": _retreat(game),
 		"missing_glyphs": missing + Glyphs.missing(font, Glyphs.texts_in(game) + signs),
 	}
 	hud.leave_confirmed.emit()
 	await get_tree().scene_changed
 	return result
+
+
+## 撤退回登山口,確認行程會結束並顯示結算。
+func _retreat(game: Node) -> Dictionary:
+	var hud := game.get_node("%Hud")
+	hud.get_node("%RetreatButton").button_pressed = true
+	var ways := hud.get_node("%WayRows")
+	if ways.get_child_count() > 0:
+		ways.get_child(0).pressed.emit()
+	for i in 60:
+		game.expedition.set_pace(Journey.Pace.NORMAL)
+		game.expedition.advance(10.0)
+	return {"shown": hud.get_node("%Summary").visible, "title": hud.get_node("%SummaryTitle").text,
+			"score": game.expedition.result()["score"], "events": hud.get_node("%Timeline").get_child_count() / 2}
 
 
 ## 執行檔內含的所有檔案,供檢查是否混入測試或開發工具。

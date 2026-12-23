@@ -30,6 +30,7 @@ try {
     if ($r.scene -ne 'res://scenes/main_menu.tscn' -or -not $r.credits_visible) { Stop-Smoke 'SCENE' "scene '$($r.scene)', credits visible: $($r.credits_visible)" }
     if ($r.credits_count -lt 4) { Stop-Smoke 'CREDITS' "only $($r.credits_count) entries" }
     if ($r.trail.scene -ne 'res://scenes/trail_game.tscn' -or $r.trail.km -lt 1.7 -or $r.trail.elevation -lt 2700 -or $r.trail.stamina -ge 100 -or $r.trail.gear_kg -le 0) { Stop-Smoke 'TRAIL' "trail did not load or progress (scene '$($r.trail.scene)'); after 90 minutes: $($r.trail.km)K, stamina $($r.trail.stamina), gear $($r.trail.gear_kg) kg, $($r.trail.elevation) m" }
+    if (-not $r.trail.retreat.shown -or $r.trail.retreat.score -ne 40 -or $r.trail.retreat.events -lt 3) { Stop-Smoke 'SUMMARY' "retreat did not end the trip (shown: $($r.trail.retreat.shown), score $($r.trail.retreat.score), events $($r.trail.retreat.events))" }
     if ($r.font -notlike 'Noto Sans TC*' -or $r.missing_glyphs) { Stop-Smoke 'FONT' "font '$($r.font)', missing '$($r.missing_glyphs)'" }
     if ($r.user_dir.Replace('/', '\') -ne "$env:APPDATA\PCGameHiking") { Stop-Smoke 'USERDIR' $r.user_dir }
     if (-not ($r.files -like 'res://scenes/main_menu.tscn*')) { Stop-Smoke 'CONTENTS' 'file list does not contain the main menu, so it proves nothing' }

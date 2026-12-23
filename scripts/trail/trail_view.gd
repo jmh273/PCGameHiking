@@ -1,137 +1,244 @@
 class_name TrailView
 extends Node3D
-## 路面、岔路指標牌與場景標記。
+## 所有線的路面、岔路指標牌、解說牌與里程樁。橋、岩壁與建物見 TrailWorks。
 
-const HALF_WIDTH := 0.8
-const STEP := 2.5
-## 路面橫斷面四個點離中線的公尺數。
-const ACROSS := [-1.5, -0.8, 0.8, 1.5]
+const HALF_WIDTH := 0.55
+const STEP := 2.0
+## 路面每幾步切成一塊,看不到的不畫。
+const PIECE := 60
+## 路面橫斷面各點離中線的公尺數。
+const ACROSS := [-1.5, -0.55, -0.2, 0.2, 0.55, 1.5]
+const ROUGH := {"forest": 0.0, "rubble": 0.55, "scree": 1.0, "rock": 1.0}
 const SIGN_FONT_SIZE := 48
-const SIGN_PIXEL := 0.0048
+const SIGN_PIXEL := 0.0044
+const PLANK := Color(0.30, 0.10, 0.05)
 const ARROWS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
 
+## 玩家目前的行程,只用來算角色面向。
 var journey: Journey
 var terrain: TerrainData
+## 線 id → 走完整條線的行程,只用來取樣位置。
+var trails := {}
+
+var _bumps := FastNoiseLite.new()
 
 
 ## ground:與地形共用的材質,路面邊緣才能和兩側交融。
 func build(trip: Journey, data: TerrainData, ground: Material) -> void:
 	journey = trip
 	terrain = data
-	_build_path(ground)
-	var places := journey.place_distances()
+	_bumps.frequency = 0.35
+	for line: Dictionary in journey.route.lines:
+		trails[line["id"]] = Journey.new(journey.route, journey.route.line_plan(line["id"]))
+		_build_path(trails[line["id"]], ground)
 	for place: Dictionary in journey.route.places:
+		var trail: Journey = trails[RouteNetwork.line_of(place)]
+		var distance: float = trail.place_distances()[place["id"]]
 		if place["fork"]:
-			_build_sign(place, places[place["id"]])
-		else:
-			_build_marker(places[place["id"]])
+			_build_sign(place, distance)
+		if place.has("height"):
+			_build_peak(place, trail)
+		elif not place["fork"]:
+			_build_board(place["name"], beside(trail, distance, 1.35), direction(trail, distance))
+	for trail: Journey in trails.values():
+		_build_stakes(trail)
 
 
-## 沿行程的水平方向(朝終點)。
+## 所有線上每 step 公尺的位置。
+func path_points(step: float) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for trail: Journey in trails.values():
+		for i in int(trail.total_length / step):
+			points.append(trail.sample(i * step)["position"])
+	return points
+
+
+## 4 m 格 → 路面碎石程度。
+func roughness() -> Dictionary:
+	var result := {}
+	for trail: Journey in trails.values():
+		for i in int(trail.total_length / 2.0):
+			var here := trail.sample(i * 2.0)
+			var at: Vector3 = here["position"]
+			result[Vector2i(floori(at.x / 4.0), floori(at.z / 4.0))] = 0.25 + 0.75 * ROUGH.get(journey.route.surface_at(trail.line, here["km"]), 0.0)
+	return result
+
+
+## 角色目前位置沿線的水平方向(朝這條線的終點)。
 func direction_at(distance: float) -> Vector3:
-	var a: Vector3 = journey.sample(distance - 1.5)["position"]
-	var b: Vector3 = journey.sample(distance + 1.5)["position"]
+	return direction(journey, distance)
+
+
+static func direction(trail: Journey, distance: float) -> Vector3:
+	var a: Vector3 = trail.sample(distance - 1.5)["position"]
+	var b: Vector3 = trail.sample(distance + 1.5)["position"]
 	return (b - a).slide(Vector3.UP).normalized()
 
 
 ## 標示的位置,供植被避開。
 func marker_spots() -> Array[Vector3]:
 	var spots: Array[Vector3] = []
-	for distance: float in journey.place_distances().values():
-		spots.append(_beside(distance))
+	for trail: Journey in trails.values():
+		for distance: float in trail.place_distances().values():
+			spots.append(beside(trail, distance, 1.6))
 	return spots
 
 
-func _build_path(ground: Material) -> void:
+func _build_path(trail: Journey, ground: Material) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var previous := []
-	var count := int(journey.total_length / STEP)
+	var count := int(trail.total_length / STEP)
+	var last := ACROSS.size() - 1
+	var rough := 0.0
 	for i in count + 1:
-		var distance := journey.total_length * i / count
-		var center: Vector3 = journey.sample(distance)["position"]
-		var side := direction_at(distance).cross(Vector3.UP) * HALF_WIDTH
-		var left := center - side
-		var right := center + side
-		# 路肩往外往下接到地形,避免髮夾彎處懸空。
-		var row := [_ground(center - side * 1.9), left, right, _ground(center + side * 1.9)]
+		var distance := trail.total_length * i / count
+		var here := trail.sample(distance)
+		var center: Vector3 = here["position"]
+		var side := direction(trail, distance).cross(Vector3.UP)
+		var before := rough
+		rough = ROUGH.get(journey.route.surface_at(trail.line, here["km"]), 0.0)
+		var row := []
+		for k in last + 1:
+			var point: Vector3 = center + side * ACROSS[k]
+			if k == 0 or k == last:   # 路肩往下接到地形,避免髮夾彎處懸空
+				point = _ground(point)
+			else:
+				point.y += _bumps.get_noise_2d(point.x * 3.0, point.z * 3.0) * lerpf(0.05, 0.12, rough) - 0.02
+			row.append(point)
 		if i > 0:
-			for k in 3:
+			for k in last:
 				for corner: Vector2i in [Vector2i(0, k), Vector2i(1, k), Vector2i(1, k + 1), Vector2i(0, k), Vector2i(1, k + 1), Vector2i(0, k + 1)]:
-					tool.set_uv(Vector2(ACROSS[corner.y] + 10.0, 0))
+					tool.set_uv(Vector2(ACROSS[corner.y] + 10.0, rough if corner.x else before))
 					tool.add_vertex(row[corner.y] if corner.x else previous[corner.y])
 		previous = row
-	tool.generate_normals()
-	var instance := MeshInstance3D.new()
-	instance.mesh = tool.commit()
-	instance.material_override = ground
-	add_child(instance)
+		if i > 0 and (i % PIECE == 0 or i == count):
+			tool.generate_normals()
+			var instance := MeshInstance3D.new()
+			instance.mesh = tool.commit()
+			instance.material_override = ground
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			instance.visibility_range_end = 900.0
+			add_child(instance)
+			tool.clear()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 
 func _ground(point: Vector3) -> Vector3:
-	return Vector3(point.x, minf(point.y + 0.6, terrain.height_at(point.x, point.z)) - 0.12, point.z)
+	return Vector3(point.x, minf(point.y + 0.5, terrain.height_at(point.x, point.z)) - 0.1, point.z)
 
 
-func _build_marker(distance: float) -> void:
-	var stone := CylinderMesh.new()
-	stone.top_radius = 0.14
-	stone.bottom_radius = 0.2
-	stone.height = 1.0
-	_add_mesh(stone, Color(0.50, 0.49, 0.46), Transform3D(Basis.IDENTITY, _beside(distance) + Vector3.UP * 0.4))
+## 每 0.5K 一支木樁;離地標太近的省略。
+func _build_stakes(trail: Journey) -> void:
+	var total: float = trail.sample(trail.total_length)["km"]
+	var places := journey.route.places.filter(func(p: Dictionary) -> bool: return RouteNetwork.line_of(p) == trail.line)
+	for i in range(1, int(total / 0.5) + 1):
+		var km := i * 0.5
+		if places.any(func(p: Dictionary) -> bool: return absf(p["km"] - km) < 0.02):
+			continue
+		var distance := trail._distance_of_km(km)
+		var way := direction(trail, distance)
+		var base := beside(trail, distance, -0.95)
+		var post := BoxMesh.new()
+		post.size = Vector3(0.15, 1.1, 0.09)
+		var facing := Basis.looking_at(way)
+		_add_mesh(post, Color(0.30, 0.25, 0.19), Transform3D(facing, base + Vector3.UP * 0.35))
+		for side: float in [1.0, -1.0]:
+			var label := _label("%.1fK" % km, 36, 0.0032)
+			label.transform = Transform3D(Basis.looking_at(way * side), base + Vector3.UP * 0.68 - way * side * 0.05)
+			label.add_to_group("stakes")
+			add_child(label)
+
+
+## 綠框解說牌,寫場景名稱。
+func _build_board(text: String, base: Vector3, way: Vector3) -> void:
+	var facing := Basis.looking_at(way)
+	var width := 0.4 + text.length() * 0.24
+	for k: float in [-0.5, 0.5]:
+		var post := BoxMesh.new()
+		post.size = Vector3(0.07, 1.8, 0.07)
+		_add_mesh(post, Color(0.05, 0.17, 0.13), Transform3D(facing, base + facing.x * k * width + Vector3.UP * 0.3))
+	var panel := BoxMesh.new()
+	panel.size = Vector3(width, 0.42, 0.05)
+	_add_mesh(panel, Color(0.06, 0.20, 0.16), Transform3D(facing, base + Vector3.UP * 0.98))
+	for side: float in [1.0, -1.0]:
+		var label := _label(text, 52, 0.0046)
+		label.transform = Transform3D(Basis.looking_at(way * side), base + Vector3.UP * 0.98 - way * side * 0.035)
+		label.add_to_group("boards")
+		add_child(label)
+
+
+## 山頂石碑。
+func _build_peak(place: Dictionary, trail: Journey) -> void:
+	var distance := trail.total_length
+	var way := direction(trail, distance)
+	var base: Vector3 = trail.sample(distance)["position"] + way * 1.5
+	var stone := BoxMesh.new()
+	stone.size = Vector3(0.62, 1.7, 0.3)
+	_add_mesh(stone, Color(0.50, 0.49, 0.47), Transform3D(Basis.looking_at(way), base + Vector3.UP * 0.55))
+	var plinth := BoxMesh.new()
+	plinth.size = Vector3(1.3, 0.9, 0.9)
+	_add_mesh(plinth, Color(0.33, 0.32, 0.31), Transform3D(Basis.looking_at(way), base - Vector3.UP * 0.35))
+	var label := _label("\n".join(place["name"].split("")) + "\n%d" % place["height"], 44, 0.0046)
+	label.modulate = Color(0.62, 0.08, 0.05)
+	label.outline_size = 0
+	label.transform = Transform3D(Basis.looking_at(way), base + Vector3.UP * 0.78 - way * 0.16)
+	label.add_to_group("peaks")
+	add_child(label)
 
 
 func _build_sign(place: Dictionary, distance: float) -> void:
-	var forward := direction_at(distance)
-	var base := _beside(distance)
+	var trail: Journey = trails[RouteNetwork.line_of(place)]
+	var forward := direction(trail, distance)
+	var base := beside(trail, distance, 1.35)
 	var lines := sign_lines(place, forward)
 	var font := ThemeDB.get_project_theme().default_font
+	var pitch := font.get_height(SIGN_FONT_SIZE) * SIGN_PIXEL
 	var width := 0.0
 	for line in lines:
-		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGN_FONT_SIZE).x)
-	width *= SIGN_PIXEL
-	var board := BoxMesh.new()
-	board.size = Vector3(width + 0.3, SIGN_FONT_SIZE * 1.5 * SIGN_PIXEL * lines.size() + 0.16, 0.08)
-	base += forward.cross(Vector3.UP) * (board.size.x / 2.0 - 0.7)
-	var center := base + Vector3.UP * (2.6 - board.size.y / 2.0)
+		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGN_FONT_SIZE).x * SIGN_PIXEL)
+	base += forward.cross(Vector3.UP) * (width / 2.0 - 0.7)
+	var top := base + Vector3.UP * 2.45
+	var facing := Basis.looking_at(forward)
 	var post := BoxMesh.new()
-	post.size = Vector3(0.12, 4.6, 0.06)
+	post.size = Vector3(0.14, 4.6, 0.10)
 	# 牌子可能伸出路面外,柱子往下多留 2 m 才不會懸空。
-	_add_mesh(post, Color(0.23, 0.15, 0.09), Transform3D(Basis.looking_at(forward), base + Vector3.UP * 0.2))
-	_add_mesh(board, Color(0.20, 0.115, 0.06), Transform3D(Basis.looking_at(forward), center))
-	for facing: Vector3 in [forward, -forward]:
-		var label := Label3D.new()
-		label.text = "\n".join(sign_lines(place, facing))
-		label.font = font
-		label.font_size = SIGN_FONT_SIZE
-		label.pixel_size = SIGN_PIXEL
-		label.double_sided = false
-		label.outline_size = 8
-		label.outline_modulate = Color(0.10, 0.06, 0.03)
-		label.modulate = Color(1, 0.97, 0.88)
+	_add_mesh(post, PLANK * 1.15, Transform3D(facing, top - Vector3.UP * 2.15))
+	for i in lines.size():
+		var plank := BoxMesh.new()
+		plank.size = Vector3(width + 0.24, pitch * 0.9, 0.16)
+		_add_mesh(plank, PLANK, Transform3D(facing, top - Vector3.UP * pitch * (i + 0.5)))
+	for way: Vector3 in [forward, -forward]:
+		var label := _label("\n".join(sign_lines(place, way)), SIGN_FONT_SIZE, SIGN_PIXEL)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.offset = Vector2(-width / 2.0 / SIGN_PIXEL, 0)
-		# 文字朝向走近的人:人往 facing 走,看到的是牌子朝 -facing 的那一面。
-		label.transform = Transform3D(Basis.looking_at(facing), center - facing * 0.06)
+		# 文字朝向走近的人:人往 way 走,看到的是牌子朝 -way 的那一面。
+		label.transform = Transform3D(Basis.looking_at(way), top - Vector3.UP * pitch * lines.size() / 2.0 - way * 0.09)
 		label.add_to_group("sign_labels")
 		add_child(label)
 
 
 ## 朝 facing 前進時看到的內容。
 func sign_lines(place: Dictionary, facing: Vector3) -> PackedStringArray:
-	var here: float = journey.place_distances()[place["id"]]
-	var along := direction_at(here)
-	var ends := journey.route.places.filter(func(p: Dictionary) -> bool: return p["goal"] or p["exit"])
+	var line := RouteNetwork.line_of(place)
+	var trail: Journey = trails[line]
+	var along := direction(trail, trail.place_distances()[place["id"]])
 	var lines := PackedStringArray()
-	ends.reverse()
-	for target: Dictionary in ends:
+	# 這條線的兩端,前方在前。
+	for ahead: bool in [true, false]:
+		var target := journey.route.place(journey.route.end_of(trail.plan[-1]) if ahead else journey.route.start_of(trail.plan[0]))
 		if target["id"] == place["id"]:
 			continue
-		var way := along if target["km"] > place["km"] else -along
-		lines.append("%s %s %.1fK" % [arrow(facing, way), target["name"], absf(target["km"] - place["km"])])
+		var target_km: float = target["km"] if RouteNetwork.line_of(target) == line else 0.0
+		lines.append("%s %s %.1fK" % [arrow(facing, along if ahead else -along), target["name"], absf(target_km - place["km"])])
 	for branch: Dictionary in journey.route.branches:
 		if branch["at"] == place["id"]:
 			var way := Vector3(branch["direction"][0], 0, branch["direction"][1])
-			lines.append("%s %s%s" % [arrow(facing, way), branch["name"], "" if branch["open"] else "(未開放)"])
+			var note := "(未開放)"
+			if branch["open"]:
+				var side: Journey = trails[branch["line"]]
+				note = " %.1fK" % side.sample(side.total_length)["km"]
+			lines.append("%s %s%s" % [arrow(facing, way), branch["name"], note])
 	return lines
 
 
@@ -140,9 +247,24 @@ static func arrow(facing: Vector3, way: Vector3) -> String:
 	return ARROWS[posmod(roundi(angle / (PI / 4.0)), 8)]
 
 
-func _beside(distance: float) -> Vector3:
-	var center: Vector3 = journey.sample(distance)["position"]
-	return center + direction_at(distance).cross(Vector3.UP) * 1.9
+## 路旁 away 公尺處,正數為前進方向的右側。
+static func beside(trail: Journey, distance: float, away: float) -> Vector3:
+	return trail.sample(distance)["position"] + direction(trail, distance).cross(Vector3.UP) * away
+
+
+func _label(text: String, font_size: int, pixel: float) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.font = ThemeDB.get_project_theme().default_font
+	label.font_size = font_size
+	label.pixel_size = pixel
+	label.double_sided = false
+	label.outline_size = 8
+	label.outline_modulate = Color(0.10, 0.05, 0.03)
+	label.modulate = Color(1, 0.97, 0.88)
+	label.line_spacing = 0.0
+	label.visibility_range_end = 120.0
+	return label
 
 
 func _add_mesh(mesh: Mesh, color: Color, at: Transform3D) -> void:
@@ -153,4 +275,5 @@ func _add_mesh(mesh: Mesh, color: Color, at: Transform3D) -> void:
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.transform = at
+	instance.visibility_range_end = 220.0
 	add_child(instance)

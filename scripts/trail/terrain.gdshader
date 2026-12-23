@@ -1,6 +1,6 @@
 shader_type spatial;
 // 地表與步道共用:依高度、坡度混合草坡、林地、岩壁與碎石。
-// UV.x 是離步道中線的公尺數加 10;地形網格沒有 UV,等於遠離步道。
+// UV.x 是離步道中線的公尺數加 10;地形網格沒有 UV,等於遠離步道。UV.y 是路面的碎石程度。
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D slope_map : filter_linear_mipmap, repeat_disable;
@@ -18,9 +18,11 @@ uniform sampler2D path_normal : hint_normal, filter_linear_mipmap_anisotropic, r
 uniform float wetness = 0.0;
 
 varying vec3 world;
+varying vec3 smooth_normal;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	smooth_normal = NORMAL;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 
@@ -36,8 +38,12 @@ void fragment() {
 	vec3 face = cross(dFdx(world), dFdy(world));
 	face = face / max(length(face), 1e-9);
 	face *= face.y < 0.0 ? -1.0 : 1.0;
-	base = normalize(mix(base, face, smoothstep(0.85, 1.05, across) * (1.0 - step(5.0, across))) + vec3(0.0, 1e-4, 0.0));
+	base = normalize(mix(base, face, smoothstep(0.6, 0.85, across) * (1.0 - step(5.0, across))) + vec3(0.0, 1e-4, 0.0));
 	float away = distance(world, CAMERA_POSITION_WORLD);
+	// 修路切出的陡坡不在 20 m 法線圖上,改用細地形的平滑法線;其餘地形的這個值朝上。
+	vec3 slope = normalize(smooth_normal);
+	float cut = smoothstep(0.10, 0.30, 1.0 - slope.y) * step(5.0, across) * (1.0 - smoothstep(120.0, 220.0, away));
+	base = normalize(mix(base, slope, cut));
 	float broad = texture(noise_map, flat_at / 900.0).r;
 	float middle = texture(noise_map, flat_at / 140.0).r;
 	float small = texture(noise_map, flat_at / 17.0).r;
@@ -81,16 +87,20 @@ void fragment() {
 	color = mix(color, scree, stony);
 	detail = mix(detail, texture(scree_normal, flat_at / 3.3).xy * 2.0 - 1.0, stony);
 	float cliff = smoothstep(0.24, 0.36, steep + (small - 0.5) * 0.16 + (middle - 0.5) * 0.12);
+	cliff *= 1.0 - 0.8 * step(across, 5.0);   // 路肩多半是土,不是岩壁
 	color = mix(color, rock, cliff);
 	detail = mix(detail, rock_bump, cliff);
 
 	// 路面:邊緣以雜訊打散,和兩側地面交融。
 	float ragged = texture(noise_map, flat_at / 11.0).r + texture(noise_map, flat_at / 2.3).r - 1.0;
-	float edge = across + ragged * 1.1;
-	float trodden = (1.0 - smoothstep(0.35, 0.85, edge)) * (1.0 - smoothstep(0.75, 1.05, across));
-	vec3 path = gray(texture(path_map, flat_at / 2.4).rgb, mix(0.1, 0.5, stony)) * mix(vec3(0.56, 0.52, 0.47), vec3(0.72), stony);
+	float edge = across + ragged * 0.8;
+	float trodden = (1.0 - smoothstep(0.30, 0.70, edge)) * (1.0 - smoothstep(0.60, 0.95, across));
+	vec3 path = gray(texture(path_map, flat_at / 2.4).rgb, mix(0.1, 0.5, stony)) * mix(vec3(0.40, 0.38, 0.35), vec3(0.62), stony);
+	vec3 rubble = gray(texture(scree_map, flat_at / 1.7).rgb, 0.45) * 0.60;
+	path = mix(path, rubble, clamp(UV.y, 0.0, 1.0) * step(across, 5.0) * 0.9);
 	color = mix(color, path, trodden);
-	detail = mix(detail, texture(path_normal, flat_at / 2.4).xy * 2.0 - 1.0, trodden);
+	vec2 path_bump = mix(texture(path_normal, flat_at / 2.4).xy, texture(scree_normal, flat_at / 1.7).xy, clamp(UV.y, 0.0, 1.0));
+	detail = mix(detail, (path_bump * 2.0 - 1.0) * 1.3, trodden);
 
 	normal = normalize(normal + vec3(detail.x, 0.0, -detail.y) * (1.0 - smoothstep(30.0, 140.0, away)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);

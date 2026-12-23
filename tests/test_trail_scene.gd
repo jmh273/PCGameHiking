@@ -22,7 +22,12 @@ func after_all() -> void:
 
 
 func before_each() -> void:
+	journey._follow(journey.route.line_plan("main"))
 	journey.heading = 1
+	journey.going_to = ""
+	journey.course = []
+	journey.choosing = ""
+	game.expedition.exit_id = ""
 	journey.clock = 480.0
 	game.expedition.state = HikerState.new()
 	hud.show_all = false
@@ -49,16 +54,20 @@ func test_starts_at_trailhead_facing_summit():
 func test_mesh_matches_height_data():
 	var terrain: TerrainData = game.get_node("%Terrain").data
 	var checked := 0
+	var fine := 0
 	var worst := 0.0
 	for chunk: MeshInstance3D in game.get_node("%Terrain").get_children():
-		var arrays: Array = chunk.mesh.surface_get_arrays(0)
-		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		# 只看有被三角形使用的頂點;細分區與一般格子的交界也必須等高,才不會有裂縫。
-		for k in range(0, indices.size(), 7):
-			var i := indices[k]
-			worst = maxf(worst, absf(vertices[i].y - terrain.height_at(vertices[i].x, vertices[i].z)))
-			checked += 1
+		for surface in chunk.mesh.get_surface_count():   # 第二面是修路的細地形
+			var arrays: Array = chunk.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			# 只看有被三角形使用的頂點;細分區與一般格子的交界也必須等高,才不會有裂縫。
+			for k in range(0, indices.size(), 7):
+				var i := indices[k]
+				worst = maxf(worst, absf(vertices[i].y - terrain.height_at(vertices[i].x, vertices[i].z)))
+				checked += 1
+				fine += surface
+	assert_gt(fine, 1000)
 	assert_gt(checked, 1000)
 	assert_lt(worst, 0.2)
 
@@ -97,10 +106,21 @@ func test_every_fork_has_a_sign_matching_route():
 		texts.append(label.text)
 	assert_eq(texts.size(), journey.route.places_with("fork").size() * 2)
 	for branch: Dictionary in journey.route.branches:
-		assert_eq(texts.filter(func(t): return branch["name"] + "(未開放)" in t).size(), 2, branch["name"])
-	var front := texts.filter(func(t): return "玉山前峰" in t)
-	for part in ["玉山主峰 8.2K", "塔塔加登山口 2.7K"]:
-		assert_string_contains(front[0], part)
+		if not branch["open"]:
+			assert_gt(texts.filter(func(t): return branch["name"] + "(未開放)" in t).size(), 1, branch["name"])
+	for wanted: Array in [["玉山前峰 0.8K", "玉山主峰 8.2K", "塔塔加登山口 2.7K"], ["玉山西峰 2.2K", "玉山主峰 2.4K"], ["玉山北峰 1.9K", "玉山主峰 0.2K", "八通關(未開放)"]]:
+		assert_eq(texts.filter(func(t): return wanted.all(func(part): return part in t)).size(), 2, wanted[0])
+
+
+func test_buildings_stakes_and_cliffs_exist():
+	var works: Node3D = game.get_node("%Works")
+	for kind in ["pavilion", "pavilion_deck", "lodge"]:
+		assert_gt(works.get_node(kind).get_child_count(), 5, kind)
+	var stakes := get_tree().get_nodes_in_group("stakes").map(func(l): return l.text)
+	for km in ["0.5K", "4.0K", "10.0K"]:
+		assert_true(km in stakes, km)
+	assert_gt(get_tree().get_nodes_in_group("cliffs").size(), 4)
+	assert_eq(get_tree().get_nodes_in_group("peaks").size(), 4)
 
 
 func test_arrow_directions():
@@ -218,8 +238,62 @@ func test_exhausted_disables_pace():
 	assert_true(hud.get_node("%NormalButton").disabled)
 
 
-func test_rescue_panel():
-	game.expedition.rescued.emit("失溫")
-	assert_true(hud.get_node("%RescuePanel").visible)
-	assert_string_contains(hud.get_node("%RescueText").text, "失溫\n08:00 0.0K")
-	hud.get_node("%RescuePanel").visible = false
+func _to_front_fork() -> void:
+	game.jump_to(journey.place_distances()["front_fork"] - 1.0)
+	hud.set_pace(Journey.Pace.NORMAL)
+	game.expedition.advance(3.0)
+	hud.refresh(0.0)
+
+
+func _ways() -> Array:
+	return hud.get_node("%WayRows").get_children().map(func(b): return b.text)
+
+
+func test_fork_choices_and_side_trail_bar():
+	assert_false(hud.get_node("%Ways").visible)
+	_to_front_fork()
+	assert_true(hud.get_node("%Ways").visible)
+	assert_eq(_ways().size(), 3)
+	assert_string_starts_with(_ways()[0], "玉山主峰  8.2K")
+	assert_string_starts_with(_ways()[1], "塔塔加登山口  2.7K")
+	assert_string_starts_with(_ways()[2], "玉山前峰  0.8K  1 小時")
+	hud.get_node("%WayRows").get_child(2).pressed.emit()
+	assert_eq(journey.line, "front")
+	assert_false(hud.get_node("%Ways").visible)
+	assert_eq(hud.get_node("%LineName").text, "前峰支線")
+	var bar: RouteBar = hud.get_node("%RouteBar")
+	assert_eq(bar._symbols.map(func(s): return s["place"]["id"]), ["front_fork", "vajra_rock", "front_peak"])
+	bar.hover(bar.x_of(journey.total_length))
+	assert_eq(bar.get_node("%HoverName").text, "玉山前峰 0.8K")
+
+
+func test_retreat_lists_exits_then_goes_straight_down():
+	assert_true(hud.get_node("%RetreatButton").disabled, "還在登山口")
+	game.jump_to(journey.place_distances()["white_forest"])
+	hud.refresh(0.0)
+	hud.get_node("%RetreatButton").button_pressed = true
+	assert_eq(_ways().size(), 1)
+	assert_string_starts_with(_ways()[0], "塔塔加登山口  5.0K")
+	hud.get_node("%WayRows").get_child(0).pressed.emit()
+	assert_false(hud.get_node("%Ways").visible)
+	assert_eq(journey.heading, -1)
+	assert_eq(journey.pace, Journey.Pace.NORMAL)
+
+
+func test_duration_text():
+	assert_eq(hud.duration(2.0), "5 分")
+	assert_eq(hud.duration(60.0), "1 小時")
+	assert_eq(hud.duration(82.0), "1 小時 20 分")
+
+
+func test_summary():
+	game.expedition.log.add(800.0, "起霧,仍繼續上攻", true)
+	game.expedition.state.rescue = "失溫"
+	game.expedition.finished.emit()
+	assert_true(hud.get_node("%Summary").visible)
+	assert_eq(hud.get_node("%SummaryTitle").text, "待援")
+	assert_eq(hud.get_node("%SummaryReason").text, "失溫")
+	assert_eq(hud.get_node("%SummaryScore").text, "0 分")
+	var texts := hud.get_node("%Timeline").get_children().map(func(l): return l.text)
+	assert_true("13:20" in texts and "起霧,仍繼續上攻" in texts)
+	hud.get_node("%Summary").visible = false

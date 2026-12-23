@@ -16,7 +16,8 @@ const KEEP := 0.75
 const ACCURACY := [0.8, 0.65]
 const WIND := {Kind.CLEAR: 3.0, Kind.FOG: 2.0, Kind.RAIN: 6.0, Kind.GALE: 15.0}
 const COOLING := {Kind.CLEAR: 0.0, Kind.FOG: 1.0, Kind.RAIN: 3.0, Kind.GALE: 2.0}
-const TREE_LINE_KM := 9.2
+## 主南岔路的海拔,以上是裸露稜線。
+const RIDGE := 3559.0
 
 var hours: Array[int] = []
 ## 每天一個 [上午, 下午]。
@@ -79,9 +80,9 @@ func temperature(clock: float, elevation: float) -> float:
 	return 9.0 + 5.0 * cos((hour - 13.0) / 24.0 * TAU) - (elevation - 2600.0) * 0.006 - COOLING[at(clock)]
 
 
-func wind(clock: float, elevation: float, km: float) -> float:
+func wind(clock: float, elevation: float) -> float:
 	var height := 1.0 + maxf(0.0, elevation - 2600.0) * 0.0003
-	return WIND[at(clock)] * height * (1.5 if km > TREE_LINE_KM else 1.0)
+	return WIND[at(clock)] * height * (1.5 if elevation > RIDGE else 1.0)
 
 
 static func is_dark(clock: float) -> bool:
