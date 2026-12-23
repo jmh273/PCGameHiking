@@ -59,7 +59,7 @@ func _ready() -> void:
 	%Weather.lamp = %Lamp
 	%Weather.ground = %Terrain.material
 	_apply_quality()
-	%Hud.setup(expedition)
+	%Hud.setup(expedition, Sightings.new(Sightings.load_file(FOLDER + "sights.json"), TripSetup.seed_value), terrain)
 	%Hud.visible = true
 	%Loading.visible = false
 	_update_view(0.0)

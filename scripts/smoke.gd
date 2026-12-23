@@ -21,6 +21,8 @@ func _argument(prefix: String) -> String:
 
 
 func _run(output: String, shots: String) -> void:
+	Journal.use("user://smoke_journal.json", "user://smoke_photos")
+	DirAccess.remove_absolute(Journal.path)
 	await _settle()
 	var menu := get_tree().current_scene
 	var version: String = menu.get_node("%Version").text.trim_prefix("v")
@@ -36,13 +38,15 @@ func _run(output: String, shots: String) -> void:
 	var missing := Glyphs.missing(font, Glyphs.texts_in(menu))
 	var trail := await _walk(menu, shots)
 	menu = get_tree().current_scene
+	var journal := await _journal(menu, shots)
 	var report := {
 		"version": version,
 		"scene": scene,
 		"credits_visible": credits_visible,
 		"credits_count": credits_count,
 		"font": font.get_font_name(),
-		"missing_glyphs": missing + trail["missing_glyphs"],
+		"missing_glyphs": missing + trail["missing_glyphs"] + journal["missing_glyphs"],
+		"journal": journal,
 		"trail": trail,
 		"user_dir": OS.get_user_data_dir(),
 		"files": _files("res://"),
@@ -82,6 +86,11 @@ func _walk(menu: Node, shots: String) -> Dictionary:
 		await game.playable
 	await _shot(shots, "trail")
 	var hud := game.get_node("%Hud")
+	game.expedition.weather.hours.fill(Weather.Kind.CLEAR)
+	hud.refresh(0.0)
+	hud.observe()
+	await _settle()
+	await _shot(shots, "sight")
 	hud.set_pace(Journey.Pace.NORMAL)
 	await _settle()
 	game.expedition.advance(90.0)
@@ -104,6 +113,19 @@ func _walk(menu: Node, shots: String) -> Dictionary:
 	}
 	hud.leave_confirmed.emit()
 	await get_tree().scene_changed
+	return result
+
+
+## 觀察登山口的風光,確認日誌頁打得開而且記得住。
+func _journal(menu: Node, shots: String) -> Dictionary:
+	menu.get_node("%JournalButton").pressed.emit()
+	await _settle()
+	await _shot(shots, "journal")
+	var page: Control = menu.get_node("%JournalPage")
+	var result := {"tab": page.get_node("%SightsTab").text, "trips": Journal.trips().size(),
+			"missing_glyphs": Glyphs.missing(page.get_theme_default_font(), Glyphs.texts_in(page))}
+	page.closed.emit()
+	DirAccess.remove_absolute(Journal.path)
 	return result
 
 

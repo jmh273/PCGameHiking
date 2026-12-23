@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/trail/hud.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/trail/route_bar.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/trail/peak_names.gd" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="dim"]
 bg_color = Color(0.1, 0.16, 0.16, 0.55)
@@ -9,6 +10,15 @@ bg_color = Color(0.1, 0.16, 0.16, 0.55)
 [node name="Hud" type="CanvasLayer"]
 process_mode = 3
 script = ExtResource("1")
+
+[node name="PeakNames" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3")
 
 [node name="Status" type="PanelContainer" parent="."]
 offset_left = 24.0
@@ -99,6 +109,13 @@ size_flags_horizontal = 4
 focus_mode = 0
 text = "過夜"
 
+[node name="EarlyButton" type="Button" parent="Hut"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "過夜到 02:30"
+
 [node name="HutForecast" type="Label" parent="Hut"]
 unique_name_in_owner = true
 visible = false
@@ -127,6 +144,87 @@ size_flags_vertical = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
+
+[node name="Sight" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -196.0
+offset_bottom = -164.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
+theme_override_constants/outline_size = 8
+horizontal_alignment = 1
+
+[node name="Notice" type="Label" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -236.0
+offset_bottom = -204.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
+theme_override_constants/outline_size = 8
+horizontal_alignment = 1
+
+[node name="Card" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -204.0
+offset_right = 444.0
+offset_bottom = -204.0
+grow_vertical = 0
+
+[node name="CardRows" type="VBoxContainer" parent="Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CardHead" type="HBoxContainer" parent="Card/CardRows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CardName" type="Label" parent="Card/CardRows/CardHead"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+
+[node name="CardNew" type="Label" parent="Card/CardRows/CardHead"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.22, 0.1, 1)
+text = "新發現"
+
+[node name="CardText" type="Label" parent="Card/CardRows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(356, 0)
+layout_mode = 2
+autowrap_mode = 1
+
+[node name="CardButton" type="Button" parent="Card/CardRows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 8
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "繼續"
 
 [node name="Bottom" type="MarginContainer" parent="."]
 anchors_preset = 12
@@ -224,6 +322,33 @@ focus_mode = 0
 toggle_mode = true
 text = "雨衣"
 
+[node name="Gap3" type="Control" parent="Bottom/Rows/Buttons"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ObserveButton" type="Button" parent="Bottom/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+focus_mode = 0
+text = "觀察"
+
+[node name="PeaksButton" type="Button" parent="Bottom/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "辨山"
+
+[node name="PhotoButton" type="Button" parent="Bottom/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+focus_mode = 0
+text = "拍照"
+
 [node name="BarPanel" type="PanelContainer" parent="Bottom/Rows"]
 layout_mode = 2
 mouse_filter = 2
@@ -293,7 +418,7 @@ text = "回主選單"
 
 [node name="Question" type="Label" parent="PausePanel/Center/Box/ConfirmRows"]
 layout_mode = 2
-text = "這次行程不會保留,要回主選單嗎?"
+text = "這次行程不會記進日誌,要回主選單嗎?"
 
 [node name="ConfirmButton" type="Button" parent="PausePanel/Center/Box/ConfirmRows"]
 unique_name_in_owner = true
@@ -357,6 +482,10 @@ layout_mode = 2
 theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 6
 columns = 2
+
+[node name="SummaryFound" type="Label" parent="Summary/Center/Box/Rows/Columns/Left"]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Summary/Center/Box/Rows/Columns"]
 custom_minimum_size = Vector2(460, 380)

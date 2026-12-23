@@ -1,10 +1,13 @@
 extends CanvasLayer
-## 時間、海拔、天氣、狀態、路線條、步調與衣物按鈕、場景名稱、岔路與撤退、過夜、暫停與結算。
+## 時間、海拔、天氣、狀態、路線條、步調與衣物按鈕、場景名稱、岔路與撤退、過夜、觀察風光、辨山、拍照、暫停與結算。
 
 signal leave_confirmed
 
 const NEAR := 60.0
 const FADE := 0.4
+const SIDE := 24.0
+## 短訊息停留的秒數。
+const NOTICE := 2.5
 const DANGER := Color(0.72, 0.22, 0.10)
 const CONDITIONS := {"stamina": "體力", "temperature": "體溫", "water": "水分", "energy": "熱量", "sickness": "高山症"}
 
@@ -17,12 +20,22 @@ var _pace_buttons := {}
 var _resume_pace := Journey.Pace.NORMAL
 var _rows := {}
 var _shown_ways := ""
+var _sights: Sightings
+## 現在可以觀察的風光;沒有時為空的。
+var _sight := {}
+## 這一趟新加進日誌的數量。
+var _found := 0
+## 看完描述後要恢復行走。
+var _walk_on := false
+var _notice_left := 0.0
 
 
-func setup(trip: Expedition) -> void:
+func setup(trip: Expedition, sights: Sightings, terrain: TerrainData) -> void:
+	_sights = sights
 	expedition = trip
 	journey = trip.journey
 	%RouteBar.setup(journey)
+	%PeakNames.setup(terrain, journey.route.peaks)
 	_pace_buttons = {Journey.Pace.STOP: %StopButton, Journey.Pace.SLOW: %SlowButton,
 			Journey.Pace.NORMAL: %NormalButton, Journey.Pace.FAST: %FastButton}
 	for pace: int in _pace_buttons:
@@ -34,7 +47,12 @@ func setup(trip: Expedition) -> void:
 	%ConfirmButton.pressed.connect(leave_confirmed.emit)
 	%JacketButton.toggled.connect(_wear.bind("jacket"))
 	%RaincoatButton.toggled.connect(_wear.bind("raincoat"))
-	%SleepButton.pressed.connect(_sleep)
+	%SleepButton.pressed.connect(_sleep.bind(false))
+	%EarlyButton.pressed.connect(_sleep.bind(true))
+	%ObserveButton.pressed.connect(observe)
+	%CardButton.pressed.connect(close_card)
+	%PeaksButton.toggled.connect(_show_peaks)
+	%PhotoButton.pressed.connect(take_photo)
 	%SummaryButton.pressed.connect(leave_confirmed.emit)
 	%RetreatButton.toggled.connect(_ask_retreat)
 	expedition.finished.connect(_show_summary)
@@ -62,8 +80,9 @@ func _wear(on: bool, id: String) -> void:
 	refresh(0.0)
 
 
-func _sleep() -> void:
-	expedition.sleep()
+func _sleep(early: bool) -> void:
+	%Card.visible = false
+	expedition.sleep(early)
 	var day := int(journey.clock / Expedition.DAY)
 	if day < expedition.weather.forecast.size():
 		var kinds: Array = expedition.weather.forecast[day]
@@ -72,8 +91,89 @@ func _sleep() -> void:
 	refresh(0.0)
 
 
+## 停下來看附近的風光,並記進日誌。
+func observe() -> void:
+	if _sight.is_empty() or expedition.is_over():
+		return
+	var sight := _sight
+	_walk_on = _walk_on and %Card.visible or journey.pace != Journey.Pace.STOP
+	if journey.pace != Journey.Pace.STOP:
+		_resume_pace = journey.pace
+	expedition.set_pace(Journey.Pace.STOP)
+	_sights.seen.append(sight["id"])
+	var first := Journal.see(sight["id"])
+	_found += int(first)
+	expedition.log.add(journey.clock, "看見%s" % sight["name"])
+	%CardName.text = sight["name"]
+	%CardNew.visible = first
+	%CardText.text = sight["text"]
+	%Card.visible = true
+	%Card.reset_size()
+	refresh(0.0)
+
+
+func close_card() -> void:
+	%Card.visible = false
+	if _walk_on:
+		set_pace(_resume_pace)
+
+
+func _update_sight() -> void:
+	var here := _sights.near(journey.line, journey.current()["km"], journey.clock, expedition.current_weather())
+	_sight = {} if here.is_empty() or expedition.is_over() else here[0]
+	for sight: Dictionary in here:   # 日誌裡還沒有的優先
+		if not Journal.has_seen(sight["id"]):
+			_sight = sight if not expedition.is_over() else {}
+			break
+	%ObserveButton.disabled = _sight.is_empty()
+	%Sight.visible = not _sight.is_empty()
+	%Sight.text = _sight.get("name", "")
+
+
+func _show_peaks(on: bool) -> void:
+	%PeakNames.visible = on
+	refresh(0.0)
+	if on and not _hidden_reason().is_empty():
+		notify_player(_hidden_reason())
+	elif on and %PeakNames.found.is_empty():
+		notify_player("這裡看不到山頭")
+
+
+## 看不到遠山的原因;看得到時為空字串。
+func _hidden_reason() -> String:
+	if Weather.is_dark(journey.clock):
+		return "天黑,看不到山頭"
+	if expedition.current_weather() in [Weather.Kind.FOG, Weather.Kind.RAIN]:
+		return "雲霧遮住了山頭"
+	return ""
+
+
+## 拍下不含介面的畫面。
+func take_photo() -> void:
+	if %PhotoButton.disabled:
+		return
+	%PhotoButton.disabled = true
+	visible = false
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	visible = true
+	%PhotoButton.disabled = false
+	notify_player("已拍下照片" if Journal.add_photo(image) else "照片沒有存成功,請確認磁碟空間")
+
+
+func notify_player(text: String) -> void:
+	%Notice.text = text
+	%Notice.modulate.a = 1.0
+	_notice_left = NOTICE
+
+
 func _show_summary() -> void:
+	%Card.visible = false
 	var result := expedition.result()
+	Journal.add_trip(result["title"], result["score"], expedition.peaks.map(
+			func(id: String) -> String: return journey.route.place(id)["name"]), _found)
+	%SummaryFound.text = "新發現 %d 處風光" % _found
+	%SummaryFound.visible = _found > 0
 	%SummaryTitle.text = result["title"]
 	%SummaryReason.text = result["reason"]
 	%SummaryReason.visible = not result["reason"].is_empty()
@@ -179,6 +279,8 @@ func clock_text(clock := journey.clock) -> String:
 func set_pace(pace: int) -> void:
 	if pace != Journey.Pace.STOP:
 		_resume_pace = pace
+		%Card.visible = false
+	_walk_on = false
 	expedition.set_pace(pace)
 	refresh(0.0)
 
@@ -221,6 +323,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		refresh(0.0)
 	elif event.keycode == KEY_R:
 		turn_around()
+	elif event.keycode == KEY_E:
+		if _sight.is_empty() and %Card.visible:
+			close_card()
+		else:
+			observe()
+	elif event.keycode == KEY_V:
+		%PeaksButton.button_pressed = not %PeaksButton.button_pressed
+	elif event.keycode == KEY_P:
+		take_photo()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -242,9 +353,15 @@ func refresh(delta: float) -> void:
 		button.set_pressed_no_signal(expedition.gear.worn[id])
 	%Hut.visible = expedition.near_hut()
 	%SleepButton.disabled = not expedition.can_sleep()
-	%SleepButton.text = "過夜" if expedition.hut_is_open() else "過夜(14:00 開放)"
+	%SleepButton.text = "過夜到 05:00" if expedition.hut_is_open() else "過夜(14:00 開放)"
+	%EarlyButton.disabled = not expedition.can_wake_early()
 	_update_condition()
 	_update_ways()
+	_update_sight()
+	%PeakNames.hidden_by_weather = not _hidden_reason().is_empty()
+	%PeakNames.look(delta)
+	_notice_left -= delta
+	%Notice.modulate.a = move_toward(%Notice.modulate.a, 1.0 if _notice_left > 0.0 else 0.0, delta / FADE)
 	%RouteBar.follow()
 	_update_place_name(delta)
 
@@ -271,6 +388,8 @@ func _update_condition() -> void:
 		_rows[id][2].text = text
 	%Condition.visible = show_all or not dangers.is_empty()
 	%Condition.reset_size()
+	# 描述卡在狀態面板下方;狀態出現時往右讓開。
+	%Card.position.x = SIDE + (%Condition.size.x + 16.0 if %Condition.visible else 0.0)
 
 
 func _update_place_name(delta: float) -> void:

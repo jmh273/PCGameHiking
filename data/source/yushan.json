@@ -29,6 +29,14 @@
     {"id":"batongguan_fork","line":"north","name":"八通關岔路","km":0.18,"osm":3355931890,"kind":"fork"},
     {"id":"north_peak","line":"north","name":"玉山北峰","km":1.9,"osm":625239452,"kind":"scene","peak":true,"height":3858}
   ],
+  "peaks": [
+    {"name":"玉山主峰","osm":3428095932,"height":3952},
+    {"name":"玉山東峰","osm":625245738,"height":3869},
+    {"name":"玉山西峰","osm":3355904061,"height":3518},
+    {"name":"玉山前峰","osm":625249201,"height":3239},
+    {"name":"玉山北峰","osm":625239452,"height":3858},
+    {"name":"圓峰","osm":3428077866,"height":3752}
+  ],
   "side_lines": [
     {"id":"front","name":"前峰支線","from":"front_fork","to":"front_peak","way":328766668,"max_grade":0.85,"milestones":{"0.4":9812759782},"up":80,"down":65,
      "source":["https://travel.yam.com/article/139413","https://blog.udn.com/cck2326/13048418"]},

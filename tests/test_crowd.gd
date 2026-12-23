@@ -29,9 +29,9 @@ func _arrive(place: String, clock: float, weather := Weather.Kind.CLEAR) -> void
 func test_people_by_day_and_none_at_night():
 	_arrive("front_fork", 600.0)
 	var sunny: int = crowd.walkers.size()
-	assert_gt(sunny, 3)
+	assert_between(sunny, 0, 2)
 	_arrive("front_fork", 600.0, Weather.Kind.RAIN)
-	assert_between(crowd.walkers.size(), 1, sunny - 1)
+	assert_between(crowd.walkers.size(), 0, 1)
 	_arrive("front_fork", 1380.0)
 	assert_eq(crowd.walkers.size(), 0)
 
@@ -43,6 +43,8 @@ func test_walkers_go_both_ways_at_a_natural_speed_without_touching_the_player():
 	var nearest := INF
 	var fastest := 0.0
 	var farthest_off_path := 0.0
+	var most := 0
+	var alone := false
 	for place in ["menglu", "white_forest", "juniper"]:
 		_arrive(place, 600.0)
 		game.journey.pace = Journey.Pace.NORMAL
@@ -52,6 +54,8 @@ func test_walkers_go_both_ways_at_a_natural_speed_without_touching_the_player():
 				before[walker["node"]] = walker["node"].position
 			game.journey.advance(game.TIME_SCALE / 60.0 * 0.1)
 			var piece: int = game._piece
+			most = maxi(most, crowd.walkers.size())
+			alone = alone or crowd.walkers.is_empty()
 			game._update_view(0.1)
 			for walker: Dictionary in crowd.walkers:
 				var node: Hiker = walker["node"]
@@ -62,7 +66,9 @@ func test_walkers_go_both_ways_at_a_natural_speed_without_touching_the_player():
 				if before.has(node) and piece == game._piece:
 					fastest = maxf(fastest, node.position.distance_to(before[node]) / 0.1)
 	assert_eq(ways.size(), 2)
-	assert_gt(colors.size(), 3)
+	assert_gt(colors.size(), 1)
+	assert_eq(most, 2)
+	assert_true(alone, "也有獨自一人的路段")
 	assert_gt(nearest, 0.45)
 	assert_lt(fastest, 2.6)
 	assert_lt(farthest_off_path, 1.2)
@@ -73,6 +79,6 @@ func test_people_rest_at_landmarks_by_day():
 		_arrive(place, 600.0)
 		var at: Vector3 = game.get_node("%Hiker").position
 		var near: Array = crowd.resting.filter(func(n: Node3D) -> bool: return n.is_visible_in_tree() and n.global_position.distance_to(at) < 25.0)
-		assert_gt(near.size(), 0, place)
+		assert_between(near.size(), 1, 2, place)
 	_arrive("menglu", 1380.0)
 	assert_false(crowd.resting.any(func(n: Node3D) -> bool: return n.is_visible_in_tree()))

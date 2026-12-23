@@ -2,7 +2,10 @@ class_name Crowd
 extends Node3D
 ## 其他登山客:在玩家附近沿步道上下山,或在休息地點停留。只影響畫面。
 
-const MOST := {true: 9, false: 5}
+## 附近同時行走的人數上限。約兩百人分散在全線與一整天,多數路段沒有別人(見 docs/yushan-sights.md)。
+const MOST := 2
+## 少於上限時,隔幾秒才會再遇到下一個人。
+const WAIT := [30.0, 60.0]
 ## 出現與消失的距離(畫面上的公尺)。
 const NEAR := 38.0
 const FAR := 60.0
@@ -14,9 +17,9 @@ const PACKS := [Color(0.40, 0.07, 0.03), Color(0.05, 0.20, 0.12), Color(0.08, 0.
 const HATS := [Color(0.42, 0.36, 0.24), Color(0.10, 0.11, 0.12), Color(0.35, 0.06, 0.05), Color(0.12, 0.20, 0.30)]
 ## 建物內站的位置(建物座標,正面為 -Z)與面向。
 const SPOTS := {
-	"pavilion": [[Vector3(-0.7, 0.12, 0.3), 0.6], [Vector3(0.6, 0.12, -0.5), 2.4]],
-	"pavilion_deck": [[Vector3(-2.2, 0.25, -1.6), -0.7], [Vector3(-1.4, 0.25, -2.0), 1.3], [Vector3(2.0, 0.27, 0.9), 0.2]],
-	"lodge": [[Vector3(-3.2, 0.2, -2.9), 0.5], [Vector3(-2.3, 0.2, -3.2), 2.0], [Vector3(4.0, 0.2, -2.4), -0.4]],
+	"pavilion": [[Vector3(-0.7, 0.12, 0.3), 0.6]],
+	"pavilion_deck": [[Vector3(-2.2, 0.25, -1.6), -0.7]],
+	"lodge": [[Vector3(-3.2, 0.2, -2.9), 0.5], [Vector3(-2.3, 0.2, -3.2), 2.0]],
 }
 
 ## [{node, trail, at, way, factor, speed}]
@@ -26,6 +29,7 @@ var resting: Array[Node3D] = []
 var _view: TrailView
 var _random := RandomNumberGenerator.new()
 var _high := true
+var _wait := 0.0
 
 
 func build(view: TrailView, works: TrailWorks) -> void:
@@ -37,7 +41,7 @@ func build(view: TrailView, works: TrailWorks) -> void:
 		for spot: Array in SPOTS[kind]:
 			_rest(building.transform * Transform3D(Basis(Vector3.UP, spot[1]), spot[0]))
 	var main: Journey = view.trails[RouteNetwork.MAIN]
-	for spot: Array in [[5.0, -0.6, 0.4], [3.0, 0.6, -1.2]]:   # 主峰石碑前,讓出中間的路
+	for spot: Array in [[5.0, -0.6, 0.4]]:   # 主峰石碑前,讓出中間的路
 		_rest(Transform3D(Basis(Vector3.UP, spot[2]), TrailView.beside(main, main.total_length - spot[0], spot[1])))
 
 
@@ -46,8 +50,9 @@ func gather(trail: Journey, here: float, clock: float, weather: int) -> void:
 	for walker in walkers:
 		walker["node"].queue_free()
 	walkers.clear()
-	for i in _wanted(trail, clock, weather):
-		_add(trail, here + _random.randf_range(4.0, NEAR) * (1 if i % 3 else -1), 1 if i % 2 else -1)
+	_wait = _random.randf_range(WAIT[0], WAIT[1])
+	for i in _random.randi_range(0, _wanted(trail, clock, weather)):
+		_add(trail, here + _random.randf_range(4.0, NEAR) * (1 if _random.randf() < 0.7 else -1), 1 if _random.randf() < 0.5 else -1)
 	_show_resting(clock)
 
 
@@ -62,7 +67,9 @@ func move(trail: Journey, here: float, clock: float, weather: int, camera: Vecto
 			continue
 		_place(walker)
 		walker["node"].visible = walker["node"].position.distance_to(camera) > 2.2
-	if walkers.size() < _wanted(trail, clock, weather):
+	_wait -= delta
+	if _wait <= 0.0 and walkers.size() < _wanted(trail, clock, weather):
+		_wait = _random.randf_range(WAIT[0], WAIT[1])
 		_add(trail, here + _random.randf_range(NEAR, NEAR + 12.0) * (1 if _random.randf() < 0.7 else -1), 1 if _random.randf() < 0.5 else -1)
 	_show_resting(clock)
 
@@ -73,7 +80,7 @@ func _wanted(trail: Journey, clock: float, weather: int) -> int:
 	var share := 1.0 if trail.line == RouteNetwork.MAIN else 0.5
 	if weather == Weather.Kind.RAIN or weather == Weather.Kind.GALE:
 		share *= 0.4
-	return ceili(MOST[_high] * share)
+	return ceili(MOST * share)
 
 
 static func _is_day(clock: float) -> bool:

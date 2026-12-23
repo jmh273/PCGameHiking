@@ -303,6 +303,10 @@ def main():
     route = {"id": config["id"], "name": config["name"], "lines": [{"id": i, "name": line["name"]} for i, line in lines.items()],
              "places": places,
              "sections": config["sections"], "features": [f | {"approximate": "osm" not in f} for f in config["features"]], "buildings": pads, "segments": segments, "branches": branches}
+    route["peaks"] = []   # 辨識山頭用,高程取現場標示
+    for peak in config["peaks"]:
+        x, z = at(peak["osm"])
+        route["peaks"].append({"name": peak["name"], "x": round(float(x), 1), "y": peak["height"], "z": round(float(z), 1)})
     text = json.dumps(route, ensure_ascii=False, separators=(",", ":")).replace('{"', '\n{"')
     (out / "route.json").write_text(text.strip() + "\n", "utf-8", newline="\n")
 

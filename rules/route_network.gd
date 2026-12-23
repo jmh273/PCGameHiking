@@ -15,6 +15,8 @@ var lines: Array
 var sections: Array
 var features: Array
 var buildings: Array
+## 辨識山頭用:[{name, x, y, z}]。
+var peaks: Array
 
 var _place_by_id := {}
 var _lengths: Array[PackedFloat32Array] = []
@@ -36,6 +38,7 @@ static func from_data(data: Dictionary) -> RouteNetwork:
 	route.sections = data.get("sections", [])
 	route.features = data.get("features", [])
 	route.buildings = data.get("buildings", [])
+	route.peaks = data.get("peaks", [])
 	for item: Dictionary in route.places:
 		route._place_by_id[item["id"]] = item
 	for segment: Dictionary in route.segments:

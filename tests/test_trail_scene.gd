@@ -6,6 +6,7 @@ var journey: Journey
 
 
 func before_all() -> void:
+	Journal.use("user://test_scene_journal.json", "user://test_scene_photos")
 	TripSetup._last = {}
 	TripSetup.renew(1)
 	game = load("res://scenes/trail_game.tscn").instantiate()
@@ -19,6 +20,8 @@ func before_all() -> void:
 
 func after_all() -> void:
 	game.free()
+	DirAccess.remove_absolute(Journal.path)
+	Journal.use(Journal.DEFAULT_PATH, Journal.DEFAULT_PHOTOS)
 
 
 func before_each() -> void:
@@ -31,6 +34,11 @@ func before_each() -> void:
 	journey.clock = 480.0
 	game.expedition.state = HikerState.new()
 	hud.show_all = false
+	hud._sights.seen.clear()
+	hud._walk_on = false
+	hud.get_node("%Card").visible = false
+	hud.get_node("%PeaksButton").button_pressed = false
+	game.expedition.weather.hours.fill(Weather.Kind.CLEAR)
 	hud.set_pace(Journey.Pace.STOP)
 	game.jump_to(0.0)
 	hud.refresh(10.0)
@@ -280,6 +288,71 @@ func test_retreat_lists_exits_then_goes_straight_down():
 	assert_eq(journey.pace, Journey.Pace.NORMAL)
 
 
+func test_observe_stops_shows_text_and_walks_on():
+	assert_false(hud.get_node("%ObserveButton").disabled, "登山口的早晨")
+	game.jump_to(journey.place_distances()["white_forest"])
+	hud.set_pace(Journey.Pace.FAST)
+	var before: int = game.expedition.result()["score"]
+	var names := {}
+	while not hud._sight.is_empty():
+		names[hud.get_node("%Sight").text] = true
+		_key(KEY_E)
+		assert_eq(journey.pace, Journey.Pace.STOP)
+		assert_true(hud.get_node("%Card").visible)
+		assert_true(hud.get_node("%CardNew").visible)
+		assert_gt(hud.get_node("%CardText").text.length(), 20)
+	assert_true(names.has("初見主峰"), "主峰在東邊看得到")
+	assert_gt(names.size(), 1, "同一處可以接著看下一個")
+	assert_true(hud.get_node("%ObserveButton").disabled, "看完就停用")
+	assert_true(hud.get_node("%ObserveButton").visible)
+	hud.get_node("%CardButton").pressed.emit()
+	assert_false(hud.get_node("%Card").visible)
+	assert_eq(journey.pace, Journey.Pace.FAST, "恢復原本的步調")
+	assert_eq(game.expedition.result()["score"], before)
+	assert_true(Journal.has_seen("first_main_peak"), "當下就存進日誌")
+	hud._sights.seen.clear()
+	hud.refresh(0.0)
+	hud.observe()
+	assert_false(hud.get_node("%CardNew").visible, "看過的不算新發現")
+
+
+func test_stopping_while_reading_does_not_walk_on():
+	hud.set_pace(Journey.Pace.NORMAL)
+	hud.observe()
+	hud.set_pace(Journey.Pace.STOP)
+	hud.close_card()
+	assert_eq(journey.pace, Journey.Pace.STOP)
+
+
+func test_peak_names_from_the_summit():
+	var names: PeakNames = hud.get_node("%PeakNames")
+	journey.clock = 600.0
+	game.jump_to(journey.total_length)
+	hud.get_node("%PeaksButton").button_pressed = true
+	assert_eq(names.found.size(), 5)
+	for item: Dictionary in names.labels():
+		assert_between(item["at"].x, 0.0, names.size.x)
+		assert_between(item["at"].y, 0.0, names.size.y)
+	game.expedition.weather.hours.fill(Weather.Kind.FOG)
+	hud.get_node("%PeaksButton").button_pressed = false
+	hud.get_node("%PeaksButton").button_pressed = true
+	assert_eq(names.found, [])
+	assert_eq(hud.get_node("%Notice").text, "雲霧遮住了山頭")
+	assert_eq(hud.get_node("%Notice").modulate.a, 1.0)
+
+
+func test_early_start_button():
+	game.jump_to(journey.place_distances()["paiyun"])
+	journey.clock = 1500.0
+	hud.refresh(0.0)
+	assert_false(hud.get_node("%SleepButton").disabled)
+	assert_true(hud.get_node("%EarlyButton").disabled, "只剩一個半小時")
+	journey.clock = 900.0
+	hud.refresh(0.0)
+	hud.get_node("%EarlyButton").pressed.emit()
+	assert_eq(hud.get_node("%Clock").text, "第 2 天 02:30")
+
+
 func test_duration_text():
 	assert_eq(hud.duration(2.0), "5 分")
 	assert_eq(hud.duration(60.0), "1 小時")
@@ -292,6 +365,7 @@ func test_summary():
 	game.expedition.finished.emit()
 	assert_true(hud.get_node("%Summary").visible)
 	assert_eq(hud.get_node("%SummaryTitle").text, "待援")
+	assert_eq(Journal.trips()[0]["title"], "待援")
 	assert_eq(hud.get_node("%SummaryReason").text, "失溫")
 	assert_eq(hud.get_node("%SummaryScore").text, "0 分")
 	var texts := hud.get_node("%Timeline").get_children().map(func(l): return l.text)

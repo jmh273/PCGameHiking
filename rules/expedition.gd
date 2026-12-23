@@ -10,6 +10,9 @@ const HUT_RANGE := 60.0
 const HUT_OPENS := 14 * 60
 const HUT_CLOSES := 4 * 60
 const WAKE_UP := 5 * 60
+## 摸黑出發看日出的起床時間;至少要能睡這麼多分鐘。
+const WAKE_EARLY := 2 * 60 + 30
+const SHORTEST_SLEEP := 180.0
 const DAY := 1440
 ## 結算分數(設計值):回得來才算。
 const HOME_SCORE := 40
@@ -153,19 +156,26 @@ func can_sleep() -> bool:
 	return near_hut() and hut_is_open() and not is_over()
 
 
-func sleep() -> void:
-	if not can_sleep():
+## 下一次到某個時刻(當天的分鐘)的遊戲時間。
+func _next(time: int) -> float:
+	var today := floorf(journey.clock / DAY) * DAY
+	return today + time + (float(DAY) if fmod(journey.clock, DAY) >= time else 0.0)
+
+
+func can_wake_early() -> bool:
+	return can_sleep() and _next(WAKE_EARLY) - journey.clock >= SHORTEST_SLEEP
+
+
+func sleep(early := false) -> void:
+	if not can_sleep() or early and not can_wake_early():
 		return
 	journey.pace = Journey.Pace.STOP
 	log.flush(journey)
 	log.add(journey.clock, "在%s過夜" % journey.route.place(HUT)["name"])
-	var today := floorf(journey.clock / DAY)
-	if fmod(journey.clock, DAY) >= WAKE_UP:
-		today += 1.0
-	journey.clock = today * DAY + WAKE_UP
+	journey.clock = _next(WAKE_EARLY if early else WAKE_UP)
 	_next_tick = journey.clock + 1.0
 	state.sleep(gear)
-	weather.refresh_forecast(int(today))
+	weather.refresh_forecast(int(journey.clock / DAY))
 	_update_slowdown(surroundings())
 
 

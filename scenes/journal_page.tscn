@@ -1,0 +1,126 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/journal_page.gd" id="1"]
+
+[node name="JournalPage" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Margin" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 64
+theme_override_constants/margin_bottom = 48
+
+[node name="Panel" type="PanelContainer" parent="Margin"]
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Panel"]
+theme_override_constants/separation = 20
+
+[node name="Head" type="HBoxContainer" parent="Margin/Panel/Rows"]
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="Margin/Panel/Rows/Head"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 34
+text = "登山日誌"
+
+[node name="SightsTab" type="Button" parent="Margin/Panel/Rows/Head"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+toggle_mode = true
+theme_type_variation = &"StepButton"
+text = "風光"
+
+[node name="TripsTab" type="Button" parent="Margin/Panel/Rows/Head"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+toggle_mode = true
+theme_type_variation = &"StepButton"
+text = "行程"
+
+[node name="PhotosTab" type="Button" parent="Margin/Panel/Rows/Head"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+toggle_mode = true
+theme_type_variation = &"StepButton"
+text = "照片"
+
+[node name="Sights" type="HBoxContainer" parent="Margin/Panel/Rows"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_constants/separation = 40
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Panel/Rows/Sights"]
+custom_minimum_size = Vector2(440, 0)
+horizontal_scroll_mode = 0
+
+[node name="SightList" type="VBoxContainer" parent="Margin/Panel/Rows/Sights/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Detail" type="VBoxContainer" parent="Margin/Panel/Rows/Sights"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="SightName" type="Label" parent="Margin/Panel/Rows/Sights/Detail"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 34
+
+[node name="SightWhere" type="Label" parent="Margin/Panel/Rows/Sights/Detail"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 1
+
+[node name="SightText" type="Label" parent="Margin/Panel/Rows/Sights/Detail"]
+unique_name_in_owner = true
+theme_override_constants/line_spacing = 10
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 1
+
+[node name="Trips" type="ScrollContainer" parent="Margin/Panel/Rows"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="TripList" type="GridContainer" parent="Margin/Panel/Rows/Trips"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 12
+columns = 5
+
+[node name="Photos" type="ScrollContainer" parent="Margin/Panel/Rows"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="PhotoGrid" type="HFlowContainer" parent="Margin/Panel/Rows/Photos"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+
+[node name="BackButton" type="Button" parent="Margin/Panel/Rows"]
+unique_name_in_owner = true
+size_flags_horizontal = 0
+text = "返回"
+
+[node name="BigPhoto" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 5

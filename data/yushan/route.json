@@ -66,4 +66,10 @@
 {"at":"north_fork","name":"玉山北峰","open":true,"line":"north","direction":[-0.026,-1.0]},
 {"at":"north_fork","name":"八通關","open":false,"direction":[-0.021,-1.0]},
 {"at":"batongguan_fork","name":"八通關","open":false,"direction":[0.821,-0.571]},
-{"at":"summit","name":"玉山東峰","open":false,"direction":[0.995,-0.101]}]}
+{"at":"summit","name":"玉山東峰","open":false,"direction":[0.995,-0.101]}],"peaks":[
+{"name":"玉山主峰","x":10175.4,"y":3952,"z":5951.6},
+{"name":"玉山東峰","x":10984.3,"y":3869,"z":5868.1},
+{"name":"玉山西峰","x":7770.2,"y":3518,"z":5742.1},
+{"name":"玉山前峰","x":6129.3,"y":3239,"z":5330.7},
+{"name":"玉山北峰","x":10403.0,"y":3858,"z":4004.5},
+{"name":"圓峰","x":9765.9,"y":3752,"z":7301.9}]}

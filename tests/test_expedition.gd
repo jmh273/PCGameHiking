@@ -176,6 +176,35 @@ func test_gale_slows_near_summit():
 	assert_lt(moved[1], moved[0])
 
 
+func test_early_start_reaches_the_summit_for_sunrise():
+	var arrivals := []
+	for kg: Dictionary in [{"headlamp": 1, "water": 2}, {"headlamp": 1, "water": 2, "food": 2, "sleeping_bag": 1, "jacket": 1, "raincoat": 1, "hat_gloves": 1}]:
+		var trip := _trip(kg)
+		trip.weather.hours.fill(Weather.Kind.CLEAR)
+		trip.journey.distance = trip.journey.place_distances()["paiyun"]
+		trip.journey.clock = 15 * 60.0
+		trip.sleep(true)
+		assert_eq(trip.journey.clock, 1440.0 + 150.0)
+		while "summit" not in trip.peaks and not trip.is_over():
+			if not trip.journey.choosing.is_empty():
+				trip.choose(trip.journey.options().filter(func(o): return o["target"] == "summit")[0])
+			trip.set_pace(Journey.Pace.NORMAL)
+			trip.advance(1.0)
+		arrivals.append(fmod(trip.journey.clock, 1440.0) / 60.0)
+	for hour: float in arrivals:
+		assert_between(hour, 5.0, 7.0, "日出時段")
+
+
+func test_early_start_needs_three_hours():
+	var trip := _trip({})
+	trip.journey.distance = trip.journey.place_distances()["paiyun"]
+	trip.journey.clock = 1440.0 + 60.0
+	assert_true(trip.can_sleep())
+	assert_false(trip.can_wake_early())
+	trip.sleep(true)
+	assert_eq(trip.journey.clock, 1500.0)
+
+
 func test_sleep_at_hut():
 	var trip := _trip({"water": 1})
 	trip.journey.distance = trip.journey.place_distances()["paiyun"]
