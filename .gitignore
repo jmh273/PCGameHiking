@@ -1,0 +1,11 @@
+# Godot
+.godot/
+
+# 建置與截圖產物
+/build/
+
+# 金鑰
+*.pfx
+*.p12
+*.pem
+.env

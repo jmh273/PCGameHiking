@@ -1,0 +1,39 @@
+# Checks the packaged zip: contents, clean start from another folder, version, scene, glyphs, no dev files.
+# -Shots <folder>: also run in a window and save screenshots there.
+param([string]$Zip, [string]$ExpectedVersion, [string]$Shots)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\common.ps1"
+if (-not $ExpectedVersion) { $ExpectedVersion = Get-ProjectVersion }
+if (-not $Zip) { $Zip = "$ProjectRoot\build\PCGameHiking-v$ExpectedVersion-windows-x64.zip" }
+function Stop-Smoke([string]$Stage, [string]$Message) { throw "[SMOKE-$Stage] $Message" }
+function Get-Listing { (Get-ChildItem $app -Recurse -File | ForEach-Object FullName | Sort-Object) -join "`n" }
+
+$root = Join-Path ([IO.Path]::GetTempPath()) ("hiking smoke " + [guid]::NewGuid().ToString('N'))
+$app = "$root\app"; $work = "$root\work"
+New-Item -ItemType Directory $app, $work | Out-Null
+try {
+    Expand-Archive $Zip $app
+    foreach ($file in 'PCGameHiking.exe', 'README.txt', 'licenses\Godot-LICENSES.txt', 'licenses\NotoSansTC-OFL.txt') {
+        if (-not (Test-Path "$app\$file")) { Stop-Smoke 'FILES' "missing $file" }
+    }
+    $before = Get-Listing
+    $report = "$work\report.json"
+    $arguments = @('--', "`"--smoke=$report`"")
+    if ($Shots) { $arguments += "`"--shots=$((Resolve-Path $Shots).Path)`"" } else { $arguments = @('--headless') + $arguments }
+    $process = Start-Process "$app\PCGameHiking.exe" -ArgumentList $arguments -WorkingDirectory $work -PassThru
+    $null = $process.Handle
+    if (-not $process.WaitForExit(60000)) { $process.Kill(); Stop-Smoke 'START' 'no result within 60 seconds' }
+    if (-not (Test-Path $report)) { Stop-Smoke 'START' "main menu was not reported (exit code $($process.ExitCode))" }
+    $r = Get-Content $report -Raw -Encoding UTF8 | ConvertFrom-Json
+
+    if ($r.version -ne $ExpectedVersion) { Stop-Smoke 'VERSION' "exe reports '$($r.version)', expected '$ExpectedVersion'" }
+    if ($r.scene -ne 'res://scenes/main_menu.tscn' -or -not $r.credits_visible) { Stop-Smoke 'SCENE' "scene '$($r.scene)', credits visible: $($r.credits_visible)" }
+    if ($r.credits_count -lt 2) { Stop-Smoke 'CREDITS' "only $($r.credits_count) entries" }
+    if ($r.font -notlike 'Noto Sans TC*' -or $r.missing_glyphs) { Stop-Smoke 'FONT' "font '$($r.font)', missing '$($r.missing_glyphs)'" }
+    if ($r.user_dir.Replace('/', '\') -ne "$env:APPDATA\PCGameHiking") { Stop-Smoke 'USERDIR' $r.user_dir }
+    if (-not ($r.files -like 'res://scenes/main_menu.tscn*')) { Stop-Smoke 'CONTENTS' 'file list does not contain the main menu, so it proves nothing' }
+    $forbidden = @($r.files | Where-Object { $_ -match '^res://(addons|tests|tools|openspec|docs|build|\.git|\.claude)/|README|gutconfig|\.(pfx|p12|pem|env)$' })
+    if ($forbidden) { Stop-Smoke 'CONTENTS' ("development files in the exe: " + ($forbidden[0..4] -join ', ')) }
+    if ((Get-Listing) -ne $before) { Stop-Smoke 'WRITES' 'the app folder changed after running' }
+    Write-Host "Smoke OK: v$($r.version), renderer $($r.renderer), $($r.files.Count) packed files"
+} finally { Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue }

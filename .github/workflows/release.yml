@@ -1,0 +1,74 @@
+# Windows 發版:推送 v<主>.<次>.<修> 觸發,全部檢查通過才建立 Release。
+# 手動觸發只能試跑(dry_run),執行相同檢查並保留 zip,但不發佈。
+# 每一步都呼叫 tools/ 的腳本,失敗時可在本機用同一支重現。
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Test, build and check only. Manual runs MUST keep this on.'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: powershell
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Refuse a manual run that is not a dry run
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run != true
+        run: throw 'Manual runs can only be dry runs. Publish by pushing a tag (v<version>).'
+
+      - uses: actions/checkout@v7
+
+      - name: Check tag against project version
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: tools\check_version.ps1 -Tag $env:TAG
+
+      - name: Cache Godot
+        uses: actions/cache@v6
+        with:
+          path: |
+            C:\tools\godot
+            ~\AppData\Roaming\Godot\export_templates
+          key: godot-windows-${{ hashFiles('tools/godot-version.json', 'tools/setup_godot.ps1') }}
+
+      - name: Install Godot
+        run: tools\setup_godot.ps1
+
+      - name: Unit tests
+        run: tools\test.ps1
+
+      - name: Build
+        run: tools\build_windows.ps1
+
+      - name: Check packaged build
+        run: tools\smoke_windows.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-build
+          path: build/PCGameHiking-v*-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Create Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create $env:TAG "build/PCGameHiking-$env:TAG-windows-x64.zip" --verify-tag --title $env:TAG --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }

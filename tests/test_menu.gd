@@ -1,0 +1,76 @@
+extends GutTest
+
+const MENU := preload("res://scenes/main_menu.tscn")
+const CREDITS := preload("res://scenes/credits_page.tscn")
+
+
+func _add(scene: PackedScene) -> Node:
+	var node := scene.instantiate()
+	add_child_autofree(node)
+	return node
+
+
+func test_menu_shows_title_version_and_buttons():
+	var menu := _add(MENU)
+	assert_eq(menu.get_node("%Title").text, "行山")
+	assert_eq(menu.get_node("%Version").text,
+			"v" + ProjectSettings.get_setting("application/config/version"))
+	assert_eq(menu.get_node("%CreditsButton").text, "資料來源")
+	assert_eq(menu.get_node("%QuitButton").text, "離開")
+
+
+func test_version_format():
+	var pattern := RegEx.create_from_string("^\\d+\\.\\d+\\.\\d+$")
+	assert_not_null(pattern.search(ProjectSettings.get_setting("application/config/version")))
+
+
+func test_credits_button_opens_page_and_back_returns():
+	var menu := _add(MENU)
+	menu.get_node("%CreditsButton").pressed.emit()
+	assert_true(menu.get_node("%CreditsPage").visible)
+	assert_false(menu.get_node("%Menu").visible)
+	menu.get_node("%CreditsPage").get_node("%BackButton").pressed.emit()
+	assert_false(menu.get_node("%CreditsPage").visible)
+	assert_true(menu.get_node("%Menu").visible)
+
+
+func test_escape_returns_to_menu():
+	var menu := _add(MENU)
+	menu.get_node("%CreditsButton").pressed.emit()
+	var event := InputEventAction.new()
+	event.action = "ui_cancel"
+	event.pressed = true
+	get_viewport().push_input(event)
+	assert_true(menu.get_node("%Menu").visible)
+
+
+func test_credits_page_lists_every_entry_and_warning():
+	var page := _add(CREDITS)
+	var text := Glyphs.texts_in(page)
+	assert_string_contains(text, "不可作為實際登山導航")
+	for entry: Dictionary in Credits.load_entries():
+		for key in ["name", "author", "license"]:
+			assert_string_contains(text, entry[key])
+
+
+func test_new_entry_appears_on_page():
+	var page := _add(CREDITS)
+	var before: int = page.get_node("%List").get_child_count()
+	var entries := Credits.load_entries()
+	entries.append({"name": "山屋模型", "author": "某人", "source": "x", "license": "CC0", "files": []})
+	page.show_entries(entries)
+	assert_eq(page.get_node("%List").get_child_count(), before + 1)
+	assert_string_contains(Glyphs.texts_in(page), "山屋模型")
+
+
+func test_every_character_is_in_bundled_font():
+	var font: Font = load("res://assets/fonts/NotoSansTC.ttf")
+	var text := Glyphs.texts_in(_add(MENU))
+	assert_string_contains(text, "資料來源")
+	assert_eq(Glyphs.missing(font, text), "")
+
+
+func test_missing_glyph_is_detected():
+	var font: Font = load("res://assets/fonts/NotoSansTC.ttf")
+	assert_eq(Glyphs.missing(font, "山\u0e01"), "\u0e01")
+	assert_false(font.allow_system_fallback, "不可用系統字型遞補")

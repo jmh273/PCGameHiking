@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Godot Engine",
+    "author": "Juan Linietsky、Ariel Manzur 與 Godot Engine 貢獻者",
+    "source": "https://godotengine.org",
+    "license": "MIT",
+    "files": []
+  },
+  {
+    "name": "Noto Sans TC",
+    "author": "Adobe、Google",
+    "source": "https://github.com/google/fonts/tree/main/ofl/notosanstc",
+    "license": "SIL Open Font License 1.1",
+    "files": ["fonts/NotoSansTC.ttf", "fonts/NotoSansTC-OFL.txt"]
+  }
+]
