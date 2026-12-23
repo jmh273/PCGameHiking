@@ -32,8 +32,8 @@
 
 - [x] 5.1 建立 `.github/workflows/release.yml`(tag 與手動試跑),tag 與版號的比對寫成 `tools/check_version.ps1`;驗證:本機以 `v0.1.0` 通過,`v0.2.0` 與 `v0.1` 失敗並列出兩個版號
 - [x] 5.2 本機跑一次完整流程(測試、建置、冒煙);驗證:L4,全部通過後提交
-- [ ] 5.3 取得使用者同意後建立 GitHub 私人 repo 並推送;驗證:`gh repo view` 顯示 PRIVATE,遠端 main 等於本機
-- [ ] 5.4 手動試跑,再以關閉試跑的方式觸發一次;驗證:前者每一步成功、可下載 zip 且沒有 Release,後者在第一步失敗
+- [x] 5.3 取得使用者同意後建立 GitHub 私人 repo 並推送;驗證:`gh repo view` 顯示 PRIVATE,遠端 main 等於本機
+- [x] 5.4 手動試跑,再以關閉試跑的方式觸發一次;驗證:前者每一步成功、可下載 zip 且沒有 Release,後者在第一步失敗
 - [ ] 5.5 取得使用者同意後推送 `v0.1.0`;驗證:Release 只有一個預期的附檔,下載後以 `tools/smoke_windows.ps1` 檢查通過
 
 ## Workflow follow-up
