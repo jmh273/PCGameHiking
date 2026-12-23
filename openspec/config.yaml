@@ -1,0 +1,44 @@
+schema: spec-driven
+
+context: |
+  Language: traditional chinese
+  All artifacts must be written in traditional chinese.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  所有規劃文件以繁體中文(台灣用語)撰寫;程式識別字、檔名、指令保留英文。
+  需求來源:C:\vue\NewProjectExplore\explore\2026-12-23-baiyue-hiking-game.md
+  (探索文件:範圍、場景與岔路座標、標示方式、資料授權、開發順序)。
+  遊戲名稱:行山。3D 台灣登山決策遊戲;題材不限百岳,第一版只做玉山主峰線。
+  技術棧:Godot 4(GDScript),Windows 優先。kit 沒有 Godot 範本;pc 外掛的
+  new-pc-app(Vue 3 + FastAPI)與 windows-release(PyInstaller)不能直接套用,只參考發版流程。
+  Godot 的 CI 下載校驗與 GUT 經驗參考 C:\vue\GameTumbleTower(它發的是 Android)。
+  紅線:
+  - 登山規則不依賴 3D 畫面,可單獨測試與批次模擬。
+  - 路線存成點與路段的網路,支援原路來回、O 型、縱走;撤退是前往任一有效出口,不寫死原路折返。
+  - 完成條件是走完目標並從有效出口下山,不寫死登頂或回到起點。
+  - 沿步道前進,不做自由走動;場景與岔路一律標示,名稱與里程只維護一份資料。
+  - 內政部 20 公尺 DTM 使用前先核對是不是 DSM。
+  - 每項素材記下來源與授權;禁止再散布或來源不明的不進 repo。
+  - 先私人自用,日後可能公開:repo 與提交紀錄不放金鑰、個人資料。
+  開發順序:先空殼與 Windows 發版,再做玉山地形與功能。
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
