@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="行山"
-config/version="0.3.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/main_menu.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="PCGameHiking"
@@ -27,6 +27,13 @@ window/stretch/aspect="expand"
 [gui]
 
 theme/custom="res://assets/theme.tres"
+
+[shader_globals]
+
+wind_force={
+"type": "float",
+"value": 0.12
+}
 
 [rendering]
 

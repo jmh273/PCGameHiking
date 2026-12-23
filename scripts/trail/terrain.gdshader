@@ -1,32 +1,100 @@
 shader_type spatial;
-// 低多邊形地表:每個三角形一個面法線,依高度與坡度決定顏色。
-render_mode cull_back, diffuse_lambert, specular_disabled;
+// 地表與步道共用:依高度、坡度混合草坡、林地、岩壁與碎石。
+// UV.x 是離步道中線的公尺數加 10;地形網格沒有 UV,等於遠離步道。
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D slope_map : filter_linear_mipmap, repeat_disable;
+uniform vec2 map_size;
+uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D forest_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D forest_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D scree_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D scree_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float wetness = 0.0;
 
 varying vec3 world;
 
-float hash(vec2 p) {
-	return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453);
-}
-
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	NORMAL = vec3(0.0, 1.0, 0.0);
+}
+
+vec3 gray(vec3 c, float amount) {
+	return mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))), amount);
 }
 
 void fragment() {
-	vec3 normal = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
-	if (dot(normal, VIEW) < 0.0) {
-		normal = -normal;
-	}
-	NORMAL = normal;
-	float up = (INV_VIEW_MATRIX * vec4(normal, 0.0)).y;
-	float patchy = hash(world.xz / 20.0) - 0.5;
-	float height = world.y + patchy * 160.0;
-	vec3 forest = mix(vec3(0.15, 0.28, 0.17), vec3(0.24, 0.37, 0.21), hash(world.xz / 47.0));
-	vec3 juniper = vec3(0.33, 0.40, 0.24);
-	vec3 rock = vec3(0.48, 0.47, 0.43) + patchy * 0.05;
-	vec3 color = mix(forest, juniper, smoothstep(3350.0, 3560.0, height));
-	color = mix(color, rock, smoothstep(3560.0, 3760.0, height));
-	color = mix(rock, color, smoothstep(0.50, 0.66, up + patchy * 0.08));
-	ALBEDO = color;
-	ROUGHNESS = 1.0;
+	vec2 flat_at = world.xz;
+	vec3 base = normalize(texture(slope_map, (flat_at / 20.0 + 0.5) / map_size).xyz * 2.0 - 1.0);
+	// 路肩與擋土側牆用實際的面法線,材質才不會被拉長。
+	float across = abs(UV.x - 10.0);
+	vec3 face = cross(dFdx(world), dFdy(world));
+	face = face / max(length(face), 1e-9);
+	face *= face.y < 0.0 ? -1.0 : 1.0;
+	base = normalize(mix(base, face, smoothstep(0.85, 1.05, across) * (1.0 - step(5.0, across))) + vec3(0.0, 1e-4, 0.0));
+	float away = distance(world, CAMERA_POSITION_WORLD);
+	float broad = texture(noise_map, flat_at / 900.0).r;
+	float middle = texture(noise_map, flat_at / 140.0).r;
+	float small = texture(noise_map, flat_at / 17.0).r;
+
+	// 大尺度起伏:20 m 網格沒有的溝與稜,用雜訊補在法線上。
+	vec2 e = vec2(0.012, 0.0);
+	vec2 at = flat_at / 260.0 + vec2(world.y / 330.0);
+	float n0 = texture(noise_map, at).r;
+	vec2 bump = vec2(texture(noise_map, at + e.xy).r - n0, texture(noise_map, at + e.yx).r - n0);
+	float steep = 1.0 - base.y;
+	vec3 normal = normalize(base - vec3(bump.x, 0.0, bump.y) * (1.6 + steep * 7.0));
+
+	// 岩壁用三個方向投影,避免在陡坡上拉長。
+	vec3 weight = pow(abs(base), vec3(4.0));
+	weight /= weight.x + weight.y + weight.z;
+	float scale = 1.0 / 5.0;
+	vec3 rock = texture(rock_map, world.zy * scale).rgb * weight.x + texture(rock_map, world.xz * scale).rgb * weight.y
+			+ texture(rock_map, world.xy * scale).rgb * weight.z;
+	vec3 rock_far = texture(rock_map, world.zy / 43.0).rgb * weight.x + texture(rock_map, world.xz / 43.0).rgb * weight.y
+			+ texture(rock_map, world.xy / 43.0).rgb * weight.z;
+	rock = gray(mix(rock, rock_far, smoothstep(15.0, 160.0, away) * 0.8 + 0.1), 0.72) * vec3(0.50, 0.52, 0.54);
+	rock *= 0.75 + 0.5 * middle;
+	vec2 rock_bump = (texture(rock_normal, world.zy * scale).xy * weight.x + texture(rock_normal, world.xz * scale).xy * weight.y
+			+ texture(rock_normal, world.xy * scale).xy * weight.z) * 2.0 - 1.0;
+
+	vec3 forest = texture(forest_map, flat_at / 3.1).rgb * vec3(0.40, 0.37, 0.30);
+	vec3 grass = gray(texture(grass_map, flat_at / 6.0).rgb, 0.35);
+	grass = mix(grass * vec3(0.31, 0.42, 0.25), grass * vec3(0.46, 0.48, 0.32), smoothstep(0.35, 0.65, middle));
+	vec3 scree = gray(texture(scree_map, flat_at / 3.3).rgb, 0.6) * 0.62;
+	vec3 scree_far = gray(texture(scree_map, flat_at / 31.0).rgb, 0.6) * 0.58;
+	scree = mix(scree, scree_far, smoothstep(20.0, 150.0, away) * 0.7);
+
+	float height = world.y + (broad - 0.5) * 260.0 + (middle - 0.5) * 90.0;
+	float wooded = smoothstep(0.40, 0.52, broad * 0.65 + middle * 0.35) * (1.0 - smoothstep(3380.0, 3520.0, height));
+	vec3 color = mix(grass, forest, wooded * 0.8);
+	vec2 detail = (texture(forest_normal, flat_at / 3.1).xy * 2.0 - 1.0) * 0.8;
+	// 沒有種樹的遠處,以樹冠的顏色代替林地。
+	float canopy = wooded * smoothstep(350.0, 800.0, away);
+	color = mix(color, vec3(0.045, 0.075, 0.032) * (0.6 + small * 0.9), canopy);
+	float stony = smoothstep(3480.0, 3720.0, height + (small - 0.5) * 120.0);
+	color = mix(color, scree, stony);
+	detail = mix(detail, texture(scree_normal, flat_at / 3.3).xy * 2.0 - 1.0, stony);
+	float cliff = smoothstep(0.24, 0.36, steep + (small - 0.5) * 0.16 + (middle - 0.5) * 0.12);
+	color = mix(color, rock, cliff);
+	detail = mix(detail, rock_bump, cliff);
+
+	// 路面:邊緣以雜訊打散,和兩側地面交融。
+	float ragged = texture(noise_map, flat_at / 11.0).r + texture(noise_map, flat_at / 2.3).r - 1.0;
+	float edge = across + ragged * 1.1;
+	float trodden = (1.0 - smoothstep(0.35, 0.85, edge)) * (1.0 - smoothstep(0.75, 1.05, across));
+	vec3 path = gray(texture(path_map, flat_at / 2.4).rgb, mix(0.1, 0.5, stony)) * mix(vec3(0.56, 0.52, 0.47), vec3(0.72), stony);
+	color = mix(color, path, trodden);
+	detail = mix(detail, texture(path_normal, flat_at / 2.4).xy * 2.0 - 1.0, trodden);
+
+	normal = normalize(normal + vec3(detail.x, 0.0, -detail.y) * (1.0 - smoothstep(30.0, 140.0, away)));
+	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);
+	ALBEDO = color * mix(1.0, 0.62, wetness);
+	ROUGHNESS = mix(0.95, 0.45, wetness);
+	SPECULAR = mix(0.2, 0.5, wetness);
 }

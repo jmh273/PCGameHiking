@@ -43,5 +43,131 @@
     "files": [
       "data/source/yushan.json"
     ]
+  },
+  {
+    "name": "Forest Ground 01",
+    "author": "Rob Tuytel(Poly Haven)",
+    "source": "https://polyhaven.com/a/forrest_ground_01",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/forest.jpg",
+      "assets/nature/forest_normal.jpg"
+    ]
+  },
+  {
+    "name": "Aerial Grass Rock",
+    "author": "Rob Tuytel(Poly Haven)",
+    "source": "https://polyhaven.com/a/aerial_grass_rock",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/grass.jpg",
+      "assets/nature/grass_normal.jpg"
+    ]
+  },
+  {
+    "name": "Rock Face 03",
+    "author": "Dario Barresi、Rico Cilliers(Poly Haven)",
+    "source": "https://polyhaven.com/a/rock_face_03",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/rock.jpg",
+      "assets/nature/rock_normal.jpg"
+    ]
+  },
+  {
+    "name": "Rocks Ground 02",
+    "author": "Rob Tuytel(Poly Haven)",
+    "source": "https://polyhaven.com/a/rocks_ground_02",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/scree.jpg",
+      "assets/nature/scree_normal.jpg"
+    ]
+  },
+  {
+    "name": "Rocky Trail",
+    "author": "Amal Kumar(Poly Haven)",
+    "source": "https://polyhaven.com/a/rocky_trail",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/path.jpg",
+      "assets/nature/path_normal.jpg"
+    ]
+  },
+  {
+    "name": "Fir Tree 01",
+    "author": "Rob Tuytel、Rico Cilliers(Poly Haven)",
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/tree_0.png",
+      "assets/nature/tree_1.png",
+      "assets/nature/bark.png"
+    ]
+  },
+  {
+    "name": "Fir Sapling Medium",
+    "author": "Rob Tuytel、Rico Cilliers(Poly Haven)",
+    "source": "https://polyhaven.com/a/fir_sapling_medium",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/branches.png"
+    ]
+  },
+  {
+    "name": "Grass Medium 01",
+    "author": "Rob Tuytel、Rico Cilliers(Poly Haven)",
+    "source": "https://polyhaven.com/a/grass_medium_01",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/grass_0.png"
+    ]
+  },
+  {
+    "name": "Grass Medium 02",
+    "author": "Rico Cilliers(Poly Haven)",
+    "source": "https://polyhaven.com/a/grass_medium_02",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/grass_1.png"
+    ]
+  },
+  {
+    "name": "Fern 02",
+    "author": "Rob Tuytel、Rico Cilliers(Poly Haven)",
+    "source": "https://polyhaven.com/a/fern_02",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/fern.png"
+    ]
+  },
+  {
+    "name": "Searsia Lucida",
+    "author": "James Ray Cock、Jenelle van Heerden(Poly Haven)",
+    "source": "https://polyhaven.com/a/searsia_lucida",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/shrub.png"
+    ]
+  },
+  {
+    "name": "Rock Moss Set 01",
+    "author": "Kless Gyzen(Poly Haven)",
+    "source": "https://polyhaven.com/a/rock_moss_set_01",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/rock_moss_set_01.glb",
+      "assets/nature/rock_moss_set_01.png"
+    ]
+  },
+  {
+    "name": "Rock Moss Set 02",
+    "author": "Kless Gyzen(Poly Haven)",
+    "source": "https://polyhaven.com/a/rock_moss_set_02",
+    "license": "CC0 1.0",
+    "files": [
+      "assets/nature/rock_moss_set_02.glb",
+      "assets/nature/rock_moss_set_02.png"
+    ]
   }
 ]

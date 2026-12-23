@@ -46,6 +46,17 @@ uv run tools\build_mountain_data.py yushan
 
 第一次會下載南投縣 DTM(約 63 MB)到 `build\dtm` 並比對雜湊。`route.json` 含 OpenStreetMap 衍生資料(ODbL),把執行檔交給別人之前,要備妥這份資料的提供方式。
 
+## 重新產生植物與登山者
+
+`assets/nature/` 與 `assets/hiker/` 已放進 repo,只有要換樹種、改造型時才需要重跑。需要 Blender 5.3;原始模型約 570 MB,會下載到指定資料夾。
+
+```powershell
+blender -b --python tools\build_scenery.py -- build\polyhaven
+blender -b --python tools\build_hiker.py
+```
+
+重跑後若是新檔案,匯入設定要改成 VRAM 壓縮並開啟 mipmap,否則遠處會閃爍。
+
 ## 發版
 
 1. 修改 `project.godot` 的 `config/version`(版號只寫在這裡),提交並推送。

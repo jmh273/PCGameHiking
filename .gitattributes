@@ -11,3 +11,7 @@
 *.ps1 text eol=crlf
 *.ttf binary
 *.png binary
+*.jpg binary
+*.glb binary
+*.bat text eol=crlf
+*.gdshader text eol=lf

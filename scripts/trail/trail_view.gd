@@ -4,6 +4,8 @@ extends Node3D
 
 const HALF_WIDTH := 0.8
 const STEP := 2.5
+## 路面橫斷面四個點離中線的公尺數。
+const ACROSS := [-1.5, -0.8, 0.8, 1.5]
 const SIGN_FONT_SIZE := 48
 const SIGN_PIXEL := 0.0048
 const ARROWS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
@@ -12,10 +14,11 @@ var journey: Journey
 var terrain: TerrainData
 
 
-func build(trip: Journey, data: TerrainData) -> void:
+## ground:與地形共用的材質,路面邊緣才能和兩側交融。
+func build(trip: Journey, data: TerrainData, ground: Material) -> void:
 	journey = trip
 	terrain = data
-	_build_path()
+	_build_path(ground)
 	var places := journey.place_distances()
 	for place: Dictionary in journey.route.places:
 		if place["fork"]:
@@ -31,7 +34,15 @@ func direction_at(distance: float) -> Vector3:
 	return (b - a).slide(Vector3.UP).normalized()
 
 
-func _build_path() -> void:
+## 標示的位置,供植被避開。
+func marker_spots() -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	for distance: float in journey.place_distances().values():
+		spots.append(_beside(distance))
+	return spots
+
+
+func _build_path(ground: Material) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var previous := []
@@ -42,19 +53,23 @@ func _build_path() -> void:
 		var side := direction_at(distance).cross(Vector3.UP) * HALF_WIDTH
 		var left := center - side
 		var right := center + side
-		# 路面兩側往下接到地形,避免髮夾彎處懸空。
-		var row := [_ground(left), left, right, _ground(right)]
+		# 路肩往外往下接到地形,避免髮夾彎處懸空。
+		var row := [_ground(center - side * 1.9), left, right, _ground(center + side * 1.9)]
 		if i > 0:
 			for k in 3:
-				for corner: Vector3 in [previous[k], row[k], row[k + 1], previous[k], row[k + 1], previous[k + 1]]:
-					tool.add_vertex(corner)
+				for corner: Vector2i in [Vector2i(0, k), Vector2i(1, k), Vector2i(1, k + 1), Vector2i(0, k), Vector2i(1, k + 1), Vector2i(0, k + 1)]:
+					tool.set_uv(Vector2(ACROSS[corner.y] + 10.0, 0))
+					tool.add_vertex(row[corner.y] if corner.x else previous[corner.y])
 		previous = row
 	tool.generate_normals()
-	_add_mesh(tool.commit(), Color(0.58, 0.50, 0.38), Transform3D.IDENTITY, true)
+	var instance := MeshInstance3D.new()
+	instance.mesh = tool.commit()
+	instance.material_override = ground
+	add_child(instance)
 
 
 func _ground(point: Vector3) -> Vector3:
-	return Vector3(point.x, minf(point.y, terrain.height_at(point.x, point.z)) - 0.3, point.z)
+	return Vector3(point.x, minf(point.y + 0.6, terrain.height_at(point.x, point.z)) - 0.12, point.z)
 
 
 func _build_marker(distance: float) -> void:
@@ -62,7 +77,7 @@ func _build_marker(distance: float) -> void:
 	stone.top_radius = 0.14
 	stone.bottom_radius = 0.2
 	stone.height = 1.0
-	_add_mesh(stone, Color(0.75, 0.73, 0.68), Transform3D(Basis.IDENTITY, _beside(distance) + Vector3.UP * 0.4))
+	_add_mesh(stone, Color(0.50, 0.49, 0.46), Transform3D(Basis.IDENTITY, _beside(distance) + Vector3.UP * 0.4))
 
 
 func _build_sign(place: Dictionary, distance: float) -> void:
@@ -81,8 +96,8 @@ func _build_sign(place: Dictionary, distance: float) -> void:
 	var post := BoxMesh.new()
 	post.size = Vector3(0.12, 4.6, 0.06)
 	# 牌子可能伸出路面外,柱子往下多留 2 m 才不會懸空。
-	_add_mesh(post, Color(0.32, 0.22, 0.14), Transform3D(Basis.looking_at(forward), base + Vector3.UP * 0.2))
-	_add_mesh(board, Color(0.42, 0.29, 0.18), Transform3D(Basis.looking_at(forward), center))
+	_add_mesh(post, Color(0.23, 0.15, 0.09), Transform3D(Basis.looking_at(forward), base + Vector3.UP * 0.2))
+	_add_mesh(board, Color(0.20, 0.115, 0.06), Transform3D(Basis.looking_at(forward), center))
 	for facing: Vector3 in [forward, -forward]:
 		var label := Label3D.new()
 		label.text = "\n".join(sign_lines(place, facing))
@@ -90,7 +105,8 @@ func _build_sign(place: Dictionary, distance: float) -> void:
 		label.font_size = SIGN_FONT_SIZE
 		label.pixel_size = SIGN_PIXEL
 		label.double_sided = false
-		label.outline_size = 0
+		label.outline_size = 8
+		label.outline_modulate = Color(0.10, 0.06, 0.03)
 		label.modulate = Color(1, 0.97, 0.88)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.offset = Vector2(-width / 2.0 / SIGN_PIXEL, 0)
@@ -129,12 +145,10 @@ func _beside(distance: float) -> Vector3:
 	return center + direction_at(distance).cross(Vector3.UP) * 1.9
 
 
-func _add_mesh(mesh: Mesh, color: Color, at: Transform3D, two_sided := false) -> void:
+func _add_mesh(mesh: Mesh, color: Color, at: Transform3D) -> void:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 1.0
-	if two_sided:
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material

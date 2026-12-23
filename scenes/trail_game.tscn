@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/trail/trail_game.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/trail/terrain_view.gd" id="2"]
@@ -7,15 +7,16 @@
 [ext_resource type="Script" path="res://scripts/trail/camera_rig.gd" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6"]
 [ext_resource type="Script" path="res://scripts/trail/weather_view.gd" id="7"]
+[ext_resource type="Shader" path="res://scripts/trail/sky.gdshader" id="8"]
+[ext_resource type="Script" path="res://scripts/trail/scenery.gd" id="9"]
 
-[sub_resource type="ProceduralSkyMaterial" id="skymat"]
-sky_top_color = Color(0.33, 0.52, 0.70, 1)
-sky_horizon_color = Color(0.79, 0.86, 0.88, 1)
-ground_bottom_color = Color(0.79, 0.86, 0.88, 1)
-ground_horizon_color = Color(0.79, 0.86, 0.88, 1)
+[sub_resource type="ShaderMaterial" id="skymat"]
+shader = ExtResource("8")
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("skymat")
+process_mode = 2
+radiance_size = 0
 
 [sub_resource type="Environment" id="env"]
 background_mode = 2
@@ -23,6 +24,9 @@ sky = SubResource("sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.72, 0.80, 0.86, 1)
 ambient_light_energy = 0.7
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 1.0
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.79, 0.86, 0.88, 1)
@@ -43,6 +47,10 @@ unique_name_in_owner = true
 rotation_degrees = Vector3(-38, 55, 0)
 light_color = Color(1, 0.95, 0.86, 1)
 light_energy = 1.2
+shadow_enabled = true
+shadow_bias = 0.06
+shadow_normal_bias = 1.5
+directional_shadow_max_distance = 140.0
 
 [node name="Terrain" type="Node3D" parent="."]
 unique_name_in_owner = true
@@ -51,6 +59,10 @@ script = ExtResource("2")
 [node name="Trail" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("3")
+
+[node name="Scenery" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("9")
 
 [node name="Hiker" type="Node3D" parent="."]
 unique_name_in_owner = true
@@ -62,9 +74,11 @@ visible = false
 position = Vector3(0, 1.8, -0.3)
 rotation_degrees = Vector3(-14, 0, 0)
 light_color = Color(1, 0.95, 0.82, 1)
-light_energy = 6.0
+light_energy = 40.0
 spot_range = 40.0
-spot_angle = 38.0
+spot_angle = 44.0
+spot_angle_attenuation = 1.6
+shadow_enabled = true
 
 [node name="Weather" type="Node3D" parent="."]
 unique_name_in_owner = true

@@ -75,3 +75,18 @@ func test_missing_glyph_is_detected():
 	var font: Font = load("res://assets/fonts/NotoSansTC.ttf")
 	assert_eq(Glyphs.missing(font, "山\u0e01"), "\u0e01")
 	assert_false(font.allow_system_fallback, "不可用系統字型遞補")
+
+
+func test_quality_choice_is_remembered():
+	var original := Quality.path
+	Quality.path = "user://test_settings.cfg"
+	Quality._high = 1
+	var menu := _add(MENU)
+	assert_eq(menu.get_node("%QualityButton").text, "畫質 高")
+	menu.get_node("%QualityButton").pressed.emit()
+	assert_eq(menu.get_node("%QualityButton").text, "畫質 低")
+	Quality._high = -1   # 等於重新啟動
+	assert_false(Quality.is_high())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Quality.path))
+	Quality.path = original
+	Quality._high = -1

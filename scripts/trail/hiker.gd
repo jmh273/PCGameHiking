@@ -1,36 +1,84 @@
 class_name Hiker
 extends Node3D
-## 以簡單幾何體組成的登山者;legs 依走過的距離擺動。
+## 登山者。模型的每個部位以關節為原點,四肢依走過的距離擺動。
 
-var _legs: Array[Node3D] = []
+const COLORS := {
+	"jacket": Color(0.36, 0.055, 0.04), "trousers": Color(0.12, 0.13, 0.14), "skin": Color(0.62, 0.40, 0.28),
+	"hair": Color(0.03, 0.025, 0.02), "hat": Color(0.42, 0.36, 0.24), "pack": Color(0.06, 0.15, 0.23),
+	"strap": Color(0.035, 0.04, 0.045), "mat": Color(0.16, 0.19, 0.12), "boots": Color(0.17, 0.10, 0.06),
+	"sole": Color(0.03, 0.03, 0.03), "pole": Color(0.45, 0.46, 0.48),
+}
+const RAINCOAT := Color(0.75, 0.52, 0.05)
+const HIP := Vector3(0.095, 0.90, 0)
+const SHOULDER := Vector3(0.20, 1.39, 0)
+## 走一步(左右各一)的距離,公尺。
+const STRIDE := 1.3
+
+var _body := Node3D.new()
+var _joints := {}
+var _materials := {}
 
 
 func _ready() -> void:
-	_box(Vector3(0.42, 0.62, 0.26), Vector3(0, 1.12, 0), Color(0.80, 0.27, 0.18), self)
-	_box(Vector3(0.36, 0.56, 0.24), Vector3(0, 1.16, 0.25), Color(0.16, 0.30, 0.42), self)
-	_box(Vector3(0.24, 0.26, 0.24), Vector3(0, 1.58, 0), Color(0.86, 0.67, 0.52), self)
-	_box(Vector3(0.36, 0.07, 0.38), Vector3(0, 1.73, 0), Color(0.80, 0.70, 0.48), self)
-	for x: float in [-0.11, 0.11]:
-		var hip := Node3D.new()
-		hip.position = Vector3(x, 0.82, 0)
-		add_child(hip)
-		_box(Vector3(0.16, 0.82, 0.18), Vector3(0, -0.41, 0), Color(0.22, 0.23, 0.24), hip)
-		_legs.append(hip)
+	add_child(_body)
+	var parts: Node = load("res://assets/hiker/hiker.glb").instantiate()
+	var meshes := {}
+	for node: MeshInstance3D in parts.find_children("*", "MeshInstance3D"):
+		meshes[str(node.name)] = node.mesh
+	parts.free()
+	_attach("Body", meshes["Body"], _body, Vector3.ZERO)
+	_attach("Pack", meshes["Pack"], _body, Vector3.ZERO)
+	for side: float in [-1.0, 1.0]:
+		var mirror := Vector3(side, 1, 1)
+		var thigh := _attach("thigh%d" % side, meshes["Thigh"], self, HIP * mirror)
+		_attach("shin%d" % side, meshes["Shin"], thigh, Vector3(0, -0.43, -0.01))
+		var arm := _attach("arm%d" % side, meshes["Arm"], _body, SHOULDER * mirror)
+		var forearm := _attach("forearm%d" % side, meshes["Forearm"], arm, Vector3(0, -0.28, 0))
+		_attach("pole%d" % side, meshes["Pole"], forearm, Vector3(0, -0.27, -0.03))
+
+
+func wear(raincoat: bool, poles: bool) -> void:
+	_materials["jacket"].albedo_color = RAINCOAT if raincoat else COLORS["jacket"]
+	_materials["jacket"].roughness = 0.45 if raincoat else 0.9
+	for side in [-1, 1]:
+		_joints["pole%d" % side].visible = poles
 
 
 func stride(distance: float, moving: bool) -> void:
-	var swing := sin(distance * 1.2) * 0.5 if moving else 0.0
-	_legs[0].rotation.x = swing
-	_legs[1].rotation.x = -swing
+	var phase := distance / STRIDE * TAU
+	var amount := 1.0 if moving else 0.0
+	for side: int in [-1, 1]:
+		var swing := sin(phase) * side * amount
+		var lift := maxf(0.0, cos(phase) * side) * amount
+		_joints["thigh%d" % side].rotation.x = swing * 0.42 + lift * 0.28
+		_joints["shin%d" % side].rotation.x = -0.06 - lift * 0.85
+		_joints["arm%d" % side].rotation = Vector3(-swing * 0.35 + 0.18, 0, side * 0.12)
+		_joints["forearm%d" % side].rotation.x = 0.75
+		_joints["pole%d" % side].rotation.x = -0.93 + swing * 0.2
+	_body.position.y = absf(cos(phase)) * 0.025 * amount - 0.015
+	_body.rotation = Vector3(-0.09 * amount - 0.03, sin(phase) * 0.05 * amount, 0)
 
 
-func _box(size: Vector3, at: Vector3, color: Color, parent: Node3D) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	mesh.material = material
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.position = at
-	parent.add_child(instance)
+func _attach(id: String, mesh: Mesh, parent: Node3D, at: Vector3) -> Node3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	for i in mesh.get_surface_count():
+		node.set_surface_override_material(i, _material(mesh.surface_get_material(i).resource_name))
+	parent.add_child(node)
+	_joints[id] = node
+	return node
+
+
+func _material(id: String) -> StandardMaterial3D:
+	if not _materials.has(id):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = COLORS[id]
+		material.roughness = 0.4 if id == "pole" else 0.9
+		material.metallic = 0.7 if id == "pole" else 0.0
+		if id in ["jacket", "trousers", "pack", "hat"]:
+			material.rim_enabled = true
+			material.rim = 0.25
+			material.rim_tint = 0.6
+		_materials[id] = material
+	return _materials[id]

@@ -31,16 +31,23 @@ func _ready() -> void:
 	expedition = Expedition.new(journey, TripSetup.weather, TripSetup.gear, TripSetup.seed_value)
 	await get_tree().process_frame
 	await %Terrain.build(terrain)
-	%Trail.build(journey, terrain)
+	%Trail.build(journey, terrain, %Terrain.material)
+	var points := PackedVector3Array()
+	for i in int(journey.total_length / 1.5):
+		points.append(journey.sample(i * 1.5)["position"])
+	await %Scenery.build(terrain, points, %Trail.marker_spots())
 	_camera.terrain = terrain
 	_facing = _path_direction()
 	%Weather.environment = %Environment.environment
 	%Weather.sun = %Sun
 	%Weather.lamp = %Lamp
+	%Weather.ground = %Terrain.material
+	_apply_quality()
 	%Hud.setup(expedition)
 	%Hud.visible = true
 	%Loading.visible = false
 	_update_view(0.0)
+	%Scenery.grow(5000)
 	is_playable = true
 	set_process(true)
 	playable.emit()
@@ -50,6 +57,17 @@ func _process(delta: float) -> void:
 	expedition.advance(delta * TIME_SCALE / 60.0)
 	_update_view(delta)
 	%Hud.refresh(delta)
+
+
+func _apply_quality() -> void:
+	var high := Quality.is_high()
+	var sky: ShaderMaterial = %Environment.environment.sky.sky_material
+	sky.set_shader_parameter("noise_map", %Terrain.noise)
+	%Environment.environment.ssao_enabled = high
+	%Environment.environment.glow_enabled = high
+	%Sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_ORTHOGONAL
+	%Sun.directional_shadow_max_distance = 140.0 if high else 40.0
+	get_viewport().msaa_3d = Viewport.MSAA_4X if high else Viewport.MSAA_DISABLED
 
 
 func jump_to(distance: float) -> void:
@@ -69,7 +87,9 @@ func _update_view(delta: float) -> void:
 	_hiker.position = at
 	_hiker.basis = Basis.looking_at(_facing)
 	_hiker.stride(journey.distance, journey.pace != Journey.Pace.STOP)
+	_hiker.wear(expedition.gear.worn["raincoat"], expedition.gear.has("poles"))
 	_camera.follow(at, _facing)
+	%Scenery.focus = at
 	%Weather.show_weather(expedition.current_weather(), journey.clock, at, expedition.gear.has("headlamp"), delta)
 
 
