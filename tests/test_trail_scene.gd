@@ -297,3 +297,51 @@ func test_summary():
 	var texts := hud.get_node("%Timeline").get_children().map(func(l): return l.text)
 	assert_true("13:20" in texts and "起霧,仍繼續上攻" in texts)
 	hud.get_node("%Summary").visible = false
+
+
+func test_hiker_walks_at_a_natural_speed():
+	var hiker: Node3D = game.get_node("%Hiker")
+	var fastest := 0.0
+	var moved := 0.0
+	for heading: int in [1, -1]:
+		journey.heading = heading
+		for i in 60:
+			game.jump_to(journey.total_length * (i + 0.5) / 60.0)
+			journey.heading = heading
+			journey.pace = Journey.Pace.NORMAL
+			var before := hiker.position
+			var piece: int = game.cut.piece(journey.distance) if "cut" in game else 0
+			journey.advance(game.TIME_SCALE / 60.0)   # 現實 1 秒
+			game._update_view(0.0)
+			if "cut" in game and game.cut.piece(journey.distance) != piece:
+				continue
+			fastest = maxf(fastest, hiker.position.distance_to(before))
+			moved += hiker.position.distance_to(before)
+	assert_lt(fastest, 2.2)
+	assert_gt(moved / 120.0, 0.4)
+
+
+func test_screen_darkens_only_at_a_cut():
+	var veil: ColorRect = game.get_node("%Veil")
+	var at := 0.0
+	while game.cut.to_cut(at) > 0.05:
+		at += 0.5
+	for way: Array in [[1, Journey.Pace.NORMAL], [-1, Journey.Pace.FAST]]:
+		game.jump_to(at - 100.0 * way[0])
+		journey.heading = way[0]
+		journey.pace = way[1]
+		game._update_view(1.0)
+		assert_eq(veil.color.a, 0.0)
+		var dark_at_cut := false
+		for i in 1200:
+			var piece: int = game.cut.piece(journey.distance)
+			journey.advance(game.TIME_SCALE / 60.0 / 60.0)
+			game._update_view(1.0 / 60.0)
+			if game.cut.piece(journey.distance) != piece:
+				dark_at_cut = veil.color.a > 0.95
+		assert_true(dark_at_cut, "方向 %d" % way[0])
+		assert_eq(veil.color.a, 0.0)
+	game.jump_to(at)
+	journey.pace = Journey.Pace.STOP
+	game._update_view(1.0)
+	assert_eq(veil.color.a, 0.0, "停下時不變暗")

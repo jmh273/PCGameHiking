@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/trail/trail_game.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/trail/terrain_view.gd" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="Shader" path="res://scripts/trail/sky.gdshader" id="8"]
 [ext_resource type="Script" path="res://scripts/trail/scenery.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/trail/trail_works.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/trail/crowd.gd" id="11"]
 
 [sub_resource type="ShaderMaterial" id="skymat"]
 shader = ExtResource("8")
@@ -85,6 +86,10 @@ spot_angle = 44.0
 spot_angle_attenuation = 1.6
 shadow_enabled = true
 
+[node name="Crowd" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("11")
+
 [node name="Weather" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("7")
@@ -95,6 +100,17 @@ fov = 65.0
 near = 0.2
 far = 9000.0
 script = ExtResource("5")
+
+[node name="Shade" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="Veil" type="ColorRect" parent="Shade"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.03, 0.04, 0.05, 0)
 
 [node name="Hud" parent="." instance=ExtResource("6")]
 unique_name_in_owner = true

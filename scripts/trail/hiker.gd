@@ -12,7 +12,7 @@ const RAINCOAT := Color(0.75, 0.52, 0.05)
 const HIP := Vector3(0.095, 0.90, 0)
 const SHOULDER := Vector3(0.20, 1.39, 0)
 ## 走一步(左右各一)的距離,公尺。
-const STRIDE := 1.3
+const STRIDE := 1.5
 
 var _body := Node3D.new()
 var _joints := {}
@@ -40,6 +40,14 @@ func _ready() -> void:
 func wear(raincoat: bool, poles: bool) -> void:
 	_materials["jacket"].albedo_color = RAINCOAT if raincoat else COLORS["jacket"]
 	_materials["jacket"].roughness = 0.45 if raincoat else 0.9
+	for side in [-1, 1]:
+		_joints["pole%d" % side].visible = poles
+
+
+## 其他登山客的衣著:部位 → 顏色。
+func dress(colors: Dictionary, poles: bool) -> void:
+	for id: String in colors:
+		_materials[id].albedo_color = colors[id]
 	for side in [-1, 1]:
 		_joints["pole%d" % side].visible = poles
 
