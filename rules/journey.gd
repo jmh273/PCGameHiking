@@ -11,6 +11,8 @@ enum Pace { STOP, SLOW, NORMAL, FAST }
 
 ## 相對於路段時間的倍率(設計值)。
 const PACE_FACTOR := {Pace.SLOW: 1.35, Pace.NORMAL: 1.0, Pace.FAST: 0.8}
+## 玩家走路一律用這個步調;其他步調只供批次模擬比較。
+const PLAYER_PACE := Pace.FAST
 
 var route: RouteNetwork
 ## 目前這條線的所有路段。

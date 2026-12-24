@@ -95,8 +95,7 @@ func _walk(menu: Node, shots: String) -> Dictionary:
 	hud.refresh(0.0)
 	await _settle()
 	await _shot(shots, "sight")
-	hud.set_pace(Journey.Pace.NORMAL)
-	await _settle()
+	game.expedition.set_pace(Journey.PLAYER_PACE)
 	game.expedition.advance(90.0)
 	hud.show_all = true
 	hud.refresh(0.0)

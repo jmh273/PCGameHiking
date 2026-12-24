@@ -2,7 +2,7 @@ class_name HikerState
 extends RefCounted
 ## 登山者的狀態,每個遊戲分鐘更新一次。數值是遊戲設計值,不是醫學或登山建議。
 
-const EFFORT := {Journey.Pace.STOP: 0.0, Journey.Pace.SLOW: 0.62, Journey.Pace.NORMAL: 1.0, Journey.Pace.FAST: 1.5}
+const EFFORT := {Journey.Pace.STOP: 0.0, Journey.Pace.SLOW: 0.62, Journey.Pace.NORMAL: 1.0, Journey.Pace.FAST: 1.35}
 const HEAT := {Journey.Pace.STOP: 0.0, Journey.Pace.SLOW: 9.0, Journey.Pace.NORMAL: 13.0, Journey.Pace.FAST: 19.0}
 const COLD_BELOW := 14.0
 const SWEAT_ABOVE := 33.0
@@ -115,7 +115,7 @@ func _update_sickness(around: Dictionary, moving: bool, gear: Gear) -> void:
 		sickness = maxf(0.0, sickness - 0.12)
 		return
 	var rate: float = maxf(0.0, around["elevation"] - 2500.0) / 1000.0 * SICKNESS * sensitivity
-	rate *= 0.3 if not moving else {Journey.Pace.SLOW: 0.6, Journey.Pace.NORMAL: 1.0, Journey.Pace.FAST: 1.3}[around["pace"]]
+	rate *= 0.3 if not moving else {Journey.Pace.SLOW: 0.6, Journey.Pace.NORMAL: 1.0, Journey.Pace.FAST: 1.1}[around["pace"]]
 	if water < LOW_WATER:
 		rate *= 1.5
 	if gear.has("altitude_medicine"):

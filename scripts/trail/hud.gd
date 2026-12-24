@@ -2,10 +2,11 @@ extends CanvasLayer
 ## 時間、海拔、天氣、狀態、路線條、右側的按鈕、場景名稱、岔路與撤退、過夜、涼亭休息、沿途風光、辨山、拍照、暫停與結算。
 
 signal leave_confirmed
-## 掉頭、選岔路或撤退後,行進方向由介面改變。
+## 掉頭後,行進方向由介面改變。
 signal turned
 signal view_chosen(view: int)
-signal control_chosen(keyboard: bool)
+## 選好要去的方向,由步道場景帶著走。
+signal walk_called
 signal drone_called
 signal rest_called
 ## 在途中的地圖上選了別的地點。
@@ -27,27 +28,23 @@ const CONDITIONS := {"stamina": "體力", "temperature": "體溫", "water": "水
 var expedition: Expedition
 var journey: Journey
 var show_all := false
-## 鍵盤控制:步調按鈕只選速度,由步道場景依按鍵移動。
-var keyboard := false
 var drone: Drone
 var rest: RestStop
 var shown_place := ""
 
-var _pace_buttons := {}
 var _view_buttons := {}
 var _view: int = CameraRig.View.FOLLOW
-var _resume_pace := Journey.Pace.NORMAL
 var _rows := {}
 var _shown_ways := ""
 var _sights: Sightings
 ## 這一趟新加進日誌的數量。
 var _found := 0
-## 離開涼亭後要恢復行走。
-var _walk_on := false
 var _card_left := 0.0
 var _card_wait := 0.0
 var _map: Control
 var _notice_left := 0.0
+## 還沒走過,一直提示怎麼前進。
+var _hinting := false
 
 
 func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Drone, rest_stop: RestStop) -> void:
@@ -58,10 +55,6 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	journey = trip.journey
 	%RouteBar.setup(journey)
 	%PeakNames.setup(terrain, journey.route.peaks)
-	_pace_buttons = {Journey.Pace.STOP: %StopButton, Journey.Pace.SLOW: %SlowButton,
-			Journey.Pace.NORMAL: %NormalButton, Journey.Pace.FAST: %FastButton}
-	for pace: int in _pace_buttons:
-		_pace_buttons[pace].pressed.connect(set_pace.bind(pace))
 	%TurnButton.pressed.connect(turn_around)
 	%ResumeButton.pressed.connect(pause.bind(false))
 	%LeaveButton.pressed.connect(_leave)
@@ -80,18 +73,18 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	_view_buttons = {CameraRig.View.POV: %PovButton, CameraRig.View.FOLLOW: %FollowButton, CameraRig.View.DRONE: %HighButton}
 	for view: int in _view_buttons:
 		_view_buttons[view].pressed.connect(choose_view.bind(view))
-	%ControlButton.pressed.connect(func() -> void: choose_control(not keyboard))
 	%DroneButton.pressed.connect(call_drone)
-	keyboard = Preferences.read("keyboard", false)
 	_view = Preferences.read("view", CameraRig.View.FOLLOW)
 	if not _view_buttons.has(_view):
 		_view = CameraRig.View.FOLLOW
 	view_chosen.emit(_view)
-	control_chosen.emit(keyboard)
 	%RetreatButton.toggled.connect(_ask_retreat)
 	expedition.finished.connect(_show_summary)
 	for id: String in CONDITIONS:
 		_rows[id] = _condition_row(CONDITIONS[id])
+	notify_player("按住 W 前進")
+	_notice_left = INF
+	_hinting = true
 	refresh(0.0)
 
 
@@ -122,16 +115,6 @@ func choose_view(view: int) -> void:
 	refresh(0.0)
 
 
-func choose_control(keys: bool) -> void:
-	if not busy():
-		keyboard = keys
-		_walk_on = false
-		expedition.set_pace(Journey.Pace.STOP)
-		Preferences.write("keyboard", keys)
-		control_chosen.emit(keys)
-	refresh(0.0)
-
-
 ## 放出空拍機,或叫它回來。
 func call_drone() -> void:
 	if %DroneButton.disabled:
@@ -141,7 +124,6 @@ func call_drone() -> void:
 	elif not grounded_reason().is_empty():
 		notify_player(grounded_reason() + ",不能起飛")
 	else:
-		_walk_on = false
 		%RetreatButton.set_pressed_no_signal(false)
 		expedition.set_pace(Journey.Pace.STOP)
 		drone_called.emit()
@@ -153,14 +135,8 @@ func grounded_reason() -> String:
 	return "天黑" if Weather.is_dark(journey.clock) else FLIGHT.get(expedition.current_weather(), "")
 
 
-## 鍵盤控制時選的速度。
-func speed() -> int:
-	return _resume_pace
-
-
 ## 走進附近的涼亭坐下,或起來走回步道。
 func take_rest() -> void:
-	_walk_on = false
 	if rest.active:
 		rest.leave()
 	elif not expedition.pavilion().is_empty() and not busy() and not expedition.is_over():
@@ -168,12 +144,6 @@ func take_rest() -> void:
 		expedition.set_pace(Journey.Pace.STOP)
 		rest_called.emit()
 	refresh(0.0)
-
-
-## 已經走回步道。
-func rest_over() -> void:
-	if _walk_on:
-		set_pace(_resume_pace)
 
 
 ## 探索模式:打開地圖改選地點,期間暫停。
@@ -197,7 +167,6 @@ func close_map() -> void:
 
 func _move_to(line: String, distance: float) -> void:
 	close_map()
-	_walk_on = false
 	_sights.seen.clear()
 	close_card()
 	_card_wait = 0.0
@@ -292,6 +261,7 @@ func notify_player(text: String) -> void:
 	%Notice.text = text
 	%Notice.modulate.a = 1.0
 	_notice_left = NOTICE
+	_hinting = false
 
 
 func _show_summary() -> void:
@@ -359,12 +329,12 @@ func _update_ways() -> void:
 		_add_way(way["place"], way["km"], way["minutes"], _detour.bind(way["place"]["id"]), true)
 
 
-## 一個方向:名稱、里程與預估時間。支線以醒目的顏色標示。
+## 一個方向:名稱、里程與預估時間(minutes 為正常步調,換算成玩家的步調)。支線以醒目的顏色標示。
 func _add_way(place: Dictionary, km: float, minutes: float, action: Callable, side := false) -> void:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.text = "%s  %.1fK  %s" % [place["name"], km, duration(minutes)]
+	button.text = "%s  %.1fK  %s" % [place["name"], km, duration(minutes * Journey.PACE_FACTOR[Journey.PLAYER_PACE])]
 	button.pressed.connect(action)
 	if side:
 		button.text = "登上" + button.text
@@ -391,14 +361,17 @@ func _here() -> String:
 
 func _choose(option: Dictionary) -> void:
 	expedition.choose(option)
-	turned.emit()
-	set_pace(_resume_pace)
+	_walk()
 
 
 func _detour(place_id: String) -> void:
 	expedition.detour(place_id)
-	turned.emit()
-	set_pace(_resume_pace)
+	_walk()
+
+
+func _walk() -> void:
+	walk_called.emit()
+	refresh(0.0)
 
 
 func _ask_retreat(_on: bool) -> void:
@@ -409,8 +382,7 @@ func _ask_retreat(_on: bool) -> void:
 func _retreat(place_id: String) -> void:
 	%RetreatButton.set_pressed_no_signal(false)
 	expedition.retreat(place_id)
-	turned.emit()
-	set_pace(_resume_pace)
+	_walk()
 
 
 func clock_text(clock := journey.clock) -> String:
@@ -418,24 +390,6 @@ func clock_text(clock := journey.clock) -> String:
 	var day := minutes / Expedition.DAY
 	var text := "%02d:%02d" % [minutes / 60 % 24, minutes % 60]
 	return text if day == 0 else "第 %d 天 %s" % [day + 1, text]
-
-
-func set_pace(pace: int) -> void:
-	if drone.flying:
-		refresh(0.0)
-		return
-	if pace != Journey.Pace.STOP:
-		_resume_pace = pace
-	_walk_on = false
-	if rest.active:
-		if pace != Journey.Pace.STOP:   # 先走回步道再繼續
-			_walk_on = not keyboard
-			rest.leave()
-		refresh(0.0)
-		return
-	if not keyboard:
-		expedition.set_pace(pace)
-	refresh(0.0)
 
 
 func turn_around() -> void:
@@ -478,15 +432,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		pause(not get_tree().paused)
 	elif get_tree().paused:
 		return
-	elif event.keycode == KEY_SPACE:
-		if not keyboard:
-			set_pace(_resume_pace if journey.pace == Journey.Pace.STOP else Journey.Pace.STOP)
-	elif event.keycode == KEY_1:
-		set_pace(Journey.Pace.SLOW)
-	elif event.keycode == KEY_2:
-		set_pace(Journey.Pace.NORMAL)
-	elif event.keycode == KEY_3:
-		set_pace(Journey.Pace.FAST)
 	elif event.keycode == KEY_TAB:
 		show_all = not show_all and not expedition.exploring
 		refresh(0.0)
@@ -502,8 +447,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		take_photo()
 	elif event.keycode == KEY_C:
 		choose_view((_view + 1) % _view_buttons.size())
-	elif event.keycode == KEY_M:
-		choose_control(not keyboard)
 	elif event.keycode == KEY_F:
 		call_drone()
 	else:
@@ -516,25 +459,15 @@ func refresh(delta: float) -> void:
 	%Clock.text = clock_text()
 	%WeatherName.text = Weather.NAMES[expedition.current_weather()]
 	%Elevation.text = "%d m" % roundi(here["position"].y)
-	for pace: int in _pace_buttons:
-		_pace_buttons[pace].set_pressed_no_signal(pace == (_resume_pace if keyboard else journey.pace))
-	var blocked := journey.at_end() and journey.going_to.is_empty() or expedition.state.exhausted or expedition.is_over()
-	if keyboard:   # 只是選速度,停在盡頭也能先選
-		blocked = expedition.state.exhausted or expedition.is_over()
-	%StopButton.disabled = keyboard or drone.flying
 	%TurnButton.disabled = busy()
 	for view: int in _view_buttons:
 		_view_buttons[view].set_pressed_no_signal(view == _view)
 		_view_buttons[view].disabled = drone.flying
-	%ControlButton.text = "鍵盤" if keyboard else "自動"
-	%ControlButton.disabled = busy()
 	%MapButton.disabled = not expedition.exploring or busy()
 	%RestButton.visible = rest.active or not expedition.pavilion().is_empty() and not expedition.is_over()
 	%RestButton.text = "離開涼亭" if rest.active else "進涼亭休息"
 	%DroneButton.text = "降落" if drone.flying else "起飛"
 	%DroneButton.disabled = expedition.is_over() or drone.returning() or not drone.flying and not expedition.at_summit()
-	for pace: int in [Journey.Pace.SLOW, Journey.Pace.NORMAL, Journey.Pace.FAST]:
-		_pace_buttons[pace].disabled = blocked or drone.flying
 	for id: String in ["jacket", "raincoat"]:
 		var button: Button = %JacketButton if id == "jacket" else %RaincoatButton
 		button.disabled = not expedition.gear.has(id)
@@ -548,6 +481,9 @@ func refresh(delta: float) -> void:
 	_update_sight(delta)
 	%PeakNames.hidden_by_weather = not _hidden_reason().is_empty()
 	%PeakNames.look(delta)
+	if _hinting and journey.pace != Journey.Pace.STOP:
+		_hinting = false
+		_notice_left = 0.0
 	_notice_left -= delta
 	%Notice.modulate.a = move_toward(%Notice.modulate.a, 1.0 if _notice_left > 0.0 else 0.0, delta / FADE)
 	%RouteBar.follow()

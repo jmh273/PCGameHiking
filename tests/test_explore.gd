@@ -76,7 +76,7 @@ func test_explore_scene_starts_there_and_never_ends():
 	assert_true(hud.get_node("%RetreatButton").disabled)
 	game.journey.start_at("main", 30.0)
 	game.journey.heading = -1
-	hud.set_pace(Journey.Pace.NORMAL)
+	game.expedition.set_pace(Journey.Pace.NORMAL)
 	game.expedition.advance(20.0)
 	assert_eq(game.journey.distance, 0.0)
 	assert_false(hud.get_node("%Summary").visible)

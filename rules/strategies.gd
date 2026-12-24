@@ -1,23 +1,22 @@
 class_name Strategies
 extends RefCounted
-## 批次模擬用的固定策略。每套策略只使用玩家看得到的資訊。
+## 批次模擬用的固定策略。每套策略只使用玩家看得到的資訊,步調與玩家相同。
 
 const ALL := {
-	"輕裝快攻": {"gear": {"raincoat": 1, "jacket": 1, "headlamp": 1, "poles": 1, "water": 1, "food": 1, "altitude_medicine": 1}, "pace": Journey.Pace.FAST, "sleep": false},
-	"單日穩走": {"gear": {"raincoat": 1, "jacket": 1, "headlamp": 1, "poles": 1, "water": 2, "food": 2, "altitude_medicine": 1},
-			"pace": Journey.Pace.NORMAL, "sleep": false},
+	"輕裝快攻": {"gear": {"raincoat": 1, "jacket": 1, "headlamp": 1, "poles": 1, "water": 1, "food": 1, "altitude_medicine": 1}, "sleep": false},
+	"單日穩走": {"gear": {"raincoat": 1, "jacket": 1, "headlamp": 1, "poles": 1, "water": 2, "food": 2, "altitude_medicine": 1}, "sleep": false},
 	"過夜保守": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "dry_clothes": 1, "headlamp": 1, "sleeping_bag": 1, "water": 2, "food": 2,
-			"altitude_medicine": 1, "blanket": 1}, "pace": Journey.Pace.NORMAL, "sleep": true, "turn_back": true},
-	"過夜硬上": {"gear": {"raincoat": 1, "jacket": 1, "poles": 1, "headlamp": 1, "water": 2, "food": 2}, "pace": Journey.Pace.NORMAL, "sleep": true},
-	"慢走重裝": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "stove": 1, "sleeping_bag": 1, "headlamp": 1, "water": 2, "food": 3,
-			"altitude_medicine": 1}, "pace": Journey.Pace.SLOW, "sleep": true, "turn_back": true},
+			"altitude_medicine": 1, "blanket": 1}, "sleep": true, "turn_back": true},
+	"過夜硬上": {"gear": {"raincoat": 1, "jacket": 1, "poles": 1, "headlamp": 1, "water": 2, "food": 2}, "sleep": true},
+	"重裝過夜": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "stove": 1, "sleeping_bag": 1, "headlamp": 1, "water": 2, "food": 3,
+			"altitude_medicine": 1}, "sleep": true, "turn_back": true},
 	"加走西峰": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "poles": 1, "headlamp": 1, "sleeping_bag": 1, "water": 2, "food": 3,
-			"altitude_medicine": 1}, "pace": Journey.Pace.NORMAL, "sleep": true, "turn_back": true, "peaks": ["west_peak"]},
+			"altitude_medicine": 1}, "sleep": true, "turn_back": true, "peaks": ["west_peak"]},
 	"四峰全走": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "poles": 1, "headlamp": 1, "sleeping_bag": 1, "water": 2, "food": 3,
-			"altitude_medicine": 1}, "pace": Journey.Pace.NORMAL, "sleep": true, "turn_back": true, "peaks": ["front_peak", "west_peak", "north_peak"]},
-	"只走前峰": {"gear": {"raincoat": 1, "jacket": 1, "poles": 1, "water": 1, "food": 1}, "pace": Journey.Pace.NORMAL, "sleep": false,
+			"altitude_medicine": 1}, "sleep": true, "turn_back": true, "peaks": ["front_peak", "west_peak", "north_peak"]},
+	"只走前峰": {"gear": {"raincoat": 1, "jacket": 1, "poles": 1, "water": 1, "food": 1}, "sleep": false,
 			"peaks": ["front_peak"], "skip_goal": true},
-	"不帶雨具": {"gear": {"jacket": 1, "headlamp": 1, "poles": 1, "water": 2, "food": 2}, "pace": Journey.Pace.NORMAL, "sleep": true},
+	"不帶雨具": {"gear": {"jacket": 1, "headlamp": 1, "poles": 1, "water": 2, "food": 2}, "sleep": true},
 }
 const TIMEOUT := 3 * 1440.0
 
@@ -57,6 +56,8 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 				trip.sleep()
 				slept = true
 			else:
+				trip.wear("raincoat", kind == Weather.Kind.RAIN or kind == Weather.Kind.GALE)
+				trip.wear("jacket", true)
 				trip.set_pace(Journey.Pace.STOP)
 				trip.advance(5.0)
 				continue
@@ -67,7 +68,7 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 		var windy := kind == Weather.Kind.RAIN or kind == Weather.Kind.GALE
 		trip.wear("raincoat", windy)
 		trip.wear("jacket", resting or state.temperature < 36.6)
-		trip.set_pace(Journey.Pace.STOP if resting else strategy["pace"])
+		trip.set_pace(Journey.Pace.STOP if resting else Journey.PLAYER_PACE)
 		trip.advance(5.0)
 	var outcome := "timeout"
 	if trip.is_over():

@@ -307,55 +307,11 @@ theme_override_styles/panel = SubResource("group")
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="ControlButton" type="Button" parent="Tools/Groups/Walk/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 38)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"StepButton"
-text = "自動"
-
 [node name="Grid" type="GridContainer" parent="Tools/Groups/Walk/Rows"]
 layout_mode = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 columns = 2
-
-[node name="StopButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 38)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"StepButton"
-toggle_mode = true
-text = "停下"
-
-[node name="SlowButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 38)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"StepButton"
-toggle_mode = true
-text = "慢"
-
-[node name="NormalButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 38)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"StepButton"
-toggle_mode = true
-text = "正常"
-
-[node name="FastButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 38)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"StepButton"
-toggle_mode = true
-text = "快"
 
 [node name="TurnButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
 unique_name_in_owner = true

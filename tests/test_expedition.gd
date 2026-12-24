@@ -264,7 +264,7 @@ func test_no_strategy_is_always_best():
 	for name: String in results:
 		var summits: int = results[name].filter(func(r): return r["outcome"] == "summit").size()
 		assert_lt(wins.get(name, 0), 25, name + " 永遠最好")
-		if name != "慢走重裝":   # 約 97%,25 局可能全勝,由完整版檢查
+		if name != "重裝過夜":   # 成功率很高,25 局可能全勝,由完整版檢查
 			assert_lt(summits, 25, name + " 全部成功")
 	var rescued := 0
 	for r: Dictionary in results["單日穩走"]:

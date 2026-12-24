@@ -8,6 +8,8 @@ const TIME_SCALE := TrailCut.TIME_SCALE
 const FADE := 0.4
 ## 鍵盤轉身的速度(弧度/秒)。
 const TURN_SPEED := 1.8
+## 按住前進這麼多秒後,放開也會繼續走。
+const CRUISE_AFTER := 5.0
 ## 坐下時身體降低的公尺數。
 const SEAT_DROP := 0.42
 ## 坐在涼亭裡時,時間加快的倍率;探索模式不加快。
@@ -24,9 +26,15 @@ var _facing := Vector3.FORWARD
 var _cuts := {}           ## 線 id → TrailCut
 var _piece := 0
 var _at := 0.0            ## 畫面上的沿線位置
-## 鍵盤控制下正在走的方向:1 前進、-1 後退、0 停下。
+## 正在走的方向:1 前進、-1 後退、0 停下。
 var _stepping := 0
 var _turning := false
+## 連續按住前進的秒數。
+var _held := 0.0
+## 自動前進中,直到再按方向鍵或被停下。
+var _cruising := false
+## 自動前進開始後還沒放開前進鍵。
+var _latched := false
 ## 被岔路、描述卡等停下後,要放開按鍵才能再走。
 var _spent := false
 ## 停在岔路後轉過身,代表要自己選方向。
@@ -47,7 +55,7 @@ func _ready() -> void:
 	%Hud.leave_confirmed.connect(_leave)
 	%Hud.turned.connect(_face_ahead)
 	%Hud.view_chosen.connect(%Camera.set_view)
-	%Hud.control_chosen.connect(_switch_control)
+	%Hud.walk_called.connect(_walk_the_way)
 	%Hud.drone_called.connect(_launch)
 	%Hud.rest_called.connect(_enter_pavilion)
 	%Hud.place_picked.connect(move_to)
@@ -100,8 +108,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if %Hud.keyboard:
-		steer(_axis(KEY_W, KEY_UP) - _axis(KEY_S, KEY_DOWN), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
+	steer(_axis(KEY_W, KEY_UP) - _axis(KEY_S, KEY_DOWN), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
 	_rest_a_while(delta)
 	expedition.advance(delta * TIME_SCALE / 60.0 * (REST_SPEED if _rest.seated and not expedition.exploring else 1.0))
 	if _drone.flying:
@@ -114,7 +121,7 @@ static func _axis(key: Key, other: Key) -> int:
 	return int(Input.is_physical_key_pressed(key) or Input.is_physical_key_pressed(other))
 
 
-## 鍵盤控制的一幀:forward 為 1 前進、-1 後退;turn 為 1 右轉、-1 左轉。
+## 一幀的按鍵:forward 為 1 前進、-1 後退;turn 為 1 右轉、-1 左轉。
 func steer(forward: int, turn: int, delta: float) -> void:
 	if forward != 0 and _rest.active:
 		_rest.leave()
@@ -123,6 +130,13 @@ func steer(forward: int, turn: int, delta: float) -> void:
 		turn = 0
 	if _stepping != 0 and journey.pace == Journey.Pace.STOP:
 		_spent = true
+		_cruising = false
+	if _cruising:
+		_latched = _latched and forward > 0
+		if turn != 0 or forward < 0 or forward > 0 and not _latched:
+			_cruising = false
+		else:
+			forward = 1
 	if forward == 0:
 		_spent = false
 	_turning = turn != 0
@@ -130,13 +144,39 @@ func steer(forward: int, turn: int, delta: float) -> void:
 	_facing = _facing.rotated(Vector3.UP, -turn * TURN_SPEED * delta)
 	if forward == 0 or _spent:
 		_stepping = 0
+		_held = 0.0
 		expedition.set_pace(Journey.Pace.STOP)
 		return
 	# 行進方向只在開始走或轉身時決定,髮夾彎才不會自己掉頭。
 	if forward != _stepping or _turning:
 		_aim(_facing * forward)
 	_stepping = forward
-	expedition.set_pace(%Hud.speed())
+	expedition.set_pace(Journey.PLAYER_PACE)
+	_held = _held + delta if forward > 0 and not _cruising else 0.0
+	if _held >= CRUISE_AFTER and turn == 0:
+		_cruise()
+
+
+## 開始自動前進;走不動時(體力耗盡、在盡頭)不動。
+func _cruise() -> void:
+	expedition.set_pace(Journey.PLAYER_PACE)
+	if journey.pace == Journey.Pace.STOP:
+		return
+	_cruising = true
+	_latched = true
+	_held = 0.0
+	_stepping = 1
+	_spent = false
+	_picking = false
+	%Hud.notify_player("自動前進中,按方向鍵接手")
+
+
+## 選了岔路、支線或撤退後,沿選好的方向自動前進。
+func _walk_the_way() -> void:
+	_cruising = false
+	_cruise()
+	if not _cruising:
+		_face_ahead()
 
 
 ## 選最接近 way 的走法;在岔路轉過身時選岔路的方向,沒轉身就沿原路線走。
@@ -152,16 +192,8 @@ func _aim(way: Vector3) -> void:
 		journey.turn_around()
 
 
-## 鍵盤與自動互換時停下,並讓行進方向和目前的面向一致。
-func _switch_control(_keyboard: bool) -> void:
-	_stepping = 0
-	_spent = false
-	if is_playable and journey.choosing.is_empty():
-		_aim(_facing)
-
-
 func _face_ahead() -> void:
-	if %Hud.keyboard:
+	if not _cruising:   # 自動前進時由畫面慢慢轉過去
 		_locate()
 		_facing = _path_direction()
 
@@ -194,8 +226,7 @@ func _rest_a_while(delta: float) -> void:
 	else:
 		expedition.resting = false
 	if not _rest.active:
-		_facing = _rest.facing if %Hud.keyboard else _path_direction()
-		%Hud.rest_over()
+		_facing = _rest.facing
 
 
 ## 探索模式途中換到另一個地點。
@@ -204,6 +235,7 @@ func move_to(line: String, distance: float) -> void:
 	expedition.resting = false
 	journey.start_at(line, distance)
 	_stepping = 0
+	_cruising = false
 	jump_to(journey.distance)
 	%Scenery.grow(3000)
 	_update_view(0.0)
@@ -245,7 +277,7 @@ func _path_direction() -> Vector3:
 
 ## 走路時身體該朝的方向;後退時和行進方向相反。
 func _way_ahead() -> Vector3:
-	return _path_direction() * (-1.0 if %Hud.keyboard and _stepping < 0 else 1.0)
+	return _path_direction() * (-1.0 if _stepping < 0 else 1.0)
 
 
 func _gather() -> void:
@@ -281,7 +313,7 @@ func _update_view(delta: float) -> void:
 	else:
 		_shade(delta, absf(_at - before))
 	var way := _way_ahead()
-	if not %Hud.keyboard or _stepping != 0 and not _turning:   # 鍵盤控制下停著或轉身時,面向由玩家決定
+	if _stepping != 0 and not _turning:   # 停著或轉身時,面向由玩家決定
 		_facing = _facing.slerp(way, 1.0 - exp(-delta * 3.0)).normalized() if _facing.dot(way) > -0.99 else way
 	var at: Vector3 = journey.sample(_at)["position"]
 	var facing := _facing
