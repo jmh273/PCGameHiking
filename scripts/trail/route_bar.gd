@@ -58,7 +58,7 @@ func hover(x: float) -> void:
 		if absf(at - x) < best:
 			best = absf(at - x)
 			hovered = symbol["place"]["id"]
-			%HoverName.text = "%s %.1fK" % [symbol["place"]["name"], symbol["place"]["km"]]
+			%HoverName.text = "%s %.1fK" % [symbol["place"]["name"], journey.route.shown_km(journey.line, symbol["place"]["km"])]
 			%HoverName.reset_size()
 			%HoverName.position = Vector2(clampf(at - %HoverName.size.x / 2.0, 0.0, size.x - %HoverName.size.x), -34)
 			%HoverName.visible = true

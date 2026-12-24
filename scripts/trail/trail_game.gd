@@ -89,9 +89,16 @@ func _ready() -> void:
 	%Works.build(%Trail)
 	await get_tree().process_frame
 	%Scenery.roughness = %Trail.roughness()
+	%Scenery.widths = %Trail.extra_widths()
 	%Scenery.treeline = route.treeline
 	%Scenery.clearings = %Works.clearings()
+	%Scenery.set_groves(%Works.groves())
+	var ground: GroundMap = %Works.ground()
+	%Scenery.ground = ground
+	%Terrain.material.set_shader_parameter("ground_map", ground.texture())
+	%Terrain.material.set_shader_parameter("ground_size", Vector2(ground.columns, ground.rows))
 	%Terrain.material.set_shader_parameter("treeline", route.treeline)
+	%Terrain.material.set_shader_parameter("strata", float(route.strata))
 	var white := Vector2.INF
 	for building: Dictionary in route.buildings:
 		if building["at"] == "white_forest":

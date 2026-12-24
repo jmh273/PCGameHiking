@@ -1,0 +1,100 @@
+extends GutTest
+## 大霸群峰的步道場景。
+
+var game: Node3D
+
+
+func before_all() -> void:
+	Quality._high = 1
+	Journal.use("user://test_daba_journal.json", "user://test_daba_photos")
+	TripSetup._mountain = "daba"
+	TripSetup.renew(1)
+	game = load("res://scenes/trail_game.tscn").instantiate()
+	add_child(game)
+	if not game.is_playable:
+		await game.playable
+	game.set_process(false)
+
+
+func after_all() -> void:
+	game.free()
+	Quality._high = -1
+	TripSetup._mountain = "yushan"
+	DirAccess.remove_absolute(Journal.path)
+	Journal.use(Journal.DEFAULT_PATH, Journal.DEFAULT_PHOTOS)
+
+
+func _trees_near(at: Vector3, reach := 60.0) -> int:
+	var count := 0
+	for chunk: Array in game.get_node("%Scenery")._trees.values():
+		for tree: Array in chunk:
+			count += int((tree[0] as Vector3).distance_to(at) < reach)
+	return count
+
+
+func test_starts_at_guanwu():
+	assert_eq(game.journey.route.name, "大霸群峰")
+	assert_eq(game.journey.current()["km"], 0.0)
+	assert_eq(game.journey.destination(), "daba")
+
+
+func test_signs_and_landmarks():
+	var texts := get_tree().get_nodes_in_group("sign_labels").map(func(l: Label3D) -> String: return l.text)
+	for wanted: String in ["加利山", "伊澤山", "小霸尖山"]:
+		assert_gt(texts.filter(func(t: String) -> bool: return wanted in t).size(), 0, wanted)
+	var works: Node3D = game.get_node("%Works")
+	for kind: String in ["jiujiu", "zhongba", "rack", "panels"]:
+		assert_gt(works.get_node(kind).get_child_count(), 3, kind)
+	assert_eq(get_tree().get_nodes_in_group("suspensions").size(), 1)
+	var boards := get_tree().get_nodes_in_group("boards").map(func(l: Label3D) -> String: return l.text)
+	for text: String in ["九九山莊", "中霸山屋"]:
+		assert_has(boards, text)
+
+
+## 里程樁寫的是現場里程:步道段重新從 1 算起,不會出現 20K 以上。
+func test_stakes_restart_on_the_trail():
+	for stake: Label3D in get_tree().get_nodes_in_group("stakes"):
+		assert_lt(stake.text.to_float(), 19.6, stake.text)
+
+
+func test_forest_below_and_bare_ridge_above():
+	var trail: Journey = game.get_node("%Trail").trails["main"]
+	assert_gt(_trees_near(trail.sample(trail._distance_of_km(8.0))["position"]), 20, "林道旁是森林")
+	assert_gt(_trees_near(trail.sample(trail._distance_of_km(21.5))["position"]), 20, "山莊下方是森林")
+	assert_gt(_trees_near(trail.sample(trail._distance_of_km(29.05))["position"]), 20, "中霸山屋之後的冷杉林")
+	assert_eq(_trees_near(trail.sample(trail.total_length)["position"]), 0, "霸基沒有大樹")
+	var scenery: Scenery = game.get_node("%Scenery")
+	var foot: Vector3 = trail.sample(trail._distance_of_km(29.98))["position"]
+	assert_gt(scenery.bare_rock(foot.x, foot.z), 0.6, "霸基是裸露的碎石稜")
+	assert_almost_eq(float(game.get_node("%Terrain").material.get_shader_parameter("strata")), 1.0, 0.001)
+
+
+func test_both_tiers_of_the_waterfall_show_from_the_road():
+	assert_eq(get_tree().get_nodes_in_group("waterfalls").size(), 2)
+	var trail: Journey = game.get_node("%Trail").trails["main"]
+	var works: TrailWorks = game.get_node("%Works")
+	var feature: Dictionary = game.journey.route.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "waterfall")[0]
+	var distance := (trail._distance_of_km(feature["from"]) + trail._distance_of_km(feature["to"])) / 2.0
+	var eye: Vector3 = trail.sample(distance)["position"] + Vector3.UP * 1.6
+	var out := TrailView.direction(trail, distance).cross(Vector3.UP) * works.uphill(trail, distance)
+	var slope := func(drop: Array, part: float) -> float:
+		var foot := eye + out * float(drop[0])
+		return (works.terrain.height_at(foot.x, foot.z) + float(drop[1]) * part - eye.y) / (float(drop[0]) + float(drop[1]) * 0.16 * part)
+	assert_gt(slope.call(feature["drops"][1], 0.5), slope.call(feature["drops"][0], 1.0))
+	for drop: Array in feature["drops"]:
+		var foot := eye + out * float(drop[0])
+		for chunk: Array in game.get_node("%Scenery")._trees.values():
+			for tree: Array in chunk:
+				var at := Vector2(tree[0].x, tree[0].z)
+				var from := Vector2(eye.x, eye.z)
+				var near := Geometry2D.get_closest_point_to_segment(at, from, Vector2(foot.x, foot.z)).distance_to(at)
+				assert_false(near < 3.0 and at.distance_to(from) > 6.0, "樹擋住瀑布")
+
+
+func test_every_character_is_in_bundled_font():
+	var texts := ""
+	for group: String in ["sign_labels", "boards", "stakes", "peaks"]:
+		for label: Label3D in get_tree().get_nodes_in_group(group):
+			texts += label.text
+	assert_string_contains(texts, "山屋")
+	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts.replace("\n", "")), "")

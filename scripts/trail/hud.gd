@@ -511,7 +511,7 @@ func refresh(delta: float) -> void:
 	%Clock.text = clock_text()
 	%WeatherName.text = Weather.NAMES[expedition.current_weather()]
 	%Elevation.text = "%d m" % roundi(here["position"].y)
-	%Km.text = "%.1fK" % here["km"]
+	%Km.text = "%.1fK" % journey.route.shown_km(journey.line, here["km"])
 	_show_steps()
 	%TurnButton.disabled = busy()
 	for view: int in _view_buttons:
@@ -583,6 +583,6 @@ func _update_place_name(delta: float) -> void:
 	shown_place = found.get("id", "")
 	if not found.is_empty():
 		%PlaceName.text = found["name"]
-		%PlaceKm.text = "%.1fK" % found["km"]
+		%PlaceKm.text = "%.1fK" % journey.route.shown_km(journey.line, found["km"])
 	var target := 0.0 if found.is_empty() or drone.flying else 1.0
 	%PlaceTitle.modulate.a = move_toward(%PlaceTitle.modulate.a, target, delta / FADE)

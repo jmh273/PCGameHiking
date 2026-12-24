@@ -15,11 +15,15 @@ var lines: Array
 ## 畫面用:路面種類、工程設施與建物(見 tools/build_mountain_data.py)。
 var sections: Array
 var features: Array
+## 高海拔仍長滿低矮灌叢的路段,只影響畫面。
+var scrub: Array
+var groves: Array = []   ## 林線以上仍有森林的路段
 var buildings: Array
 ## 辨識山頭用:[{name, x, y, z}]。
 var peaks: Array
 ## 林線的高程(公尺);以上只有草坡、灌木與岩石。
 var treeline := TREELINE
+var strata := false   ## 岩壁是水平岩層
 
 var _place_by_id := {}
 var _lengths: Array[PackedFloat32Array] = []
@@ -40,9 +44,12 @@ static func from_data(data: Dictionary) -> RouteNetwork:
 	route.lines = data.get("lines", [{"id": MAIN, "name": route.name}])
 	route.sections = data.get("sections", [])
 	route.features = data.get("features", [])
+	route.scrub = data.get("scrub", [])
+	route.groves = data.get("groves", [])
 	route.buildings = data.get("buildings", [])
 	route.peaks = data.get("peaks", [])
 	route.treeline = data.get("treeline", TREELINE)
+	route.strata = data.get("strata", false)
 	for item: Dictionary in route.places:
 		route._place_by_id[item["id"]] = item
 	for segment: Dictionary in route.segments:
@@ -81,7 +88,15 @@ func line_name(line: String) -> String:
 	return ""
 
 
-## 某里程的路面:forest、grass、rubble、scree、rock;沒有資料時為空字串。
+## 現場標示的里程:林道接登山步道時,里程樁會重新由 0 起算(資料中的 restart)。
+func shown_km(line: String, km: float) -> float:
+	for item: Dictionary in lines:
+		if item["id"] == line and item.has("restart") and km >= item["restart"] - 0.0001:
+			return maxf(0.0, km - item["restart"])
+	return km
+
+
+## 某里程的路面:road、forest、grass、rubble、scree、rock;沒有資料時為空字串。
 func surface_at(line: String, km: float) -> String:
 	for section: Dictionary in sections:
 		if section["line"] == line and km <= section["to"] + 0.001:

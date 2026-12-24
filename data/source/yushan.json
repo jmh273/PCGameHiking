@@ -22,7 +22,7 @@
     {"id":"juniper","name":"圓柏與碎石坡","km":9.7,"kind":"scene"},
     {"id":"wind_gap","name":"風口","km":10.6,"kind":"scene"},
     {"id":"north_fork","name":"主北岔路","km":10.7,"osm":8103960330,"kind":"fork"},
-    {"id":"summit","name":"玉山主峰","km":10.9,"osm":3428095932,"kind":"scene","goal":true,"fork":true,"height":3952},
+    {"id":"summit","name":"玉山主峰","km":10.9,"osm":3428095932,"kind":"scene","goal":true,"fork":true,"height":3952,"boulder":true},
     {"id":"vajra_rock","line":"front","name":"金剛岩觀景點","km":0.34,"osm":8234410615,"kind":"scene"},
     {"id":"front_peak","line":"front","name":"玉山前峰","km":0.8,"osm":625249201,"kind":"scene","peak":true,"height":3239},
     {"id":"west_peak","line":"west","name":"玉山西峰","km":2.2,"osm":3355904061,"kind":"scene","fork":true,"peak":true,"height":3518},
@@ -73,6 +73,10 @@
     {"line":"north","from":0,"to":0.6,"surface":"scree"},
     {"line":"north","from":0.6,"to":1.9,"surface":"rubble"}
   ],
+  "scrub": [
+    {"line":"main","from":9.65,"to":10.42,"up":70,"down":170},
+    {"line":"north","from":0.19,"to":1.9,"up":60,"down":190}
+  ],
   "features": [
     {"line":"main","from":0.93,"to":0.96,"kind":"bridge"},
     {"line":"main","from":2.76,"to":2.84,"kind":"bridge"},
@@ -109,6 +113,7 @@
     {"line":"north","from":1.70,"to":1.83,"kind":"poles"}
   ],
   "buildings": [
+    {"at":"trailhead","kind":"plaza","lat":23.4757633,"lon":120.900009,"facing":[-0.998,-0.068],"rise":-0.55,"radius":7.0},
     {"at":"menglu","kind":"pavilion","offset":4.6,"radius":3.2},
     {"at":"white_forest","kind":"pavilion_deck","offset":6.0,"radius":4.6},
     {"at":"paiyun","kind":"lodge","offset":13.0,"radius":10.5},

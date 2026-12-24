@@ -37,14 +37,16 @@ try {
     if ($r.credits_count -lt 4) { Stop-Smoke 'CREDITS' "only $($r.credits_count) entries" }
     if ($r.trail.scene -ne 'res://scenes/trail_game.tscn' -or $r.trail.km -lt 1.7 -or $r.trail.elevation -lt 2700 -or $r.trail.stamina -ge 100 -or $r.trail.gear_kg -le 0) { Stop-Smoke 'TRAIL' "trail did not load or progress (scene '$($r.trail.scene)'); after 90 minutes: $($r.trail.km)K, stamina $($r.trail.stamina), gear $($r.trail.gear_kg) kg, $($r.trail.elevation) m" }
     if (-not $r.trail.retreat.shown -or $r.trail.retreat.score -ne 40 -or $r.trail.retreat.events -lt 3) { Stop-Smoke 'SUMMARY' "retreat did not end the trip (shown: $($r.trail.retreat.shown), score $($r.trail.retreat.score), events $($r.trail.retreat.events))" }
-    if ($r.journal.tab -notmatch ' 1/\d{2}$' -or $r.journal.trips -ne 1) { Stop-Smoke 'JOURNAL' "journal shows '$($r.journal.tab)', trips $($r.journal.trips)" }
+    $sights = 0
+    foreach ($mountain in 'yushan', 'qilai', 'daba') { $sights += [regex]::Matches((Get-Content -Raw -Encoding UTF8 "$PSScriptRoot\..\data\$mountain\sights.json"), '"id":').Count }
+    if ($r.journal.tab -notmatch " 1/$sights`$" -or $r.journal.trips -ne 1) { Stop-Smoke 'JOURNAL' "journal shows '$($r.journal.tab)', trips $($r.journal.trips)" }
     if (-not $r.watch.searched -or -not $r.watch.closed) { Stop-Smoke 'WATCH' "searched for a watch: $($r.watch.searched), closed afterwards: $($r.watch.closed), button '$($r.watch.text)'" }
     if ($r.explore.line -ne 'summit' -or $r.explore.height -lt 25 -or -not $r.explore.landed) { Stop-Smoke 'EXPLORE' "started at '$($r.explore.line)', drone reached $($r.explore.height) m, landed: $($r.explore.landed)" }
     if ($r.font -notlike 'Noto Sans TC*' -or $r.missing_glyphs) { Stop-Smoke 'FONT' "font '$($r.font)', missing '$($r.missing_glyphs)'" }
     if ($r.user_dir.Replace('/', '\') -ne "$env:APPDATA\PCGameHiking") { Stop-Smoke 'USERDIR' $r.user_dir }
     if (-not ($r.files -like 'res://scenes/main_menu.tscn*')) { Stop-Smoke 'CONTENTS' 'file list does not contain the main menu, so it proves nothing' }
     foreach ($name in 'route.json', 'terrain.bin', 'sights.json') {
-        foreach ($mountain in 'yushan', 'qilai') { if ($r.files -notcontains "res://data/$mountain/$name") { Stop-Smoke 'CONTENTS' "missing data/$mountain/$name in the exe" } }
+        foreach ($mountain in 'yushan', 'qilai', 'daba') { if ($r.files -notcontains "res://data/$mountain/$name") { Stop-Smoke 'CONTENTS' "missing data/$mountain/$name in the exe" } }
     }
     $forbidden = @($r.files | Where-Object { $_ -match '^res://(addons|tests|tools|openspec|docs|build|data/source|\.git|\.claude)/|README|gutconfig|\.(pfx|p12|pem|env)$' })
     if ($forbidden) { Stop-Smoke 'CONTENTS' ("development files in the exe: " + ($forbidden[0..4] -join ', ')) }

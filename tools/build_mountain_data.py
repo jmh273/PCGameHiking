@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy==2.3.5"]
 # ///
-"""由內政部 DTM 與 OSM 摘錄產生地形檔與路線檔。用法:uv run tools/build_mountain_data.py <yushan|qilai> [--no-carve]
+"""由內政部 DTM 與 OSM 摘錄產生地形檔與路線檔。用法:uv run tools/build_mountain_data.py <yushan|qilai|daba> [--no-carve]
 
 輸出 data/<id>/terrain.bin(小端序):
   int32 ×6:欄數、列數、格距 m、細分數、細分格數、高程倍率
@@ -20,6 +20,7 @@ CELL, SUB, SCALE = 20, 5, 10
 STEP = 5.0           # 步道取樣間距
 SMOOTH = 45.0        # 步道高程平滑(高斯標準差,公尺)
 CORE, BAND = 1.2, 50.0   # 整平的半寬、細分範圍
+ROAD = 2.0           # 林道每側多整平的寬度
 MAX_OFFSET = 60.0
 GULLY = 6.0          # 吊橋中央到溪溝底的最小深度
 
@@ -53,20 +54,71 @@ def load_dtm(source):
     return zipfile.ZipFile(path)
 
 
+def load_raster(archive, bounds):
+    """不分幅的全台檔:沒有壓縮的 float32 TIFF,一列接一列。分幅檔在縣界上缺幾張圖幅時用它。"""
+    e0, n0, e1, n1 = bounds
+    name = next(n for n in archive.namelist() if n.endswith(".tif"))
+    step, _, _, down, west, north = map(float, archive.read(name[:-4] + ".tfw").split())
+    if (step, down) != (CELL, -CELL) or (e0 - west) % CELL or (north - n1) % CELL:
+        fail("全台檔的格點與這個範圍對不齊")
+    rows, cols = (n1 - n0) // CELL + 1, (e1 - e0) // CELL + 1
+    with archive.open(name) as tif:
+        head = tif.read(8)
+        tif.seek(int.from_bytes(head[4:8], "little"))
+        tags = {}
+        for _ in range(int.from_bytes(tif.read(2), "little")):
+            entry = tif.read(12)
+            size = 2 if entry[2] == 3 else 4
+            tags[int.from_bytes(entry[:2], "little")] = int.from_bytes(entry[8:8 + size], "little")
+        if head[:2] != b"II" or (tags[258], tags[259], tags[339]) != (32, 1, 3):
+            fail("全台檔不是未壓縮的 float32")
+        width = tags[256]
+        tif.seek(8 + int((north - n1) // CELL) * width * 4)
+        band = np.frombuffer(tif.read(rows * width * 4), "<f4").reshape(rows, width)
+    left = int((e0 - west) // CELL)
+    part = band[:, left:left + cols].astype(float)
+    return np.where(part > -100, part, np.nan)
+
+
+def fill_gap(grid, x, z, levels):
+    """官方資料留白的地方:由周圍的地形與一條路的高程 [離起點公尺, 高] 平滑內插,不是實測。"""
+    known = grid.copy()
+    s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]
+    at = np.arange(0, levels[-1][0], CELL / 4)
+    row, col = (np.interp(at, s, z) / CELL).round().astype(int), (np.interp(at, s, x) / CELL).round().astype(int)
+    empty = np.isnan(grid[row, col])
+    known[row[empty], col[empty]] = np.interp(at, *np.array(levels, float).T)[empty]
+    guess = np.full(grid.shape, np.nanmean(known))
+    for size in (32, 16, 8, 4, 2, 1):   # 先解粗的格子再逐步放細
+        rows, cols = -(-grid.shape[0] // size), -(-grid.shape[1] // size)
+        r, c = np.nonzero(~np.isnan(known)); index = (r // size) * cols + c // size
+        count = np.bincount(index, minlength=rows * cols).reshape(rows, cols)
+        total = np.bincount(index, known[r, c], rows * cols).reshape(rows, cols)
+        fixed = count > 0
+        level = np.where(fixed, total / np.maximum(count, 1), guess[::size, ::size][:rows, :cols])
+        for _ in range(600):
+            p = np.pad(level, 1, mode="edge")
+            level = np.where(fixed, level, (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4)
+        guess = np.kron(level, np.ones((size, size)))[:grid.shape[0], :grid.shape[1]]
+    return guess
+
+
 def load_grid(config):
     e0, n0, e1, n1 = config["bounds"]
     grid = np.full(((n1 - n0) // CELL + 1, (e1 - e0) // CELL + 1), np.nan)
     sources = config["dtm"] if isinstance(config["dtm"], list) else [config["dtm"]]
     for source in sources:   # 縣市交界需要兩份;重疊處以先列的為準
         archive, part = load_dtm(source), np.full(grid.shape, np.nan)
-        for sheet in source["sheets"]:
+        if "sheets" not in source:
+            part = load_raster(archive, config["bounds"])
+        for sheet in source.get("sheets", []):
             data = np.array(archive.read(f"{sheet}dem.grd").split(), float).reshape(-1, 3)
             col = ((data[:, 0] - e0) / CELL).round().astype(int)
             row = ((n1 - data[:, 1]) / CELL).round().astype(int)
             ok = (row >= 0) & (row < grid.shape[0]) & (col >= 0) & (col < grid.shape[1]) & (data[:, 2] > -100)
             part[row[ok], col[ok]] = data[ok, 2]
         grid = np.where(np.isnan(grid), part, grid)
-    if np.isnan(grid).any():
+    if np.isnan(grid).any() and "gap" not in config:
         fail(f"地形有 {int(np.isnan(grid).sum())} 格沒有資料")
     return grid
 
@@ -191,6 +243,9 @@ def main():
 
     def way(number):
         return [(p["lat"], p["lon"]) for p in items["way", number]["geometry"]]
+
+    if "gap" in config:
+        grid = fill_gap(grid, *trace(way(config["gap"]["way"])), config["gap"]["levels"])
 
     def walk(via):
         """依序經過 via 各節點的最短路;不走禁行的路段。"""
@@ -321,16 +376,21 @@ def main():
     if "--no-carve" in sys.argv:
         carved = base
     else:
-        dd = np.full(base.shape, np.inf); target = base.copy()
+        dd = np.full(base.shape, np.inf); target = base.copy(); core = np.full(base.shape, CORE)
         for line in lines.values():   # 主線在前;同樣近時以主線為準
             off, along = nearest_within(fx.ravel(), fz.ravel(), line, 150.0)
             closer = off < dd - 0.01
+            wide = np.zeros(len(line["km"]))
+            for part in config["sections"]:
+                if part["line"] == line["id"] and part["surface"] == "road":
+                    wide[(line["km"] >= part["from"]) & (line["km"] <= part["to"])] = ROAD
+            core[closer] = CORE + np.interp(along[closer], line["s"], wide)
             dd[closer] = off[closer]; target[closer] = np.interp(along[closer], line["s"], line["h"]) - 0.15
             for a, b in line["spans"]:   # 吊橋下是溪溝
                 under = closer & (along > a) & (along < b)
                 target[under] = np.minimum(base[under], target[under] - GULLY * np.sin(np.pi * (along[under] - a) / (b - a)))
         width = np.clip(np.abs(target - base) * 1.4, 3, BAND - CORE)
-        t = np.clip((dd - CORE) / width, 0, 1)
+        t = np.clip((dd - core) / width, 0, 1)
         carved = target * (1 - t) + base * t
         for pad in pads:   # 建物的平台
             off = np.hypot(fx.ravel() - pad["x"], fz.ravel() - pad["z"])
@@ -357,7 +417,7 @@ def main():
         item["elevation"] = round(float(np.interp(c, line["s"], line["h"])))
         item |= {"approximate": "osm" not in p, "fork": p["kind"] == "fork" or p.get("fork", False),
                  "start": p.get("start", False), "goal": p.get("goal", False), "exit": p.get("exit", False),
-                 "peak": p.get("peak", False)} | ({"hut": True} if p.get("hut") else {}) | ({"height": p["height"]} if "height" in p else {})
+                 "peak": p.get("peak", False)} | ({"hut": True} if p.get("hut") else {}) | ({"height": p["height"]} if "height" in p else {}) | {k: True for k in ("boulder", "trig") if p.get(k)}
         places.append(item)
 
     def segment(line, a, b, ends, up, down):
@@ -380,9 +440,9 @@ def main():
         ln = np.hypot(gx - bx, gz - bz)
         branches.append({k: b[k] for k in ("at", "name", "open", "line") if k in b}
                         | {"direction": [round(float((gx - bx) / ln), 3), round(float((gz - bz) / ln), 3)]})
-    route = {"id": config["id"], "name": config["name"]} | ({"treeline": config["treeline"]} if "treeline" in config else {}) | {"lines": [{"id": i, "name": line["name"]} | ({"approximate": True} if line.get("approximate") else {}) for i, line in lines.items()],
+    route = {"id": config["id"], "name": config["name"]} | ({"treeline": config["treeline"]} if "treeline" in config else {}) | ({"strata": True} if config.get("strata") else {}) | {"lines": [{"id": i, "name": line["name"]} | ({"approximate": True} if line.get("approximate") else {}) | ({"restart": line["restart"]} if "restart" in line else {}) for i, line in lines.items()],
              "places": places,
-             "sections": config["sections"], "features": [f | {"approximate": "osm" not in f} for f in config["features"]], "buildings": pads, "segments": segments, "branches": branches}
+             "sections": config["sections"], "scrub": config.get("scrub", []), "groves": config.get("groves", []), "features": [f | {"approximate": "osm" not in f} for f in config["features"]], "buildings": pads, "segments": segments, "branches": branches}
     route["peaks"] = []   # 辨識山頭用,高程取現場標示
     for peak in config["peaks"]:
         x, z = at(peak["osm"])
@@ -397,4 +457,5 @@ def main():
     print(f"細分格 {len(fine)}")
 
 
-main()
+if __name__ == "__main__":
+    main()

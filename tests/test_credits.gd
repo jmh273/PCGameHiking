@@ -2,7 +2,7 @@ extends GutTest
 
 ## 自製、不需登記的檔案。
 const OWN_FILES := ["assets/credits.json", "assets/theme.tres", "assets/icon/icon.svg", "data/gear.json", "assets/hiker/hiker.glb",
-		"assets/menu.jpg", "data/yushan/sights.json", "data/qilai/sights.json"]
+		"assets/menu.jpg", "data/yushan/sights.json", "data/qilai/sights.json", "data/daba/sights.json"]
 
 
 func _asset_files(dir: String) -> Array:

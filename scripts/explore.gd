@@ -55,7 +55,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _refresh() -> void:
 	%PlaceName.text = %Map.chosen["name"]
-	%Km.text = "%.1fK" % %Map.chosen["km"]
+	%Km.text = "%.1fK" % %Map.route.shown_km(%Map.chosen["line"], %Map.chosen["km"])
 	%Elevation.text = "%d m" % roundi(%Map.chosen["elevation"])
 
 

@@ -64,6 +64,74 @@ func test_trees_stop_below_the_ridge():
 	assert_gt(near.call(trails["main"].sample(trails["main"].place_distances()["yunhai"])["position"]), 20)
 
 
+## 大崩壁與 10K 崩壁上下整片裸露:沒有樹,只有碎石與零星的小灌木;崩壁外照常有森林。
+func test_landslides_are_bare_rock():
+	var scenery: Scenery = game.get_node("%Scenery")
+	var trail: Journey = game.get_node("%Trail").trails["main"]
+	for place: String in ["slide_5k", "slide_10k"]:
+		var middle: Vector3 = trail.sample(trail.place_distances()[place])["position"]
+		assert_gt(scenery.bare_rock(middle.x, middle.z), 0.9, place)
+		scenery.focus = middle
+		scenery.grow(20000)
+		var stones := 0
+		var greens := 0
+		for chunk: Node3D in scenery._live_plants.values():
+			for node: MultiMeshInstance3D in chunk.get_children():
+				for i in node.multimesh.instance_count:
+					var at := node.position + node.multimesh.get_instance_transform(i).origin
+					if scenery.bare_rock(at.x, at.z) > 0.65:
+						if node.get_meta("kind").begins_with("debris"):
+							stones += 1
+						else:
+							greens += 1
+		assert_gt(stones, 300, place)
+		assert_lt(greens, stones / 50.0, place)
+	var trees := 0
+	for chunk: Array in scenery._trees.values():
+		for tree: Array in chunk:
+			trees += int(scenery.bare_rock(tree[0].x, tree[0].z) > 0.2)
+	assert_eq(trees, 0)
+	for km: float in [5.45, 5.66, 6.05, 9.85]:
+		var outside: Vector3 = trail.sample(trail._distance_of_km(km))["position"]
+		assert_lt(scenery.bare_rock(outside.x, outside.z), 0.35, "%.2fK 在崩壁外,植物照長" % km)
+
+
+## 三處瀑布都在,由步道看過去前方沒有大樹擋住。
+func test_waterfalls_are_in_view():
+	assert_eq(get_tree().get_nodes_in_group("waterfalls").size(), 4, "能高瀑布有兩段")
+	var works: TrailWorks = game.get_node("%Works")
+	var scenery: Scenery = game.get_node("%Scenery")
+	var trail: Journey = game.get_node("%Trail").trails["main"]
+	for km: float in [3.25, 10.547, 12.75]:
+		var distance := trail._distance_of_km(km)
+		var here: Vector3 = trail.sample(distance)["position"]
+		var falls := works._pools.filter(func(p: Vector3) -> bool: return Vector2(p.x - here.x, p.y - here.z).length() < 100.0)
+		assert_gt(falls.size(), 0, "%.2fK" % km)
+		for fall: Vector3 in falls:
+			var from := Vector2(here.x, here.z)
+			var to := Vector2(fall.x, fall.y)
+			var blocked := 0
+			for chunk: Array in scenery._trees.values():
+				for tree: Array in chunk:
+					var at := Vector2(tree[0].x, tree[0].z)
+					blocked += int(Geometry2D.get_closest_point_to_segment(at, from, to).distance_to(at) < 3.0 and at.distance_to(from) > 6.0)
+			assert_eq(blocked, 0, "%.2fK 的瀑布被樹擋住" % km)
+
+
+## 站在吊橋上,能高瀑布上面那段至少有一半高過下面那段的岩頂。
+func test_both_tiers_of_nenggao_falls_show_from_the_bridge():
+	var trail: Journey = game.get_node("%Trail").trails["main"]
+	var works: TrailWorks = game.get_node("%Works")
+	var feature: Dictionary = game.journey.route.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "waterfall")[-1]
+	var distance := (trail._distance_of_km(feature["from"]) + trail._distance_of_km(feature["to"])) / 2.0
+	var eye: Vector3 = trail.sample(distance)["position"] + Vector3.UP * 1.6
+	var out := TrailView.direction(trail, distance).cross(Vector3.UP) * works.uphill(trail, distance)
+	var slope := func(drop: Array, part: float) -> float:
+		var foot := eye + out * float(drop[0])
+		return (works.terrain.height_at(foot.x, foot.z) + float(drop[1]) * part - eye.y) / (float(drop[0]) + float(drop[1]) * 0.16 * part)
+	assert_gt(slope.call(feature["drops"][1], 0.5), slope.call(feature["drops"][0], 1.0))
+
+
 func test_every_character_is_in_bundled_font():
 	var texts := ""
 	for group: String in ["sign_labels", "boards", "stakes", "peaks"]:

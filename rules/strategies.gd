@@ -18,7 +18,9 @@ const ALL := {
 			"peaks": ["front_peak"], "skip_goal": true},
 	"不帶雨具": {"gear": {"jacket": 1, "headlamp": 1, "poles": 1, "water": 2, "food": 2}, "sleep": true},
 }
-const TIMEOUT := 3 * 1440.0
+const TIMEOUT := 90 * 60.0   ## 天氣只排到 96 小時
+## 下山途中經過山莊時,離出口還有這麼多分鐘以上就再住一晚。
+const FAR_FROM_HOME := 420.0
 
 
 static func run_all(count: int, mountain := Mountains.DEFAULT) -> Dictionary:
@@ -41,6 +43,7 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 	var state := trip.state
 	var begin := journey.clock
 	var slept := false
+	var slept_again := false
 	var resting := false
 	var goal := route.first_with("goal")
 	while journey.clock - begin < TIMEOUT and not trip.is_over():
@@ -52,10 +55,12 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 			journey.turn_around()
 		if journey.going_to.is_empty() and strategy.get("turn_back", false) and _should_retreat(trip):
 			trip.retreat(route.first_with("exit"))
-		if strategy["sleep"] and not slept and going_up and trip.near_hut():
+		var again: bool = not going_up and not slept_again and trip.near_hut() and journey.cost_to(route.first_with("exit"))["minutes"] > FAR_FROM_HOME
+		if strategy["sleep"] and (not slept and going_up and trip.near_hut() or again):
 			if trip.can_sleep():
 				trip.sleep()
 				slept = true
+				slept_again = again
 			else:
 				trip.wear("raincoat", kind == Weather.Kind.RAIN or kind == Weather.Kind.GALE)
 				trip.wear("jacket", true)

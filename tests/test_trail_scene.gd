@@ -22,6 +22,42 @@ func before_all() -> void:
 	journey = game.journey
 
 
+## 登山口:石碑正面朝向走來的人,不擋路;石板順著步道的高低鋪。
+func test_trailhead_plaza_has_the_stone():
+	var plaza: Node3D = game.get_node("%Works").get_node("plaza")
+	var trail: Journey = game.get_node("%Trail").trails["main"]
+	var stone: Vector3 = plaza.get_node("Stone").global_position
+	var gap := INF
+	for at in 15:
+		gap = minf(gap, Vector2(stone.x, stone.z).distance_to(Vector2(trail.sample(at)["position"].x, trail.sample(at)["position"].z)))
+	assert_between(gap, 1.8, 3.5)
+	assert_gt((-plaza.global_basis.z).dot(-TrailView.direction(trail, 3.0)), 0.95)
+	var texts := get_tree().get_nodes_in_group("boards").map(func(l: Label3D) -> String: return l.text)
+	assert_has(texts, "玉\n山\n登\n山\n口")
+	assert_does_not_have(texts, "塔塔加登山口", "石碑前不再立地名牌")
+
+
+## 高山灌叢:北峰稜線與主峰下方兩側是濃密的低矮圓柏,主峰旁的碎石坡則幾乎沒有。
+func test_high_ridges_are_covered_with_juniper():
+	var scenery: Scenery = game.get_node("%Scenery")
+	var trails: Dictionary = game.get_node("%Trail").trails
+	var bushes := func(line: String, km: float) -> int:
+		var at: Vector3 = trails[line].sample(trails[line]._distance_of_km(km))["position"]
+		scenery.focus = at
+		scenery.grow(20000)
+		var count := 0
+		for chunk: Node3D in scenery._live_plants.values():
+			for node: MultiMeshInstance3D in chunk.get_children():
+				if node.get_meta("kind") == "juniper":
+					for i in node.multimesh.instance_count:
+						count += int((node.position + node.multimesh.get_instance_transform(i).origin).distance_to(at) < 15.0)
+		return count
+	for place: Array in [["north", 0.63], ["north", 1.54], ["main", 10.14]]:
+		assert_gt(bushes.call(place[0], place[1]), 60, "%s %.2fK" % place)
+	assert_lt(bushes.call("north", 0.08), 5, "碎石坡")
+	assert_lt(bushes.call("main", 10.85), 5, "主峰頂")
+
+
 func after_all() -> void:
 	game.free()
 	DirAccess.remove_absolute(Quality.path)

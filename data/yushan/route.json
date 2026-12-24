@@ -14,7 +14,7 @@
 {"id":"juniper","name":"圓柏與碎石坡","km":9.7,"kind":"scene","line":"main","elevation":3658,"approximate":true,"fork":false,"start":false,"goal":false,"exit":false,"peak":false},
 {"id":"wind_gap","name":"風口","km":10.6,"kind":"scene","line":"main","elevation":3837,"approximate":true,"fork":false,"start":false,"goal":false,"exit":false,"peak":false},
 {"id":"north_fork","name":"主北岔路","km":10.7,"kind":"fork","line":"main","elevation":3867,"approximate":false,"fork":true,"start":false,"goal":false,"exit":false,"peak":false},
-{"id":"summit","name":"玉山主峰","km":10.9,"kind":"scene","line":"main","elevation":3944,"approximate":false,"fork":true,"start":false,"goal":true,"exit":false,"peak":false,"height":3952},
+{"id":"summit","name":"玉山主峰","km":10.9,"kind":"scene","line":"main","elevation":3944,"approximate":false,"fork":true,"start":false,"goal":true,"exit":false,"peak":false,"height":3952,"boulder":true},
 {"id":"vajra_rock","name":"金剛岩觀景點","km":0.34,"kind":"scene","line":"front","elevation":2958,"approximate":false,"fork":false,"start":false,"goal":false,"exit":false,"peak":false},
 {"id":"front_peak","name":"玉山前峰","km":0.8,"kind":"scene","line":"front","elevation":3228,"approximate":false,"fork":false,"start":false,"goal":false,"exit":false,"peak":true,"height":3239},
 {"id":"west_peak","name":"玉山西峰","km":2.2,"kind":"scene","line":"west","elevation":3516,"approximate":false,"fork":true,"start":false,"goal":false,"exit":false,"peak":true,"height":3518},
@@ -33,7 +33,9 @@
 {"line":"west","from":1.5,"to":2.2,"surface":"rubble"},
 {"line":"shrine","from":0,"to":0.1,"surface":"forest"},
 {"line":"north","from":0,"to":0.6,"surface":"scree"},
-{"line":"north","from":0.6,"to":1.9,"surface":"rubble"}],"features":[
+{"line":"north","from":0.6,"to":1.9,"surface":"rubble"}],"scrub":[
+{"line":"main","from":9.65,"to":10.42,"up":70,"down":170},
+{"line":"north","from":0.19,"to":1.9,"up":60,"down":190}],"features":[
 {"line":"main","from":0.93,"to":0.96,"kind":"bridge","approximate":true},
 {"line":"main","from":2.76,"to":2.84,"kind":"bridge","approximate":true},
 {"line":"main","from":3.42,"to":3.46,"kind":"bridge","approximate":true},
@@ -67,6 +69,7 @@
 {"line":"north","from":1.7,"to":1.9,"kind":"unbroken","approximate":true},
 {"line":"north","from":0.01,"to":0.16,"kind":"chain","approximate":true},
 {"line":"north","from":1.7,"to":1.83,"kind":"poles","approximate":true}],"buildings":[
+{"at":"trailhead","kind":"plaza","radius":7.0,"x":4325.97,"y":2605.84,"z":5309.07,"facing":[-0.998,-0.068]},
 {"at":"menglu","kind":"pavilion","radius":3.2,"x":5402.96,"y":2796.63,"z":5706.82,"facing":[-0.996,0.093]},
 {"at":"white_forest","kind":"pavilion_deck","radius":4.6,"x":7449.29,"y":3036.8,"z":6613.65,"facing":[0.934,0.357]},
 {"at":"paiyun","kind":"lodge","radius":10.5,"x":9393.68,"y":3394.21,"z":6344.43,"facing":[0.774,-0.633]},

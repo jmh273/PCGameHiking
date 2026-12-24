@@ -17,10 +17,16 @@ const PLANT_DENSITY := {true: 5.0, false: 1.6}
 var terrain: TerrainData
 ## 4 m 格 → 路面碎石程度 0 到 1,由步道場景提供。
 var roughness := {}
+## 4 m 格 → 林道比步道多出的半寬,由步道場景提供。
+var widths := {}
 ## 林線的高程,由步道場景提供。
 var treeline := RouteNetwork.TREELINE
 ## 沒有大樹的開闊處 Vector3(x, z, 半徑),由步道場景提供。
 var clearings: Array[Vector3] = []
+var _groves: Array[Vector3] = []
+var _grove_area := Rect2()
+## 崩壁與高山灌叢的範圍,由步道場景提供。
+var ground: GroundMap
 ## 角色位置,由步道場景更新。
 var focus := Vector3.ZERO
 
@@ -32,6 +38,7 @@ var _clear: Array[Vector3] = []
 var _pads: Array[Vector3] = []
 var _white := Vector2.INF  ## 白木林中心
 var _shards: Array[Mesh] = []
+var _debris: Array[Mesh] = []   ## 崩壁上的深灰碎塊
 var _trees := {}          ## 近樹分塊 → 每棵的 [位置, 縮放, 角度, 樹種]
 var _live_trees := {}
 var _live_plants := {}
@@ -73,8 +80,13 @@ func grow(milliseconds: int) -> void:
 		_refresh(_live_trees, TREE_CHUNK, SWAP + TREE_CHUNK, _make_trees, until)
 
 
+## 離路面邊緣的水平距離,以步道的寬度為準:林道較寬,先扣掉多出的部分。
 func path_distance(x: float, z: float) -> float:
-	return _path_point(x, z).w
+	return _beyond(_path_point(x, z))
+
+
+func _beyond(path: Vector4) -> float:
+	return maxf(0.0, path.w - widths.get(Vector2i(floori(path.x / 4.0), floori(path.z / 4.0)), 0.0))
 
 
 ## 最近的步道取樣點(xyz)與水平距離(w)。
@@ -95,7 +107,23 @@ func _path_point(x: float, z: float) -> Vector4:
 ## 0 到 1:這裡像不像森林。與地表著色器各自取樣,只求大致相符。
 func woodland(x: float, z: float, height: float) -> float:
 	var patch := _noise.get_noise_2d(x, z)
+	if _grove_area.has_point(Vector2(x, z)) and _groves.any(func(g: Vector3) -> bool: return Vector2(g.x - x, g.y - z).length() < g.z):
+		return smoothstep(-0.6, -0.1, patch)
 	return smoothstep(-0.25, 0.1, patch) * (1.0 - smoothstep(treeline, treeline + 210.0, height + patch * 160.0))
+
+
+## 林線以上仍有森林的圓形範圍:Vector3(x, z, 半徑)。
+func set_groves(circles: Array[Vector3]) -> void:
+	_groves = circles
+	_grove_area = Rect2()
+	for grove in circles:
+		var box := Rect2(grove.x - grove.z, grove.y - grove.z, grove.z * 2.0, grove.z * 2.0)
+		_grove_area = box if _grove_area.size == Vector2.ZERO else _grove_area.merge(box)
+
+
+## 0 到 1:崩壁裸露的程度。
+func bare_rock(x: float, z: float) -> float:
+	return ground.at(x, z) if ground else 0.0
 
 
 func _refresh(live: Dictionary, size: float, reach: float, maker: Callable, until: int) -> void:
@@ -170,7 +198,7 @@ func _plant_forest() -> void:
 			var y := terrain.height_at(x, z)
 			if absf(terrain.height_at(x + 4.0, z) - y) + absf(terrain.height_at(x, z + 4.0) - y) > 7.0:
 				continue
-			if ring < 2 and path_distance(x, z) < 2.7 or _near_sign(x, z, 6.0) or _on_pad(x, z, 2.5) or _in_clearing(x, z):
+			if ring < 2 and path_distance(x, z) < 2.7 or _near_sign(x, z, 6.0) or _on_pad(x, z, 2.5) or _in_clearing(x, z) or bare_rock(x, z) > 0.2:
 				continue
 			# 越高越矮。
 			var size := random.randf_range(0.55, 1.1) * lerpf(1.0, 0.45, smoothstep(treeline - 330.0, treeline + 150.0, y))
@@ -230,16 +258,29 @@ func _make_plants(key: Vector2i, parent: Node3D) -> void:
 		var turn := random.randf() * TAU
 		var big := random.randf()
 		var path := _path_point(x, z)
-		var away := path.w
+		var away := _beyond(path)
 		if away < 0.75:
-			_scatter_shards(found, random, path, x, z)
+			if not _on_pad(x, z, 0.0):
+				_scatter_shards(found, random, path, x, z)
 			continue
 		if _on_pad(x, z, 0.0):
 			continue
 		var y := terrain.height_at(x, z)
 		var slope := absf(terrain.height_at(x + 1.0, z) - y) + absf(terrain.height_at(x, z + 1.0) - y)
 		var wood := woodland(x, z, y)
-		var bare := smoothstep(3450.0, 3750.0, y)
+		if roll < smoothstep(0.35, 0.6, bare_rock(x, z)):
+			if away > 1.5 and random.randf() < 0.004:   # 零星的小灌木
+				_append(found, "shrub", [Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * lerpf(0.25, 0.55, big)), Vector3(x, y, z))])
+			elif big < 0.3 or away > 1.5:
+				_scatter_debris(found, random, x, y, z)
+			continue
+		var scrub := smoothstep(0.35, 0.65, ground.at(x, z, GroundMap.SCRUB)) if ground else 0.0
+		# 每平方公尺約 0.35 叢,低畫質的取樣點較少,機率要提高。
+		if scrub > 0.0 and roll < scrub * 0.35 / PLANT_DENSITY[_high]:
+			if away > 1.4 and slope < 2.6 and not _near_sign(x, z, 3.0):
+				_append(found, "juniper", [Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * lerpf(0.45, 0.95, big)), Vector3(x, y - 0.05, z))])
+			continue
+		var bare := smoothstep(3450.0, 3750.0, y) * (1.0 - scrub * 0.6)
 		var kind := ""
 		var size := 1.0
 		if roll < 0.006 + bare * 0.05 + minf(slope, 2.0) * 0.01:
@@ -268,6 +309,8 @@ func _make_plants(key: Vector2i, parent: Node3D) -> void:
 			mesh = _rocks[int(kind[-1])]
 		elif kind.begins_with("shard"):
 			mesh = _shards[int(kind[-1])]
+		elif kind.begins_with("debris"):
+			mesh = _debris[int(kind[-1])]
 		var node := _multi(mesh, found[kind].map(func(e: Array) -> Transform3D: return e[0]), parent)
 		node.set_meta("kind", kind)
 		if kind.begins_with("grass") or kind.begins_with("shard") or not _high:
@@ -277,6 +320,7 @@ func _make_plants(key: Vector2i, parent: Node3D) -> void:
 ## 路面上的板岩碎石,密度依路面種類。
 func _scatter_shards(found: Dictionary, random: RandomNumberGenerator, path: Vector4, x: float, z: float) -> void:
 	var rough: float = roughness.get(Vector2i(floori(path.x / 4.0), floori(path.z / 4.0)), 0.3)
+	var kind := "debris" if bare_rock(x, z) > 0.5 else "shard"
 	for i in ceili((2.0 + rough * 5.0) * (1.0 if _high else 1.6)):
 		if random.randf() > 0.35 + rough:
 			continue
@@ -285,8 +329,19 @@ func _scatter_shards(found: Dictionary, random: RandomNumberGenerator, path: Vec
 		var big := random.randf()
 		var size := lerpf(0.09, 0.42, big * big * big) * (0.7 + rough * 0.5)
 		var basis := Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(-0.25, 0.25))
-		_append(found, "shard_%d" % (random.randi() % _shards.size()),
+		_append(found, "%s_%d" % [kind, random.randi() % _shards.size()],
 				[Transform3D(basis.scaled(Vector3.ONE * size), Vector3(px, path.y + 0.01, pz))])
+
+
+## 崩壁上的板岩碎塊,多半很小,偶爾有大塊落石。
+func _scatter_debris(found: Dictionary, random: RandomNumberGenerator, x: float, y: float, z: float) -> void:
+	if random.randf() > 0.75:
+		return
+	var big := random.randf()
+	var size := lerpf(0.08, 1.3, pow(big, 12.0))
+	var basis := Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(-0.6, 0.6))
+	_append(found, "debris_%d" % (random.randi() % _debris.size()),
+			[Transform3D(basis.scaled(Vector3.ONE * size), Vector3(x, y - 0.03 * size, z))])
 
 
 func _on_pad(x: float, z: float, margin: float) -> bool:
@@ -339,12 +394,16 @@ func _prepare_meshes() -> void:
 		var shard := TrailWorks.shard(100 + i, 0.5, 0.14, 0.8)
 		shard.surface_set_material(0, TrailWorks.stone_material(TrailWorks.SLATE, 1.3))
 		_shards.append(shard)
+		var chunk := TrailWorks.shard(120 + i, 0.5, 0.11, 0.85)
+		chunk.surface_set_material(0, TrailWorks.stone_material(TrailWorks.FRESH_SLATE, 0.9))
+		_debris.append(chunk)
 	_plants["grass_0"] = _cards(_foliage("grass_0.png", Color(0.95, 1.0, 0.80), 0.35), 0.8, 0.4, 4, 1.0, 0.24)
 	_plants["grass_1"] = _cards(_foliage("grass_1.png", Color(0.72, 0.68, 0.50), 0.4), 0.8, 0.4, 4, 1.0, 0.24)
 	_plants["fern"] = _cards(_foliage("fern.png", Color(0.75, 0.85, 0.75), 0.4), 1.2, 0.6, 4, 0.5, 0.2)
 	for id in ["grass_0", "grass_1", "fern"]:
 		_plants[id].surface_get_material(0).set_shader_parameter("fade_above", 1.0)
 	_plants["shrub"] = _cards(_foliage("shrub.png", Color(0.66, 0.74, 0.60), 0.5), 3.0, 1.5, 4, 0.4, 0.16)
+	_plants["juniper"] = _cards(_foliage("shrub.png", Color(0.40, 0.50, 0.38), 0.45), 2.8, 1.3, 5, 0.25, 0.22)
 	for file in ["rock_moss_set_01", "rock_moss_set_02"]:
 		var stone := StandardMaterial3D.new()
 		stone.albedo_texture = load(NATURE + file + ".png")
