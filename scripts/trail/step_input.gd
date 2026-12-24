@@ -1,6 +1,7 @@
 class_name StepInput
 extends Node
-## 由手錶等裝置取得步頻。tools/watch_link.py 每 0.1 秒送一筆 JSON {"cadence", "heart"} 到本機。
+## 由手錶等裝置取得步頻。tools/watch_link.py 每 0.1 秒送一筆 JSON 到本機:
+## 連著時 {"linked": true, "cadence", "heart"},還在找手錶時 {"linked": false, "tries"}。
 
 ## 連上(true)或斷線(false)。
 signal link_changed(on: bool)
@@ -8,6 +9,8 @@ signal link_changed(on: bool)
 const PORT := 47806
 ## 超過這麼多秒沒收到就算斷線。
 const TIMEOUT := 3.0
+## 找了這麼多次還連不上,就請玩家重開手錶的配對畫面。
+const HELP_AFTER := 5
 ## 這個步頻(步/分)等於平常的走路速度。
 const USUAL := 120.0
 const SLOWEST := 0.5
@@ -20,6 +23,11 @@ const SPEED_UP := 3.0
 const SLOW_DOWN := 0.8
 
 var connected := false
+## 連線程式正在找手錶,以及找了幾次。
+var seeking := false
+var tries := 0
+## 這一趟曾經連上過。
+var met := false
 ## 這一趟踏的步數。
 var taken := 0.0
 var cadence := 0.0
@@ -51,12 +59,18 @@ func receive(text: String) -> void:
 	var json := JSON.new()
 	if json.parse(text) != OK or json.data is not Dictionary or json.data.get("cadence") is not float:
 		return
+	_silence = 0.0
+	seeking = json.data.get("linked", true) == false
+	if seeking:
+		tries = int(json.data.get("tries", 0))
+		_lose()
+		return
 	cadence = maxf(0.0, json.data["cadence"])
 	var beats: Variant = json.data.get("heart")
 	heart = int(beats) if beats is float else 0
-	_silence = 0.0
 	if not connected:
 		connected = true
+		met = true
 		link_changed.emit(true)
 
 
@@ -65,12 +79,30 @@ func wait(seconds: float) -> void:
 	taken += cadence / 60.0 * seconds
 	var goal := clampf(pow(cadence / USUAL, 2.0), SLOWEST, FASTEST) if cadence > 0.0 else 0.0
 	_flow = move_toward(_flow, goal, (SPEED_UP if goal > _flow else SLOW_DOWN) * seconds)
-	if connected and _silence > TIMEOUT:
+	if _silence > TIMEOUT:   # 連線程式關閉了
+		seeking = false
+		_lose()
+
+
+func _lose() -> void:
+	if connected:
 		connected = false
 		cadence = 0.0
 		_flow = 0.0
 		heart = 0
 		link_changed.emit(false)
+
+
+## 沒連著手錶時要告訴玩家的話;連著或沒用手錶時為空的。
+func trouble() -> String:
+	if connected or not seeking and not met:
+		return ""
+	if not seeking:
+		return "手錶連線程式已關閉"
+	var text := "手錶斷線,重新連線中" if met else "手錶連線中"
+	if tries > 0:
+		text += "(第 %d 次)" % tries
+	return text + ("\n請在手錶上重新進入虛擬跑步" if tries >= HELP_AFTER else "")
 
 
 func walking() -> bool:

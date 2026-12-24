@@ -28,6 +28,8 @@ func after_all() -> void:
 
 func before_each() -> void:
 	steps.wait(10.0)
+	steps.met = false
+	steps.taken = 0.0
 	game.expedition.state = HikerState.new()
 	game.expedition.weather.hours.fill(Weather.Kind.CLEAR)
 	journey.start_at("main", 0.0)
@@ -134,7 +136,7 @@ func test_lost_link_stops_and_tells_the_player():
 	_run(1.0)
 	steps.wait(3.1)
 	assert_eq(_run(1.0), 0.0)
-	assert_eq(game.get_node("%Hud").get_node("%Notice").text, "手錶斷線")
+	assert_eq(game.get_node("%Hud").get_node("%Notice").text, "手錶連線程式已關閉")
 
 
 func test_fork_waits_for_a_choice_then_steps_go_on():
@@ -229,6 +231,36 @@ func test_without_a_watch_cruising_is_unchanged():
 	game._cruise()
 	assert_gt(_run(1.0), 0.0)
 	assert_true(game._cruising)
+
+
+func test_shows_reconnecting_until_the_watch_is_back():
+	var hud: CanvasLayer = game.get_node("%Hud")
+	_step(120)
+	_run(1.0)
+	steps.receive("{\"linked\": false, \"cadence\": 0, \"heart\": 0, \"tries\": 0}")
+	assert_eq(_run(0.5), 0.0, "斷線就停下")
+	assert_eq(hud.get_node("%Trouble").text, "手錶斷線,重新連線中")
+	assert_true(hud.get_node("%Trouble").is_visible_in_tree())
+	assert_false(hud.get_node("%Cadence").visible)
+	assert_true(hud.get_node("%Walked").visible, "已走的距離留著")
+	steps.receive("{\"linked\": false, \"cadence\": 0, \"tries\": 5}")
+	hud.refresh(0.1)
+	assert_eq(hud.get_node("%Trouble").text, "手錶斷線,重新連線中(第 5 次)\n請在手錶上重新進入虛擬跑步")
+	_step(120)
+	assert_gt(_run(1.0), 0.0)
+	assert_false(hud.get_node("%Trouble").visible)
+	assert_true(hud.get_node("%Cadence").visible)
+
+
+func test_every_link_message_is_in_the_bundled_font():
+	steps.met = true
+	var texts := steps.trouble()
+	steps.seeking = true
+	steps.tries = 9
+	texts += steps.trouble()
+	steps.met = false
+	texts += steps.trouble()
+	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts.replace("\n", "")), "")
 
 
 func test_ignores_broken_messages():

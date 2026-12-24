@@ -489,11 +489,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## 右上角:手錶的數據。左上角則是步道上的時間、海拔、里程與天氣。
 func _show_steps() -> void:
-	%Watch.visible = steps != null and (steps.connected or steps.taken > 0.0)
+	%Watch.visible = steps != null and (steps.connected or steps.taken > 0.0 or not steps.trouble().is_empty())
 	# 右側按鈕讓到手錶面板的下方。
 	$Tools.add_theme_constant_override("margin_top", 24 + (int(%Watch.size.y) + 10 if %Watch.visible else 0))
 	if not %Watch.visible:
 		return
+	%Trouble.text = steps.trouble()
+	%Trouble.visible = not %Trouble.text.is_empty()
+	%Cadence.visible = steps.connected
+	%Heart.visible = steps.connected
+	%Tempo.visible = steps.connected
 	%Heart.text = "心率 %d" % steps.heart if steps.heart > 0 else ""
 	%Cadence.text = "步頻 %d" % roundi(steps.cadence)
 	%Tempo.text = "配速 " + steps.tempo() if not steps.tempo().is_empty() else ""
