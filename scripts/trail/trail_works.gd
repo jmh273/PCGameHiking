@@ -9,6 +9,13 @@ const STEEL := Color(0.20, 0.24, 0.24)
 ## 岩石貼圖偏棕,以偏藍的色調還原成灰色板岩。
 const SLATE := Color(0.46, 0.55, 0.68)
 const SEE := 260.0
+## 涼亭長椅的高度。
+const BENCH := 0.47
+## 走進涼亭坐下的路徑(建物座標,正面為 -Z),最後一點是座位;坐著時面向 -X。
+const SEAT_PATHS := {
+	"pavilion": [Vector3(0.5, 0.12, -2.5), Vector3(0.7, 0.12, -0.4), Vector3(1.32, 0.12, -0.3)],
+	"pavilion_deck": [Vector3(1.9, 0.25, -4.3), Vector3(2.1, 0.27, 0.7), Vector3(2.92, 0.27, 1.1)],
+}
 
 var terrain: TerrainData
 
@@ -53,6 +60,13 @@ func pads() -> Array[Vector3]:
 	for building: Dictionary in _view.journey.route.buildings:
 		result.append(Vector3(building["x"], building["z"], building["radius"]))
 	return result
+
+
+## 涼亭的座位:{points: 由亭前到座位的路徑, facing: 坐著時的面向, front: 亭子正面的方向}。
+func seat(kind: String) -> Dictionary:
+	var node: Node3D = get_node(kind)
+	return {"points": PackedVector3Array(SEAT_PATHS[kind].map(func(p: Vector3) -> Vector3: return node.transform * p)),
+			"facing": -node.basis.x, "front": -node.basis.z}
 
 
 ## 上坡側:1 為前進方向的右側,-1 為左側。
@@ -242,7 +256,7 @@ func _pavilion(node: Node3D, lift := 0.0) -> void:
 	for k: float in [-R, R]:
 		_box(node, Vector3(R * 2 + 0.3, 0.16, 0.12), Vector3(0, lift + 2.45, k), "wood")
 		_box(node, Vector3(0.12, 0.16, R * 2 + 0.3), Vector3(k, lift + 2.45, 0), "wood")
-	for bench: Array in [[Vector3(R * 2, 0.07, 0.42), Vector3(0, 0.72, R - 0.1)], [Vector3(0.42, 0.07, R * 2), Vector3(-R + 0.1, 0.72, 0)], [Vector3(0.42, 0.07, R * 2), Vector3(R - 0.1, 0.72, 0)]]:
+	for bench: Array in [[Vector3(R * 2, 0.07, 0.42), Vector3(0, BENCH, R - 0.1)], [Vector3(0.42, 0.07, R * 2), Vector3(-R + 0.1, BENCH, 0)], [Vector3(0.42, 0.07, R * 2), Vector3(R - 0.1, BENCH, 0)]]:
 		_box(node, bench[0], bench[1] + Vector3.UP * lift, "wood")
 	_box(node, Vector3(1.0, 0.8, 0.05), Vector3(0.2, lift + 1.55, R - 0.05), "board")
 	var roof := CylinderMesh.new()

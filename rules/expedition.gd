@@ -8,6 +8,8 @@ signal finished
 const HUT := "paiyun"
 const HUT_RANGE := 60.0
 const SUMMIT_RANGE := 60.0
+## 岔路前後這麼多公尺內,都能選擇走支線。
+const DETOUR_RANGE := 150.0
 const HUT_OPENS := 14 * 60
 const HUT_CLOSES := 4 * 60
 const WAKE_UP := 5 * 60
@@ -31,6 +33,8 @@ var peaks: Array[String] = []
 var exit_id := ""
 ## 探索模式:只看風景,不消耗狀態、不減速,也不會結束。
 var exploring := false
+## 坐在涼亭裡:沒有風雨,體力恢復較快。
+var resting := false
 
 var _next_tick: float
 
@@ -143,6 +147,43 @@ func wear(id: String, on: bool) -> void:
 	gear.wear(id, on)
 
 
+## 附近的涼亭(路線資料的建物);沒有時為空的。
+func pavilion() -> Dictionary:
+	var places := journey.place_distances()
+	for building: Dictionary in journey.route.buildings:
+		if building["kind"].begins_with("pavilion") and absf(places.get(building["at"], -INF) - journey.distance) <= HUT_RANGE:
+			return building
+	return {}
+
+
+func sit_down() -> void:
+	if not resting:
+		resting = true
+		log.add(journey.clock, "在%s休息" % journey.route.place(pavilion()["at"])["name"])
+
+
+## 岔路附近可以走的支線:[{place, km, minutes}]。
+func detours() -> Array:
+	var result := []
+	var places := journey.place_distances()
+	for branch: Dictionary in journey.route.branches:
+		if not branch["open"] or branch["line"] == journey.line or absf(places.get(branch["at"], -INF) - journey.distance) > DETOUR_RANGE:
+			continue
+		var target := journey.route.end_of(journey.route.line_plan(branch["line"])[-1])
+		if journey.going_to != target:
+			var cost := journey.cost_to(target)
+			result.append({"place": journey.route.place(target), "km": cost["km"], "minutes": cost["minutes"] * journey.slowdown})
+	return result
+
+
+## 由目前位置走到支線的終點,途中岔路不停下。
+func detour(place_id: String) -> void:
+	if is_over():
+		return
+	log.add(journey.clock, "轉往%s" % journey.route.place(place_id)["name"])
+	journey.go_to(place_id)
+
+
 func current_weather() -> int:
 	return weather.at(journey.clock)
 
@@ -202,8 +243,9 @@ func surroundings() -> Dictionary:
 		"climbing": ahead >= elevation,
 		"elevation": elevation,
 		"temperature": weather.temperature(journey.clock, elevation),
-		"wind": weather.wind(journey.clock, elevation),
-		"rain": kind == Weather.Kind.RAIN,
+		"wind": 0.0 if resting else weather.wind(journey.clock, elevation),
+		"rain": kind == Weather.Kind.RAIN and not resting,
+		"resting": resting,
 		"fog": kind == Weather.Kind.FOG,
 	}
 

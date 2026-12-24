@@ -90,3 +90,12 @@ func test_seen_sights_do_not_return_and_animals_depend_on_seed():
 func test_hint():
 	assert_eq(Sightings.hint({"from": 5.0, "to": 5.6, "time": "dawn", "weather": ["clear", "gale"]}), "5.0K–5.6K  清晨、晴或強風")
 	assert_eq(Sightings.hint({"from": 1.0, "to": 2.0}), "1.0K–2.0K")
+
+
+func test_every_sight_has_a_photo():
+	for sight: Dictionary in sights:
+		var photo := Sights.photo(sight["id"])
+		assert_not_null(photo, sight["id"])
+		if photo:
+			assert_eq(photo.get_size(), Vector2(712, 400), sight["id"])
+	assert_null(Sights.photo("no_such_sight"))

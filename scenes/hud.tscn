@@ -136,6 +136,17 @@ theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
 theme_override_constants/outline_size = 8
 horizontal_alignment = 1
 
+[node name="RestButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 222.0
+grow_horizontal = 2
+focus_mode = 0
+text = "進涼亭休息"
+
 [node name="Side" type="MarginContainer" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
@@ -155,23 +166,6 @@ size_flags_vertical = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
-
-[node name="Sight" type="Label" parent="."]
-unique_name_in_owner = true
-visible = false
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_top = -150.0
-offset_bottom = -118.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
-theme_override_constants/outline_size = 8
-horizontal_alignment = 1
 
 [node name="Notice" type="Label" parent="."]
 unique_name_in_owner = true
@@ -206,6 +200,13 @@ grow_vertical = 0
 layout_mode = 2
 theme_override_constants/separation = 12
 
+[node name="CardPhoto" type="TextureRect" parent="Card/CardRows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(356, 200)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
 [node name="CardHead" type="HBoxContainer" parent="Card/CardRows"]
 layout_mode = 2
 theme_override_constants/separation = 16
@@ -235,7 +236,7 @@ layout_mode = 2
 size_flags_horizontal = 8
 focus_mode = 0
 theme_type_variation = &"StepButton"
-text = "繼續"
+text = "關閉"
 
 [node name="Bottom" type="MarginContainer" parent="."]
 anchors_preset = 12
@@ -306,29 +307,19 @@ theme_override_styles/panel = SubResource("group")
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="ControlButton" type="Button" parent="Tools/Groups/Walk/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "自動"
+
 [node name="Grid" type="GridContainer" parent="Tools/Groups/Walk/Rows"]
 layout_mode = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 columns = 2
-
-[node name="AutoButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 38)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"StepButton"
-toggle_mode = true
-text = "自動"
-
-[node name="KeysButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 38)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"StepButton"
-toggle_mode = true
-text = "鍵盤"
 
 [node name="StopButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
 unique_name_in_owner = true
@@ -438,14 +429,6 @@ theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 columns = 2
 
-[node name="ObserveButton" type="Button" parent="Tools/Groups/Look/Rows/Grid"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 38)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"StepButton"
-text = "觀察"
-
 [node name="PeaksButton" type="Button" parent="Tools/Groups/Look/Rows/Grid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(84, 38)
@@ -470,6 +453,14 @@ layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"StepButton"
 text = "起飛"
+
+[node name="MapButton" type="Button" parent="Tools/Groups/Look/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "地圖"
 
 [node name="Clothes" type="PanelContainer" parent="Tools/Groups"]
 layout_mode = 2

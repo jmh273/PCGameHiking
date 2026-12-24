@@ -296,3 +296,19 @@ func test_summit_range():
 	assert_false(trip.at_summit())
 	trip.journey.distance = trip.journey.total_length - 50.0
 	assert_true(trip.at_summit())
+
+
+func test_pavilion_rest_shelters_and_restores_faster():
+	var trip := _trip({}, Weather.Kind.RAIN)
+	assert_eq(trip.pavilion(), {})
+	trip.journey.distance = trip.journey.place_distances()["menglu"]
+	assert_eq(trip.pavilion()["at"], "menglu")
+	assert_true(trip.surroundings()["rain"])
+	trip.sit_down()
+	assert_false(trip.surroundings()["rain"])
+	assert_eq(trip.surroundings()["wind"], 0.0)
+	assert_string_contains(str(trip.log.entries), "孟祿亭")
+	var stopped := {"pace": Journey.Pace.STOP}
+	var standing := _after({}, 60, _around(stopped), [], {"stamina": 30.0}).stamina
+	var seated := _after({}, 60, _around({"pace": Journey.Pace.STOP, "resting": true}), [], {"stamina": 30.0}).stamina
+	assert_almost_eq(seated - 30.0, (standing - 30.0) * HikerState.SEATED, 0.1)

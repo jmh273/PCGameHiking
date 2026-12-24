@@ -46,6 +46,10 @@ func _init(network: RouteNetwork, journey_plan: Array, start_clock := 480.0) -> 
 ## 從某條線上的一點出發。站在線的終點時面向回程,站在岔路時先選方向。
 func start_at(on_line: String, at: float) -> void:
 	_follow(route.line_plan(on_line))
+	pace = Pace.STOP
+	course = []
+	going_to = ""
+	choosing = ""
 	distance = clampf(at, 0.0, total_length)
 	heading = -1 if distance > total_length - 0.5 else 1
 	for step: Dictionary in plan:

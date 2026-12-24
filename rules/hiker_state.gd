@@ -10,6 +10,8 @@ const DOWNHILL := 0.6
 ## 每分鐘的基本變化量。
 const DRAIN := 0.19
 const REST := 0.25
+## 坐在涼亭裡休息時,體力恢復的倍率。
+const SEATED := 1.6
 const SICKNESS := 0.19
 const CHILL := 0.0045
 const LOW_STAMINA := 25.0
@@ -32,7 +34,7 @@ var exhausted := false
 var rescue := ""
 
 
-## around:pace、climbing、elevation、temperature、wind、rain。
+## around:pace、climbing、elevation、temperature、wind、rain、fog、resting(坐在涼亭裡,可省略)。
 func tick(around: Dictionary, gear: Gear) -> void:
 	var pace: int = around["pace"]
 	var moving := pace != Journey.Pace.STOP
@@ -100,7 +102,7 @@ func _update_stamina(around: Dictionary, moving: bool, effort: float, gear: Gear
 		drain *= 1.0 + maxf(0.0, around["wind"] - 8.0) * 0.02
 		stamina -= drain
 	else:
-		stamina += REST * 0.4 if water < LOW_WATER or energy < LOW_ENERGY else REST
+		stamina += (REST * 0.4 if water < LOW_WATER or energy < LOW_ENERGY else REST) * (SEATED if around.get("resting", false) else 1.0)
 	stamina = clampf(stamina, 0.0, 100.0)
 	if stamina <= 0.0:
 		exhausted = true

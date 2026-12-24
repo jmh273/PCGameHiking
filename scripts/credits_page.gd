@@ -20,7 +20,7 @@ func show_entries(entries: Array) -> void:
 		child.free()
 	for entry: Dictionary in entries:
 		var label := Label.new()
-		label.text = "%s\n%s\n%s" % [entry["name"], entry["author"], entry["license"]]
+		label.text = "%s\n%s\n%s\n%s" % [entry["name"], entry["author"], entry["license"], entry["source"]]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		%List.add_child(label)
 

@@ -45,6 +45,10 @@ func before_each() -> void:
 	hud.show_all = false
 	hud._sights.seen.clear()
 	hud._walk_on = false
+	hud._card_wait = 0.0
+	game._rest.cancel()
+	game.expedition.resting = false
+	game.expedition.exploring = false
 	hud.get_node("%Card").visible = false
 	hud.get_node("%PeaksButton").button_pressed = false
 	game.expedition.weather.hours.fill(Weather.Kind.CLEAR)
@@ -272,7 +276,7 @@ func test_fork_choices_and_side_trail_bar():
 	assert_eq(_ways().size(), 3)
 	assert_string_starts_with(_ways()[0], "玉山主峰  8.2K")
 	assert_string_starts_with(_ways()[1], "塔塔加登山口  2.7K")
-	assert_string_starts_with(_ways()[2], "玉山前峰  0.8K  1 小時")
+	assert_string_starts_with(_ways()[2], "登上玉山前峰  0.8K  1 小時")
 	hud.get_node("%WayRows").get_child(2).pressed.emit()
 	assert_eq(journey.line, "front")
 	assert_false(hud.get_node("%Ways").visible)
@@ -296,40 +300,152 @@ func test_retreat_lists_exits_then_goes_straight_down():
 	assert_eq(journey.pace, Journey.Pace.NORMAL)
 
 
-func test_observe_stops_shows_text_and_walks_on():
-	assert_false(hud.get_node("%ObserveButton").disabled, "登山口的早晨")
-	game.jump_to(journey.place_distances()["white_forest"])
+func test_side_trail_is_offered_before_and_after_the_fork():
+	var fork: float = journey.place_distances()["front_fork"]
+	for offset: float in [-120.0, 120.0]:
+		journey._follow(journey.route.line_plan("main"))
+		journey.going_to = ""
+		game.jump_to(fork + offset)
+		hud.set_pace(Journey.Pace.NORMAL)
+		hud.refresh(0.0)
+		assert_eq(_ways().size(), 1)
+		assert_string_starts_with(_ways()[0], "登上玉山前峰")
+		hud.get_node("%WayRows").get_child(0).pressed.emit()
+		for i in 400:
+			game.expedition.state = HikerState.new()
+			game.expedition.advance(1.0)
+		assert_eq(journey.line, "front")
+		assert_true(journey.at_end(), "一路走到山頂")
+		assert_has(game.expedition.peaks, "front_peak")
+	journey._follow(journey.route.line_plan("main"))
+	game.jump_to(fork + 200.0)
+	hud.refresh(0.0)
+	assert_false(hud.get_node("%Ways").visible)
+
+
+func test_keys_walk_up_to_the_front_peak():
+	hud.choose_control(true)
 	hud.set_pace(Journey.Pace.FAST)
-	var before: int = game.expedition.result()["score"]
-	var names := {}
-	while not hud._sight.is_empty():
-		names[hud.get_node("%Sight").text] = true
+	game.jump_to(journey.place_distances()["front_fork"] - 100.0)
+	hud.refresh(0.0)
+	hud.get_node("%WayRows").get_child(0).pressed.emit()
+	for i in 900:
+		game.expedition.state = HikerState.new()
+		_steer(1, 0, 1.0)
+		if journey.line == "front" and journey.at_end():
+			break
+	assert_eq(journey.line, "front")
+	assert_true(journey.at_end())
+
+
+func _rest_for(seconds: float) -> void:
+	for i in int(seconds * 20.0):
+		game._rest_a_while(0.05)
+		game._update_view(0.05)
+
+
+func test_walks_into_each_pavilion_sits_and_comes_back():
+	var button: Button = hud.get_node("%RestButton")
+	var hiker: Node3D = game.get_node("%Hiker")
+	var terrain: TerrainData = game.get_node("%Terrain").data
+	assert_false(button.visible)
+	for building: Dictionary in journey.route.buildings.filter(func(b): return b["kind"].begins_with("pavilion")):
+		game.jump_to(journey.place_distances()[building["at"]] - 20.0)
+		hud.set_pace(Journey.Pace.NORMAL)
+		hud.refresh(0.0)
+		assert_true(button.visible)
 		_key(KEY_E)
 		assert_eq(journey.pace, Journey.Pace.STOP)
-		assert_true(hud.get_node("%Card").visible)
-		assert_true(hud.get_node("%CardNew").visible)
-		assert_gt(hud.get_node("%CardText").text.length(), 20)
-	assert_true(names.has("初見主峰"), "主峰在東邊看得到")
-	assert_gt(names.size(), 1, "同一處可以接著看下一個")
-	assert_true(hud.get_node("%ObserveButton").disabled, "看完就停用")
-	assert_true(hud.get_node("%ObserveButton").visible)
+		assert_true(hud.get_node("%TurnButton").disabled)
+		var lowest := INF
+		for i in 60:
+			_rest_for(0.5)
+			if game._rest.sitting == 0.0:
+				lowest = minf(lowest, hiker.position.y - terrain.height_at(hiker.position.x, hiker.position.z))
+		assert_gt(lowest, -0.15, "不會陷進地面")
+		assert_true(game._rest.seated)
+		assert_true(game.expedition.resting)
+		assert_almost_eq(journey.distance, journey.place_distances()[building["at"]], 0.01)
+		var pavilion: Node3D = game.get_node("%Works").get_node(building["kind"])
+		assert_lt((pavilion.position - hiker.position).slide(Vector3.UP).length(), 3.6, "在亭子裡")
+		var there := journey.distance
+		hud.get_node("%NormalButton").pressed.emit()
+		_rest_for(20.0)
+		assert_false(game._rest.active)
+		assert_false(game.expedition.resting)
+		assert_eq(journey.distance, there)
+		assert_eq(journey.pace, Journey.Pace.NORMAL, "走回步道後繼續走")
+		assert_lt((hiker.position - journey.sample(there)["position"]).length(), 0.3)
+
+
+func test_sights_appear_with_photo_while_walking():
+	DirAccess.remove_absolute(Journal.path)
+	Journal.use(Journal.path, Journal.photo_folder)
+	game.jump_to(journey.place_distances()["white_forest"])
+	hud.set_pace(Journey.Pace.FAST)
+	hud.get_node("%Card").visible = false
+	hud._sights.seen.clear()
+	hud._card_wait = 0.0
+	var before: int = game.expedition.result()["score"]
+	var names := []
+	for i in 200:
+		var shown: bool = hud.get_node("%Card").visible
+		hud._update_sight(0.5)
+		if hud.get_node("%Card").visible and not shown:
+			names.append(hud.get_node("%CardName").text)
+			assert_not_null(hud.get_node("%CardPhoto").texture, names[-1])
+			assert_gt(hud.get_node("%CardText").text.length(), 20)
+			assert_true(hud.get_node("%CardNew").visible)
+	assert_has(names, "初見主峰", "主峰在東邊看得到")
+	assert_gt(names.size(), 1, "一張接一張")
+	assert_false(hud.get_node("%Card").visible, "自己收起來")
+	assert_eq(journey.pace, Journey.Pace.FAST, "不停下腳步")
+	assert_eq(game.expedition.result()["score"], before)
+	assert_true(Journal.has_seen("first_main_peak"))
+	hud._sights.seen.clear()
+	hud._card_wait = 0.0
+	hud._update_sight(0.0)
+	assert_false(hud.get_node("%CardNew").visible, "看過的不算新發現")
 	hud.get_node("%CardButton").pressed.emit()
 	assert_false(hud.get_node("%Card").visible)
-	assert_eq(journey.pace, Journey.Pace.FAST, "恢復原本的步調")
-	assert_eq(game.expedition.result()["score"], before)
-	assert_true(Journal.has_seen("first_main_peak"), "當下就存進日誌")
-	hud._sights.seen.clear()
+
+
+func test_map_moves_to_another_place_while_exploring():
+	var button: Button = hud.get_node("%MapButton")
 	hud.refresh(0.0)
-	hud.observe()
-	assert_false(hud.get_node("%CardNew").visible, "看過的不算新發現")
-
-
-func test_stopping_while_reading_does_not_walk_on():
-	hud.set_pace(Journey.Pace.NORMAL)
-	hud.observe()
-	hud.set_pace(Journey.Pace.STOP)
-	hud.close_card()
+	assert_true(button.disabled, "登山模式不能換地點")
+	game.expedition.exploring = true
+	_to_front_fork()
+	assert_eq(journey.choosing, "front_fork")
+	assert_false(button.disabled)
+	_key(KEY_G)
+	assert_true(get_tree().paused)
+	assert_eq(hud._map.get_node("%Map").chosen["line"], "main")
+	_key(KEY_ESCAPE)
+	assert_false(get_tree().paused)
+	assert_eq(journey.choosing, "front_fork", "返回不改變位置")
+	button.pressed.emit()
+	hud._map.get_node("%Map").choose("north", 700.0)
+	hud._map._go()
+	assert_false(get_tree().paused)
+	assert_null(hud._map)
+	assert_eq(journey.line, "north")
+	assert_almost_eq(journey.distance, 700.0, 0.1)
 	assert_eq(journey.pace, Journey.Pace.STOP)
+	assert_eq(journey.choosing, "")
+	assert_lt((game.get_node("%Hiker").position - journey.sample(game.cut.shown(700.0))["position"]).length(), 0.5)
+	assert_eq(hud.get_node("%LineName").text, "北峰支線")
+
+
+func test_one_button_switches_control():
+	var button: Button = hud.get_node("%ControlButton")
+	assert_eq(button.text, "自動")
+	button.pressed.emit()
+	assert_true(hud.keyboard)
+	assert_eq(button.text, "鍵盤")
+	_key(KEY_M)
+	assert_false(hud.keyboard)
+	assert_eq(button.text, "自動")
 
 
 func test_peak_names_from_the_summit():
@@ -460,7 +576,7 @@ func _steer(forward: int, turn: int, seconds: float) -> void:
 
 
 func test_keys_walk_turn_and_step_back():
-	hud.get_node("%KeysButton").pressed.emit()
+	hud.get_node("%ControlButton").pressed.emit()
 	assert_true(hud.get_node("%StopButton").disabled)
 	game.jump_to(500.0)
 	hud.get_node("%FastButton").pressed.emit()
@@ -531,21 +647,6 @@ func test_holding_forward_never_turns_back_by_itself():
 		assert_eq(journey.heading, heading)
 		assert_true(journey.at_end(), "走完整條主線,停在 %.0f" % journey.distance)
 	gut.p("面向與步道方向最大的落差(cos):%.2f" % worst)
-
-
-func test_card_needs_a_fresh_key_press():
-	hud.choose_control(true)
-	_steer(1, 0, 0.2)
-	hud.observe()
-	assert_true(hud.get_node("%Card").visible)
-	var there := journey.distance
-	_steer(1, 0, 0.5)
-	assert_true(hud.get_node("%Card").visible, "按住不放時描述還在")
-	assert_eq(journey.distance, there)
-	_steer(0, 0, 0.1)
-	_steer(1, 0, 0.5)
-	assert_false(hud.get_node("%Card").visible)
-	assert_gt(journey.distance, there)
 
 
 func test_drone_flies_only_from_summits():

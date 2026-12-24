@@ -76,6 +76,17 @@ func hold(amount: float) -> void:
 	_joints["pole1"].visible = false
 
 
+## 坐下,amount 為 0 到 1。每次 stride 之後呼叫;背包卸在身旁的長椅上。
+func sit(amount: float) -> void:
+	for side: int in [-1, 1]:
+		_joints["thigh%d" % side].rotation.x = lerpf(_joints["thigh%d" % side].rotation.x, 1.5, amount)
+		_joints["shin%d" % side].rotation.x = lerpf(_joints["shin%d" % side].rotation.x, -1.5, amount)
+		_joints["arm%d" % side].rotation.x = lerpf(_joints["arm%d" % side].rotation.x, 0.45, amount)
+		if amount > 0.0:
+			_joints["pole%d" % side].visible = false
+	_joints["Pack"].position = Vector3(0.62, -0.32, -0.12) * amount
+
+
 ## 右手掌上方的位置。
 func hand() -> Vector3:
 	return _joints["forearm1"].global_transform * Vector3(0, -0.30, -0.03) + Vector3.UP * 0.10

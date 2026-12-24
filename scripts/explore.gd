@@ -1,25 +1,39 @@
 extends Control
-## 探索模式:在地圖上選起點。
+## 探索模式:在地圖上選起點;途中也能打開來改選地點。
+
+## 途中選好地點。
+signal picked(line: String, distance: float)
+## 途中按了返回。
+signal closed
 
 const FOLDER := "res://data/yushan/"
 
 ## 上次選的位置,回到這一頁時沿用。
 static var _last := {}
+static var _route: RouteNetwork
+static var _terrain: TerrainData
+
+## 在途中打開:只回報選到的地點,不換場景。
+var inside := false
+## 途中打開時的目前位置 {line, distance}。
+var start := {}
 
 
 func _ready() -> void:
 	%BackButton.pressed.connect(_back)
 	%GoButton.pressed.connect(_go)
-	var route := RouteNetwork.load_file(FOLDER + "route.json")
-	var terrain := TerrainData.load_file(FOLDER + "terrain.bin")
-	if not route or not terrain:
+	if not _route or not _terrain:
+		_route = RouteNetwork.load_file(FOLDER + "route.json")
+		_terrain = TerrainData.load_file(FOLDER + "terrain.bin")
+	if not _route or not _terrain:
 		%PlaceName.text = "找不到遊戲資料,請重新解壓縮遊戲"
 		%GoButton.disabled = true
 		return
 	%Map.picked.connect(_refresh)
-	%Map.setup(route, terrain)
-	if not _last.is_empty():
-		%Map.choose(_last["line"], _last["distance"])
+	%Map.setup(_route, _terrain)
+	var at := start if inside else _last
+	if not at.is_empty():
+		%Map.choose(at["line"], at["distance"])
 	%GoButton.grab_focus()
 
 
@@ -42,9 +56,16 @@ func prepare() -> void:
 
 
 func _go() -> void:
+	if inside:
+		_last = %Map.chosen
+		picked.emit(_last["line"], _last["distance"])
+		return
 	prepare()
 	get_tree().change_scene_to_file("res://scenes/trail_game.tscn")
 
 
 func _back() -> void:
+	if inside:
+		closed.emit()
+		return
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

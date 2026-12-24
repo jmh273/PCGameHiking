@@ -8,6 +8,10 @@ const TIME_SCALE := TrailCut.TIME_SCALE
 const FADE := 0.4
 ## 鍵盤轉身的速度(弧度/秒)。
 const TURN_SPEED := 1.8
+## 坐下時身體降低的公尺數。
+const SEAT_DROP := 0.42
+## 坐在涼亭裡時,時間加快的倍率;探索模式不加快。
+const REST_SPEED := 5.0
 const FOLDER := "res://data/yushan/"
 
 var expedition: Expedition
@@ -27,6 +31,11 @@ var _turning := false
 var _spent := false
 ## 停在岔路後轉過身,代表要自己選方向。
 var _picking := false
+var _rest := RestStop.new()
+## 涼亭正面的方向,休息時鏡頭由外面看進亭子。
+var _rest_front := Vector3.FORWARD
+## 鏡頭轉到亭子正面的程度,0 到 1。
+var _rest_look := 0.0
 @onready var _drone: Drone = %Drone
 @onready var _camera: CameraRig = %Camera
 @onready var _hiker: Hiker = %Hiker
@@ -40,6 +49,8 @@ func _ready() -> void:
 	%Hud.view_chosen.connect(%Camera.set_view)
 	%Hud.control_chosen.connect(_switch_control)
 	%Hud.drone_called.connect(_launch)
+	%Hud.rest_called.connect(_enter_pavilion)
+	%Hud.place_picked.connect(move_to)
 	var route := RouteNetwork.load_file(FOLDER + "route.json")
 	var terrain := TerrainData.load_file(FOLDER + "terrain.bin")
 	if not TripSetup.gear:
@@ -78,7 +89,7 @@ func _ready() -> void:
 	%Weather.lamp = %Lamp
 	%Weather.ground = %Terrain.material
 	_apply_quality()
-	%Hud.setup(expedition, Sightings.new(Sightings.load_file(FOLDER + "sights.json"), TripSetup.seed_value), terrain, _drone)
+	%Hud.setup(expedition, Sightings.new(Sightings.load_file(FOLDER + "sights.json"), TripSetup.seed_value), terrain, _drone, _rest)
 	%Hud.visible = true
 	%Loading.visible = false
 	_update_view(0.0)
@@ -91,7 +102,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if %Hud.keyboard:
 		steer(_axis(KEY_W, KEY_UP) - _axis(KEY_S, KEY_DOWN), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
-	expedition.advance(delta * TIME_SCALE / 60.0)
+	_rest_a_while(delta)
+	expedition.advance(delta * TIME_SCALE / 60.0 * (REST_SPEED if _rest.seated and not expedition.exploring else 1.0))
 	if _drone.flying:
 		_fly(delta)
 	_update_view(delta)
@@ -104,7 +116,9 @@ static func _axis(key: Key, other: Key) -> int:
 
 ## 鍵盤控制的一幀:forward 為 1 前進、-1 後退;turn 為 1 右轉、-1 左轉。
 func steer(forward: int, turn: int, delta: float) -> void:
-	if _drone.flying or expedition.is_over():
+	if forward != 0 and _rest.active:
+		_rest.leave()
+	if %Hud.busy() or expedition.is_over():
 		forward = 0
 		turn = 0
 	if _stepping != 0 and journey.pace == Journey.Pace.STOP:
@@ -121,8 +135,6 @@ func steer(forward: int, turn: int, delta: float) -> void:
 	# 行進方向只在開始走或轉身時決定,髮夾彎才不會自己掉頭。
 	if forward != _stepping or _turning:
 		_aim(_facing * forward)
-	if _stepping == 0:
-		%Hud.hide_card()
 	_stepping = forward
 	expedition.set_pace(%Hud.speed())
 
@@ -158,6 +170,44 @@ func _launch() -> void:
 	_hiker.stride(_at, false)
 	_hiker.hold(1.0)
 	_drone.launch(_hiker.hand(), _hiker.position, _facing, _camera.terrain)
+
+
+## 走到涼亭旁的步道,再走進亭子坐下。
+func _enter_pavilion() -> void:
+	var building := expedition.pavilion()
+	var points := PackedVector3Array([_hiker.position])
+	journey.distance = journey.place_distances()[building["at"]]
+	_locate()
+	points.append(journey.sample(_at)["position"])
+	var seat: Dictionary = %Works.seat(building["kind"])
+	points.append_array(seat["points"])
+	_rest_front = seat["front"]
+	_rest.begin(points, seat["facing"], _facing)
+
+
+func _rest_a_while(delta: float) -> void:
+	if not _rest.active:
+		return
+	_rest.advance(delta)
+	if _rest.seated:
+		expedition.sit_down()
+	else:
+		expedition.resting = false
+	if not _rest.active:
+		_facing = _rest.facing if %Hud.keyboard else _path_direction()
+		%Hud.rest_over()
+
+
+## 探索模式途中換到另一個地點。
+func move_to(line: String, distance: float) -> void:
+	_rest.cancel()
+	expedition.resting = false
+	journey.start_at(line, distance)
+	_stepping = 0
+	jump_to(journey.distance)
+	%Scenery.grow(3000)
+	_update_view(0.0)
+	%Hud.refresh(0.0)
 
 
 func _fly(delta: float) -> void:
@@ -234,12 +284,23 @@ func _update_view(delta: float) -> void:
 	if not %Hud.keyboard or _stepping != 0 and not _turning:   # 鍵盤控制下停著或轉身時,面向由玩家決定
 		_facing = _facing.slerp(way, 1.0 - exp(-delta * 3.0)).normalized() if _facing.dot(way) > -0.99 else way
 	var at: Vector3 = journey.sample(_at)["position"]
+	var facing := _facing
+	if _rest.active:
+		at = _rest.position + Vector3.DOWN * SEAT_DROP * _rest.sitting
+		facing = _rest.facing
 	_hiker.position = at
-	_hiker.basis = Basis.looking_at(_facing)
-	_hiker.stride(_at, journey.pace != Journey.Pace.STOP)
+	_hiker.basis = Basis.looking_at(facing)
+	if _rest.active:
+		_hiker.stride(_rest.walked, _rest.moving)
+	else:
+		_hiker.stride(_at, journey.pace != Journey.Pace.STOP)
 	_hiker.wear(expedition.gear.worn["raincoat"], expedition.gear.has("poles"))
 	_hiker.hold(_drone.held())
-	_camera.follow(at, _facing)
+	_hiker.sit(_rest.sitting if _rest.active else 0.0)
+	_rest_look = move_toward(_rest_look, 1.0 if _rest.active else 0.0, delta / 2.0) if delta > 0.0 else float(_rest.active)
+	if _camera.view != CameraRig.View.POV:
+		facing = _facing.rotated(Vector3.UP, _facing.signed_angle_to(-_rest_front, Vector3.UP) * smoothstep(0.0, 1.0, _rest_look))
+	_camera.follow(at, facing)
 	_camera.show_body(_drone.flying or _camera.view != CameraRig.View.POV)
 	if _drone.flying:
 		_camera.transform = _drone.view(_camera.transform)

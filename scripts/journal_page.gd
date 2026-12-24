@@ -72,6 +72,7 @@ func _add_label(box: Node, text: String, faint := false) -> Label:
 func _fill_sights() -> void:
 	_clear(%SightList)
 	%SightName.text = ""
+	%SightPhoto.texture = null
 	%SightWhere.text = ""
 	%SightText.text = ""
 	var sights := Sightings.load_file(FOLDER + "sights.json")
@@ -104,6 +105,7 @@ func _fill_sights() -> void:
 
 func _open_sight(sight: Dictionary, line: String) -> void:
 	%SightName.text = sight["name"]
+	%SightPhoto.texture = Sights.photo(sight["id"])
 	%SightWhere.text = "%s  %s  %s  看過 %d 次" % [sight["kind"], line, Sightings.hint(sight), Journal.times_seen(sight["id"])]
 	%SightText.text = sight["text"]
 

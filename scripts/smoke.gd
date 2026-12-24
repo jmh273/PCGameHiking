@@ -91,8 +91,8 @@ func _walk(menu: Node, shots: String) -> Dictionary:
 	await _shot(shots, "trail")
 	var hud := game.get_node("%Hud")
 	game.expedition.weather.hours.fill(Weather.Kind.CLEAR)
+	hud._card_wait = 0.0
 	hud.refresh(0.0)
-	hud.observe()
 	await _settle()
 	await _shot(shots, "sight")
 	hud.set_pace(Journey.Pace.NORMAL)
