@@ -148,3 +148,27 @@ func test_start_at_any_point_of_any_line():
 	journey.start_at("main", journey.place_distances()["front_fork"])
 	assert_eq(journey.choosing, "front_fork")
 	assert_eq(journey.options().size(), 3)
+
+
+func test_way_ahead_follows_heading_and_retreat():
+	var route_map := RouteNetwork.load_file("res://data/yushan/route.json")
+	var trip := Journey.new(route_map, route_map.line_plan("main"))
+	trip.distance = trip.place_distances()["paiyun"] + 50.0
+	var all := trip.ahead(trip.distance, INF)
+	assert_lt(all[0].distance_to(trip.current()["position"]), 0.01)
+	assert_lt(all[-1].distance_to(trip.sample(trip.total_length)["position"]), 0.01)
+	for i in range(1, all.size()):
+		if all[i].distance_to(all[i - 1]) > 25.0:
+			fail_test("第 %d 點跳太遠" % i)
+	trip.turn_around()
+	assert_lt(trip.ahead(trip.distance, INF)[-1].distance_to(trip.sample(0.0)["position"]), 0.01)
+	var near := trip.ahead(trip.distance, 100.0)
+	assert_lt(near[-1].distance_to(near[0]), 110.0)
+	trip._follow(route_map.line_plan("north"))
+	trip.heading = 1
+	trip.distance = 900.0
+	trip.go_to("trailhead")
+	var down := trip.ahead(trip.distance, INF)
+	assert_lt(down[0].distance_to(trip.current()["position"]), 0.01)
+	var start: Dictionary = Journey.new(route_map, route_map.line_plan("main")).sample(0.0)
+	assert_lt(down[-1].distance_to(start["position"]), 0.01, "撤退時標到登山口")

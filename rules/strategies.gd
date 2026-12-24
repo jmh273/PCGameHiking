@@ -83,7 +83,11 @@ static func _pick(trip: Expedition, strategy: Dictionary) -> Dictionary:
 		if option["target"] in strategy.get("peaks", []) and option["target"] not in trip.peaks:
 			return option
 	var next := "trailhead" if trip.peaks.has("summit") or strategy.get("skip_goal", false) else "summit"
-	return options.filter(func(o: Dictionary) -> bool: return o["target"] == next)[0]
+	for option: Dictionary in options:
+		if option["target"] == next:
+			return option
+	# 在支線山頂的岔路,先沿原路線回去。
+	return options.filter(func(o: Dictionary) -> bool: return o["line"] == trip.journey.line)[0]
 
 
 static func _should_retreat(trip: Expedition) -> bool:

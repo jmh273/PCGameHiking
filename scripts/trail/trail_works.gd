@@ -11,6 +11,12 @@ const SLATE := Color(0.46, 0.55, 0.68)
 const SEE := 260.0
 ## 涼亭長椅的高度。
 const BENCH := 0.47
+## 山頂的大型建物從遠處也看得到。
+const FAR := 4000.0
+## 氣象站的太陽能板:[建物座標的中心, 排數, 清出植物的半徑]。
+const SOLAR := [[Vector3(3.0, 0, -31.3), 3, 8.0], [Vector3(-3.7, 0, 14.5), 1, 8.0]]
+## 百葉箱(建物座標)。
+const SCREEN := Vector3(-28.5, 0, 26.0)
 ## 走進涼亭坐下的路徑(建物座標,正面為 -Z),最後一點是座位;坐著時面向 -X。
 const SEAT_PATHS := {
 	"pavilion": [Vector3(0.5, 0.12, -2.5), Vector3(0.7, 0.12, -0.4), Vector3(1.32, 0.12, -0.3)],
@@ -41,6 +47,7 @@ func build(view: TrailView) -> void:
 			"cliff": _build_cliff(trail, from, to)
 			"chain": _build_chain(trail, from, to)
 			"shelter": _build_shelter(trail, from, to)
+			"poles": _build_poles(trail, from, to)
 	for building: Dictionary in view.journey.route.buildings:
 		var node := Node3D.new()
 		node.name = building["kind"]
@@ -51,6 +58,8 @@ func build(view: TrailView) -> void:
 			"pavilion": _pavilion(node)
 			"pavilion_deck": _pavilion_deck(node)
 			"lodge": _lodge(node)
+			"station": _station(node)
+			"shrine": _shrine(node)
 	_place_beams()
 
 
@@ -59,6 +68,11 @@ func pads() -> Array[Vector3]:
 	var result: Array[Vector3] = []
 	for building: Dictionary in _view.journey.route.buildings:
 		result.append(Vector3(building["x"], building["z"], building["radius"]))
+		if building["kind"] == "station":
+			var node: Node3D = get_node("station")
+			for solar: Array in SOLAR:
+				var at: Vector3 = node.transform * solar[0]
+				result.append(Vector3(at.x, at.z, solar[2]))
 	return result
 
 
@@ -313,6 +327,146 @@ func _lodge(node: Node3D) -> void:
 	node.add_child(plate)
 
 
+## 玉山氣象站:淡色長屋、斜屋頂、東側白色矮牆,旁邊有太陽能板、風力塔與百葉箱。
+func _station(node: Node3D) -> void:
+	_box(node, Vector3(23.0, 5.0, 10.5), Vector3(0, -2.42, 0), "cliff")
+	_box(node, Vector3(19.0, 3.2, 7.6), Vector3(0, 1.65, 0), "pale")
+	var roof := PrismMesh.new()
+	roof.size = Vector3(8.8, 1.7, 20.0)
+	_mesh(node, roof, Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0, 4.1, 0)), "sheet")
+	for i in 7:
+		var x := -7.8 + i * 2.6
+		for z: float in [-3.8, 3.8]:
+			if i == 3 and z < 0.0:
+				_box(node, Vector3(1.3, 2.2, 0.12), Vector3(x, 1.15, z), "log")
+				continue
+			_box(node, Vector3(1.5, 1.1, 0.08), Vector3(x, 1.9, z), "white")
+			_box(node, Vector3(1.3, 0.9, 0.12), Vector3(x, 1.9, z), "glass")
+	for wall: Array in [[Vector3(0.25, 1.2, 9.0), Vector3(-11.3, 0.6, 0)], [Vector3(2.0, 1.2, 0.25), Vector3(-10.4, 0.6, -4.5)]]:
+		_box(node, wall[0], wall[1], "white")
+	var plate := _view._label("玉山氣象站", 72, 0.006)
+	_box(node, Vector3(2.9, 0.6, 0.08), Vector3(0, 2.75, -3.86), "metal")
+	plate.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 2.75, -3.92))
+	plate.add_to_group("boards")
+	node.add_child(plate)
+	for mast: Array in [[Vector3(7.5, 0, 5.2), 9.5], [Vector3(-3.0, 3.4, 1.0), 6.5]]:
+		var foot: Vector3 = node.transform * mast[0]
+		var top: Vector3 = foot + Vector3.UP * mast[1]
+		_beam(foot, top, 0.07, "white")
+		for drop: float in [0.3, 1.5]:
+			_beam(top - Vector3.UP * drop - node.basis.x * 0.9, top - Vector3.UP * drop + node.basis.x * 0.9, 0.035, "steel")
+	for solar: Array in SOLAR:
+		for row: int in solar[1]:
+			for column in 3:
+				var at: Vector3 = solar[0] + Vector3((column - 1) * 4.2, 0, (row - (solar[1] - 1) / 2.0) * 3.4)
+				_solar_panel(node, at)
+	var box := _on_ground(node, SCREEN)
+	_box(node, Vector3(0.9, 0.8, 0.8), box + Vector3.UP * 1.5, "white")
+	for x: float in [-0.35, 0.35]:
+		for z: float in [-0.3, 0.3]:
+			_box(node, Vector3(0.08, 1.6, 0.08), box + Vector3(x, 0.5, z), "white")
+	for part: Node in node.get_children():
+		if part is MeshInstance3D and part.visibility_range_end > 500.0:
+			part.visibility_range_end = FAR
+
+
+## 西山祠(山神祠):石砌平台、木欄杆,檜木本殿架高在台階上,屋頂前坡較長。
+func _shrine(node: Node3D) -> void:
+	const TOP := 0.75
+	_box(node, Vector3(5.0, 2.2, 4.6), Vector3(0, TOP - 1.1, 0.3), "slate")
+	for i in 3:   # 平台前的石階
+		_box(node, Vector3(1.5, TOP * (3 - i) / 3.0 + 0.8, 0.36), Vector3(0, TOP * (3 - i) / 6.0 - 0.4, -2.15 - i * 0.34), "cliff")
+	_box(node, Vector3(1.9, 0.25, 2.6), Vector3(0, TOP + 0.12, 0.6), "slate")
+	# 欄杆:正面留出入口,左右與後方圍住
+	for side: float in [-1.0, 1.0]:
+		for x: float in [0.85, 1.5, 2.3]:
+			_box(node, Vector3(0.17, 1.15 if x < 1.0 else 0.95, 0.17), Vector3(side * x, TOP + 0.5, -1.85), "cypress")
+		for y: float in [0.12, 0.4, 0.75]:
+			_box(node, Vector3(1.45, 0.11, 0.09), Vector3(side * 1.58, TOP + y, -1.85), "cypress")
+			_box(node, Vector3(0.09, 0.11, 4.2), Vector3(side * 2.3, TOP + y, 0.3), "cypress")
+		for z: float in [-0.5, 0.9, 2.4]:
+			_box(node, Vector3(0.15, 0.95, 0.15), Vector3(side * 2.3, TOP + 0.45, z), "cypress")
+	for y: float in [0.12, 0.4, 0.75]:
+		_box(node, Vector3(4.6, 0.11, 0.09), Vector3(0, TOP + y, 2.4), "cypress")
+	# 本殿:架高的小屋,門前有木階與兩根向拜柱
+	const FLOOR := TOP + 0.85
+	_box(node, Vector3(1.5, 0.12, 1.7), Vector3(0, FLOOR, 0.85), "cypress")
+	for x: float in [-0.55, 0.55]:
+		for z: float in [0.55, 1.55]:
+			_box(node, Vector3(0.14, 0.7, 0.14), Vector3(x, TOP + 0.5, z), "cypress")
+	_box(node, Vector3(1.25, 1.2, 1.2), Vector3(0, FLOOR + 0.62, 1.05), "cypress")
+	_box(node, Vector3(1.25, 0.7, 0.95), Vector3(0, TOP + 2.35, 1.05), "cypress")   # 屋頂下的山牆
+	_box(node, Vector3(1.25, 0.45, 0.35), Vector3(0, TOP + 2.85, 1.05), "cypress")
+	_box(node, Vector3(0.9, 1.0, 0.05), Vector3(0, FLOOR + 0.55, 0.43), "door")
+	_box(node, Vector3(0.03, 1.0, 0.07), Vector3(0, FLOOR + 0.55, 0.42), "cypress")
+	for i in 4:
+		_box(node, Vector3(0.85, 0.07, 0.2), Vector3(0, TOP + 0.36 + i * 0.16, -0.55 + i * 0.18), "cypress")
+	for x: float in [-0.78, 0.78]:
+		_box(node, Vector3(0.14, 1.95, 0.14), Vector3(x, TOP + 1.2, -0.6), "cypress")
+	_box(node, Vector3(2.0, 0.16, 0.13), Vector3(0, TOP + 1.95, -0.6), "cypress")
+	_mesh(node, _nagare_roof(), Transform3D(Basis.IDENTITY, Vector3(0, TOP, 0)), "copper", FAR)
+	_box(node, Vector3(2.75, 0.16, 0.24), Vector3(0, TOP + 3.3, 1.05), "copper")
+	for side: float in [-1.0, 1.0]:   # 屋脊兩端上翹
+		_mesh(node, _beam_box(Vector3(0.42, 0.13, 0.22)), Transform3D(Basis(Vector3.BACK, side * 0.45), Vector3(side * 1.5, TOP + 3.38, 1.05)), "copper")
+
+
+static func _beam_box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+
+## 流造屋頂:剖面沿 Z,前坡(-Z)長而微翹,後坡短。
+static func _nagare_roof() -> ArrayMesh:
+	const HALF := 1.4
+	const THICK := 0.13
+	var profile: Array[Vector2] = [Vector2(-1.35, 2.18), Vector2(-0.8, 2.32), Vector2(-0.1, 2.58), Vector2(0.55, 2.92), Vector2(1.05, 3.28), Vector2(1.5, 2.88), Vector2(2.05, 2.55)]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)
+	for i in profile.size() - 1:
+		var a := profile[i]
+		var b := profile[i + 1]
+		var corners: Array[Vector3] = []
+		for drop: float in [0.0, THICK]:
+			for x: float in [-HALF, HALF]:
+				corners.append(Vector3(x, a.y - drop, a.x))
+				corners.append(Vector3(x, b.y - drop, b.x))
+		# 上、下、左、右、前、後
+		for quad: Array in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]:
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				tool.add_vertex(corners[quad[k]])
+	tool.generate_normals()
+	return tool.commit()
+
+
+## 朝南傾斜的太陽能板,中心離地約 1 公尺。
+func _solar_panel(node: Node3D, at: Vector3) -> void:
+	var center := _on_ground(node, at) + Vector3.UP * 1.1
+	var frame := BoxMesh.new()
+	frame.size = Vector3(4.0, 0.08, 2.6)
+	_mesh(node, frame, Transform3D(Basis(Vector3.RIGHT, -0.4), center), "solar")
+	for x: float in [-1.6, 1.6]:
+		_box(node, Vector3(0.09, 2.6, 0.09), center + Vector3(x, -1.3, 0), "steel")
+
+
+## 建物座標的一點放到地面上。
+func _on_ground(node: Node3D, at: Vector3) -> Vector3:
+	var there := node.transform * at
+	return Vector3(at.x, terrain.height_at(there.x, there.z) - node.position.y, at.z)
+
+
+## 引路的紅白桿,每 7 公尺一支,立在下坡側。
+func _build_poles(trail: Journey, from: float, to: float) -> void:
+	var at := from
+	while at <= to:
+		var base := TrailView.beside(trail, at, -uphill(trail, at) * 0.95)
+		_beam(base - Vector3.UP * 0.8, base, 0.035, "white")
+		for i in 5:
+			_beam(base + Vector3.UP * 0.4 * i, base + Vector3.UP * 0.4 * (i + 1), 0.035, "signal" if i % 2 == 0 else "white")
+		at += 7.0
+
+
 func _box(parent: Node3D, size: Vector3, at: Vector3, material: String) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
@@ -410,6 +564,15 @@ func _prepare_materials() -> void:
 	_materials["steel"] = _plain(STEEL, 0.55)
 	_materials["chain"] = _plain(Color(0.42, 0.42, 0.40), 0.5)
 	_materials["metal"] = _plain(Color(0.16, 0.22, 0.20), 0.6)
+	_materials["cypress"] = _wood(Color(0.42, 0.25, 0.15), 0.8)
+	_materials["door"] = _plain(Color(0.10, 0.055, 0.035), 0.8)
+	_materials["copper"] = _plain(Color(0.13, 0.12, 0.12), 0.6)
+	_materials["copper"].cull_mode = BaseMaterial3D.CULL_DISABLED
+	_materials["pale"] = _plain(Color(0.48, 0.52, 0.50), 0.85)
+	_materials["sheet"] = _plain(Color(0.40, 0.48, 0.48), 0.5)
+	_materials["white"] = _plain(Color(0.58, 0.59, 0.57), 0.8)
+	_materials["signal"] = _plain(Color(0.70, 0.06, 0.05), 0.7)
+	_materials["solar"] = _plain(Color(0.06, 0.09, 0.17), 0.25)
 	_materials["glass"] = _plain(Color(0.10, 0.13, 0.15), 0.2)
 
 

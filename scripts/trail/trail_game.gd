@@ -59,6 +59,7 @@ func _ready() -> void:
 	%Hud.drone_called.connect(_launch)
 	%Hud.rest_called.connect(_enter_pavilion)
 	%Hud.place_picked.connect(move_to)
+	%Hud.guide_toggled.connect(_show_guide)
 	var route := RouteNetwork.load_file(FOLDER + "route.json")
 	var terrain := TerrainData.load_file(FOLDER + "terrain.bin")
 	if not TripSetup.gear:
@@ -110,11 +111,23 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	steer(_axis(KEY_W, KEY_UP) - _axis(KEY_S, KEY_DOWN), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
 	_rest_a_while(delta)
-	expedition.advance(delta * TIME_SCALE / 60.0 * (REST_SPEED if _rest.seated and not expedition.exploring else 1.0))
+	expedition.advance(delta * TIME_SCALE / 60.0 * _time_rate())
 	if _drone.flying:
 		_fly(delta)
 	_update_view(delta)
 	%Hud.refresh(delta)
+
+
+## 遊戲時間的倍率:坐在涼亭裡加快,走在整段走完的路段時放慢。
+func _time_rate() -> float:
+	if _rest.seated and not expedition.exploring:
+		return REST_SPEED
+	return 1.0 if journey.pace == Journey.Pace.STOP else (_cuts[journey.line] as TrailCut).time_rate(journey.distance)
+
+
+func _show_guide(on: bool) -> void:
+	%Guide.visible = on
+	%Guide.follow(journey, _at)
 
 
 static func _axis(key: Key, other: Key) -> int:
@@ -208,13 +221,17 @@ func _launch() -> void:
 func _enter_pavilion() -> void:
 	var building := expedition.pavilion()
 	var points := PackedVector3Array([_hiker.position])
+	var from := _at
 	journey.distance = journey.place_distances()[building["at"]]
 	_locate()
+	for i in range(1, int(absf(_at - from) / 2.0) + 1):   # 沿步道走,不直接切過山坡
+		points.append(journey.sample(move_toward(from, _at, i * 2.0))["position"])
 	points.append(journey.sample(_at)["position"])
+	var gate := points.size() - 1
 	var seat: Dictionary = %Works.seat(building["kind"])
 	points.append_array(seat["points"])
 	_rest_front = seat["front"]
-	_rest.begin(points, seat["facing"], _facing)
+	_rest.begin(points, gate, seat["facing"], _facing)
 
 
 func _rest_a_while(delta: float) -> void:
@@ -339,6 +356,7 @@ func _update_view(delta: float) -> void:
 		_drone.hide_near(_camera.position)
 	%Crowd.move(%Trail.trails[journey.line], _at, journey.clock, expedition.current_weather(), _camera.position, delta)
 	%Scenery.focus = _drone.position if _drone.flying else at
+	%Guide.follow(journey, _at)
 	%Weather.show_weather(expedition.current_weather(), journey.clock, at, expedition.gear.has("headlamp"), delta)
 
 

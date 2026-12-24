@@ -95,6 +95,26 @@ func test_side_lines_join_the_fork_and_reach_the_peak():
 		assert_almost_eq(_highest_near(top["position"].x, top["position"].z), item[3], 12.0, item[0])
 
 
+## 三條公開 GPS 軌跡在岔路後 200 公尺各降 117 到 121 公尺,見 docs/yushan-gps-check.md。
+func test_descent_from_the_north_fork_matches_gps():
+	var trail := Journey.new(route, route.line_plan("north"))
+	assert_almost_eq(trail.sample(0.0)["position"].y - trail.sample(200.0)["position"].y, 120.0, 8.0)
+
+
+func test_shrine_is_a_short_marked_estimate_from_the_west_peak():
+	var line: Dictionary = route.lines.filter(func(l: Dictionary) -> bool: return l["id"] == "shrine")[0]
+	assert_true(line.get("approximate", false), "路徑為推估")
+	var west := Journey.new(route, route.line_plan("west"))
+	var trail := Journey.new(route, route.line_plan("shrine"))
+	assert_lt(trail.sample(0.0)["position"].distance_to(west.sample(west.total_length)["position"]), 0.5)
+	assert_between(trail.total_length, 100.0, 150.0)
+	var shrine: Dictionary = route.buildings.filter(func(b: Dictionary) -> bool: return b["kind"] == "shrine")[0]
+	var end: Vector3 = trail.sample(trail.total_length)["position"]
+	assert_between(Vector2(end.x - shrine["x"], end.z - shrine["z"]).length(), 3.5, 8.0, "停在祠前")
+	var way := (end - (trail.sample(trail.total_length - 3.0)["position"] as Vector3)).slide(Vector3.UP).normalized()
+	assert_gt(way.dot(Vector3(shrine["x"] - end.x, 0, shrine["z"] - end.z).normalized()), 0.9, "面向小祠")
+
+
 func test_unverified_places_are_marked():
 	var approximate := route.places.filter(func(p): return p["approximate"]).map(func(p): return p["name"])
 	assert_eq(approximate, ["大峭壁", "圓柏與碎石坡", "風口"])

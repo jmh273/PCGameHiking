@@ -21,6 +21,7 @@
 | N | [晰誌 西峰與西山祠(2024-04)](https://zomalyu.com/2024/04/02/mount-jade-west-peak/) |
 | O | [A Collection of Mediocrity 前五峰(2011-11)](http://merelymediocre.blogspot.com/2011/11/blog-post_20.html) |
 | P | [健行筆記 玉山主峰步道](https://hiking.biji.co/index.php?q=trail&act=detail&id=299) |
+| Q | [維基百科 西山神社](https://zh.wikipedia.org/wiki/西山神社) |
 
 每處風光用到的代號記在資料的 `refs`。帶 `sees` 的,由測試依地形資料確認該處真的看得到那些山頭。
 
@@ -77,6 +78,7 @@
 | 草坡回望 | [Yu Shan National Park ChuLuck05](https://commons.wikimedia.org/wiki/File:Yu_Shan_National_Park_ChuLuck05.jpg) | 玉山國家公園 |
 | 午後的雲霧 | [Abies kawakamii Yushan 3](https://commons.wikimedia.org/wiki/File:Abies_kawakamii_Yushan_3.jpg) | 玉山國家公園 |
 | 林中的山神祠 | [玉山西峰](https://commons.wikimedia.org/wiki/File:%E7%8E%89%E5%B1%B1%E8%A5%BF%E5%B3%B0.jpg) | 玉山國家公園 |
+| 從前的西山祠 | [Seizan Shrine（2）](https://commons.wikimedia.org/wiki/File:Seizan_Shrine%EF%BC%882%EF%BC%89.jpg) | 玉山西峰,1934 至 1945 年間 |
 | 風停的地方 | [Abies kawakamii forest](https://commons.wikimedia.org/wiki/File:Abies_kawakamii_forest.jpg) | 玉山國家公園 |
 | 染橘的主峰 | [Yushan main east peak+Huang Chung Yu黃中佑+9030](https://commons.wikimedia.org/wiki/File:Yushan_main_east_peak%2BHuang_Chung_Yu%E9%BB%83%E4%B8%AD%E4%BD%91%2B9030.png) | 玉山國家公園 |
 | 鈔票上的玉山 | [玉山主峰 04](https://commons.wikimedia.org/wiki/File:%E7%8E%89%E5%B1%B1%E4%B8%BB%E5%B3%B0_04.jpg) | 玉山國家公園 |

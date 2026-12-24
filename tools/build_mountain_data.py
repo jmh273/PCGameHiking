@@ -102,7 +102,7 @@ def chain(ways):
 
 
 def smooth_profile(raw, max_grade):
-    half = int(3 * SMOOTH / STEP)
+    half = min(int(3 * SMOOTH / STEP), len(raw) - 1)   # 很短的線用較小的視窗
     kernel = np.exp(-0.5 * (np.arange(-half, half + 1) * STEP / SMOOTH) ** 2)
     # 端點以奇對稱延伸,起點與山頂的高程不變。
     padded = np.r_[2*raw[0] - raw[half:0:-1], raw, 2*raw[-1] - raw[-2:-half-2:-1]]
@@ -174,7 +174,10 @@ def main():
         """依里程標示校正一條線,並取樣成等距的點。start:支線在岔路上的起點 (x, z, 高程)。"""
         s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]
         points = [(0.0, 0.0, "岔路")] if start else []
-        for km, node, name in sorted(marks):
+        for km, node, name in sorted(marks, key=lambda m: m[0]):
+            if node is None:   # 線的終點
+                points.append((km, float(s[-1]), name))
+                continue
             off, along = nearest(*at(node), x, z, s)
             if off[0] > MAX_OFFSET:
                 fail(f"{name} 距離步道 {off[0]:.0f} m,超過 {MAX_OFFSET:.0f} m")
@@ -196,19 +199,23 @@ def main():
 
     def marks_of(line, milestones):
         return ([(float(km), node, f"{km}K 里程樁") for km, node in milestones.items()]
-                + [(p["km"], p["osm"], p["name"]) for p in config["places"] if "osm" in p and p.get("line", "main") == line])
+                + [(p["km"], None if p.get("line_end") else p["osm"], p["name"]) for p in config["places"] if "osm" in p and p.get("line", "main") == line])
 
     main_line = survey(config["main"], *trace(chain([way(w) for w in config["main_ways"]])), marks_of("main", config["milestones"]))
     lines = {"main": main_line}
     place_by_id = {p["id"]: p for p in config["places"]}
     for side in config["side_lines"]:
-        c = float(np.interp(place_by_id[side["from"]]["km"], main_line["km"], main_line["s"]))
-        sx, sz, sh = (float(np.interp(c, main_line["s"], main_line[w])) for w in "xzh")
-        x, z = trace(way(side["way"]))
+        origin = place_by_id[side["from"]]; parent = lines[origin.get("line", "main")]   # 支線也能由另一條支線分出,資料中排在它後面
+        c = float(np.interp(origin["km"], parent["km"], parent["s"]))
+        sx, sz, sh = (float(np.interp(c, parent["s"], parent[w])) for w in "xzh")
+        if "path" in side:   # 沒有測繪資料,依地形推估的 TWD97 座標
+            x, z = np.array(side["path"], float).T; x, z = x - e0, n1 - z
+        else:
+            x, z = trace(way(side["way"]))
         if np.hypot(x[-1] - sx, z[-1] - sz) < np.hypot(x[0] - sx, z[0] - sz):
             x, z = x[::-1], z[::-1]
         if np.hypot(x[0] - sx, z[0] - sz) > MAX_OFFSET:
-            fail(f"{side['name']} 沒有接到主線")
+            fail(f"{side['name']} 沒有接到岔路")
         if np.hypot(x[0] - sx, z[0] - sz) > 0.01:
             x, z = np.r_[sx, x], np.r_[sz, z]
         lines[side["id"]] = survey(side, x, z, marks_of(side["id"], side["milestones"]), (sx, sz, sh))
@@ -217,6 +224,12 @@ def main():
     pads = []
     for b in config["buildings"]:
         place = place_by_id[b["at"]]; line = lines[place.get("line", "main")]
+        if "lat" in b:   # 有實際座標的建物,高程比旁邊的步道高 rise
+            x, z = (float(q) for q in local(b["lat"], b["lon"]))
+            along = nearest(x, z, line["x"], line["z"], line["s"])[1][0]
+            y = float(np.interp(along, line["s"], line["h"])) + b["rise"]
+            pads.append({"at": b["at"], "kind": b["kind"], "radius": b["radius"], "x": round(x, 2), "y": round(y, 2), "z": round(z, 2), "facing": b["facing"]})
+            continue
         c = float(np.interp(place["km"], line["km"], line["s"]))
         v = lambda w, s: float(np.interp(s, line["s"], line[w]))
         dx, dz = v("x", c + 3) - v("x", c - 3), v("z", c + 3) - v("z", c - 3)
@@ -258,6 +271,8 @@ def main():
             off = np.hypot(fx.ravel() - pad["x"], fz.ravel() - pad["z"])
             t = np.clip((off - pad["radius"] - 3) / 8, 0, 1)
             t[dd < 1.0] = 1.0
+            if pad["kind"] == "station":   # 平台與步道不等高,靠步道側漸變
+                t = np.maximum(t, 1 - np.clip((dd - CORE) / 4, 0, 1))
             carved = (pad["y"] - 0.1) * (1 - t) + carved * t
         carved = expose_trail(carved, fine, grid.shape, list(lines.values()))
     u16 = lambda a: np.round(np.asarray(a) * SCALE).astype("<u2").tobytes()
@@ -300,7 +315,7 @@ def main():
         ln = np.hypot(gx - bx, gz - bz)
         branches.append({k: b[k] for k in ("at", "name", "open", "line") if k in b}
                         | {"direction": [round(float((gx - bx) / ln), 3), round(float((gz - bz) / ln), 3)]})
-    route = {"id": config["id"], "name": config["name"], "lines": [{"id": i, "name": line["name"]} for i, line in lines.items()],
+    route = {"id": config["id"], "name": config["name"], "lines": [{"id": i, "name": line["name"]} | ({"approximate": True} if line.get("approximate") else {}) for i, line in lines.items()],
              "places": places,
              "sections": config["sections"], "features": [f | {"approximate": "osm" not in f} for f in config["features"]], "buildings": pads, "segments": segments, "branches": branches}
     route["peaks"] = []   # 辨識山頭用,高程取現場標示

@@ -418,6 +418,15 @@ focus_mode = 0
 theme_type_variation = &"StepButton"
 text = "地圖"
 
+[node name="GuideButton" type="Button" parent="Tools/Groups/Look/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "路線"
+
 [node name="Clothes" type="PanelContainer" parent="Tools/Groups"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("group")

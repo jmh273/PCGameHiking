@@ -173,6 +173,8 @@ func _build_peak(place: Dictionary, trail: Journey) -> void:
 	var distance := trail.total_length
 	var way := direction(trail, distance)
 	var base: Vector3 = trail.sample(distance)["position"] + way * 1.5
+	if journey.route.has_choice(place["id"]):   # 山頂還有路往前走時,石碑立在路旁
+		base = beside(trail, distance, -1.7)
 	var stone := BoxMesh.new()
 	stone.size = Vector3(0.62, 1.7, 0.3)
 	_add_mesh(stone, Color(0.50, 0.49, 0.47), Transform3D(Basis.looking_at(way), base + Vector3.UP * 0.55))

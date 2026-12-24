@@ -25,7 +25,8 @@
     {"id":"summit","name":"玉山主峰","km":10.9,"osm":3428095932,"kind":"scene","goal":true,"fork":true,"height":3952},
     {"id":"vajra_rock","line":"front","name":"金剛岩觀景點","km":0.34,"osm":8234410615,"kind":"scene"},
     {"id":"front_peak","line":"front","name":"玉山前峰","km":0.8,"osm":625249201,"kind":"scene","peak":true,"height":3239},
-    {"id":"west_peak","line":"west","name":"玉山西峰","km":2.2,"osm":3355904061,"kind":"scene","peak":true,"height":3518},
+    {"id":"west_peak","line":"west","name":"玉山西峰","km":2.2,"osm":3355904061,"kind":"scene","fork":true,"peak":true,"height":3518},
+    {"id":"west_shrine","line":"shrine","name":"山神祠","km":0.1,"osm":3428095931,"line_end":true,"kind":"scene"},
     {"id":"batongguan_fork","line":"north","name":"八通關岔路","km":0.18,"osm":3355931890,"kind":"fork"},
     {"id":"north_peak","line":"north","name":"玉山北峰","km":1.9,"osm":625239452,"kind":"scene","peak":true,"height":3858}
   ],
@@ -43,7 +44,9 @@
     {"id":"west","name":"西峰支線","from":"paiyun","to":"west_peak","way":60039570,"max_grade":0.55,"milestones":{"1":13677243659,"1.5":13677243660},"up":80,"down":70,
      "source":["https://www.luhuawei.blog/2022/12/blog-post_22.html","https://iiii.tw/archives/2523"]},
     {"id":"north","name":"北峰支線","from":"north_fork","to":"north_peak","way":60039568,"max_grade":0.55,"milestones":{"0.5":7174385439,"1":3428460705,"1.5":9812746153},"up":95,"down":90,
-     "source":["https://hiking.biji.co/index.php?q=review&act=info&review_id=30235","https://hiking.biji.co/index.php?q=review&act=info&review_id=28847","https://colorfulbutterfly.net/2023/11/11/"]}
+     "source":["https://hiking.biji.co/index.php?q=review&act=info&review_id=30235","https://hiking.biji.co/index.php?q=review&act=info&review_id=28847","https://colorfulbutterfly.net/2023/11/11/"]},
+    {"id":"shrine","name":"山神祠支線","from":"west_peak","to":"west_shrine","approximate":true,"path":[[243223.5,2596530.0],[243215.5,2596521.5],[243205.0,2596511.5],[243195.5,2596502.0],[243185.0,2596492.5],[243173.0,2596485.0],[243160.0,2596478.5],[243150.0,2596469.5],[243144.5,2596459.0],[243140.5,2596452.0],[243137.0,2596450.0],[243135.6,2596452.0],[243135.6,2596457.7]],"max_grade":0.55,"milestones":{},"up":5,"down":5,
+     "source":["https://zh.wikipedia.org/wiki/西山神社","https://zomalyu.com/2024/04/02/mount-jade-west-peak/"]}
   ],
   "segments": [
     {"from":"trailhead","to":"menglu","up":50},
@@ -66,6 +69,7 @@
     {"line":"front","from":0.34,"to":0.8,"surface":"rock"},
     {"line":"west","from":0,"to":1.5,"surface":"forest"},
     {"line":"west","from":1.5,"to":2.2,"surface":"rubble"},
+    {"line":"shrine","from":0,"to":0.1,"surface":"forest"},
     {"line":"north","from":0,"to":0.6,"surface":"scree"},
     {"line":"north","from":0.6,"to":1.9,"surface":"rubble"}
   ],
@@ -85,16 +89,36 @@
     {"line":"main","from":10.45,"to":10.68,"kind":"cliff"},
     {"line":"main","from":10.45,"to":10.58,"kind":"chain"},
     {"line":"main","from":10.58,"to":10.65,"kind":"shelter"},
-    {"line":"main","from":10.70,"to":10.88,"kind":"chain"}
+    {"line":"main","from":10.70,"to":10.88,"kind":"chain"},
+    {"line":"main","from":4.56,"to":4.66,"kind":"unbroken"},
+    {"line":"main","from":4.92,"to":5.08,"kind":"unbroken"},
+    {"line":"main","from":5.15,"to":5.25,"kind":"unbroken"},
+    {"line":"main","from":8.70,"to":8.78,"kind":"unbroken"},
+    {"line":"main","from":9.44,"to":9.54,"kind":"unbroken"},
+    {"line":"main","from":10.45,"to":10.90,"kind":"unbroken"},
+    {"line":"front","from":0.34,"to":0.46,"kind":"unbroken"},
+    {"line":"front","from":0.70,"to":0.80,"kind":"unbroken"},
+    {"line":"west","from":1.45,"to":1.55,"kind":"unbroken"},
+    {"line":"west","from":1.88,"to":1.98,"kind":"unbroken"},
+    {"line":"shrine","from":0,"to":0.1,"kind":"unbroken"},
+    {"line":"north","from":0,"to":0.18,"kind":"unbroken"},
+    {"line":"north","from":0.55,"to":0.63,"kind":"unbroken"},
+    {"line":"north","from":1.52,"to":1.60,"kind":"unbroken"},
+    {"line":"north","from":1.70,"to":1.90,"kind":"unbroken"},
+    {"line":"north","from":0.01,"to":0.16,"kind":"chain"},
+    {"line":"north","from":1.70,"to":1.83,"kind":"poles"}
   ],
   "buildings": [
     {"at":"menglu","kind":"pavilion","offset":4.6,"radius":3.2},
     {"at":"white_forest","kind":"pavilion_deck","offset":6.0,"radius":4.6},
-    {"at":"paiyun","kind":"lodge","offset":13.0,"radius":10.5}
+    {"at":"paiyun","kind":"lodge","offset":13.0,"radius":10.5},
+    {"at":"north_peak","kind":"station","lat":23.487336,"lon":120.959295,"osm_way":240673995,"facing":[0.183,0.983],"rise":1.0,"radius":12.0},
+    {"at":"west_shrine","kind":"shrine","lat":23.4711884,"lon":120.9328024,"facing":[0,1],"rise":0.0,"radius":4.5}
   ],
   "branches": [
     {"at":"front_fork","name":"玉山前峰","line":"front","open":true},
     {"at":"paiyun","name":"玉山西峰","line":"west","open":true},
+    {"at":"west_peak","name":"山神祠","line":"shrine","open":true},
     {"at":"south_fork","name":"圓峰、南峰","toward":3428077866,"open":false},
     {"at":"north_fork","name":"玉山北峰","line":"north","open":true},
     {"at":"north_fork","name":"八通關","toward_way":60039568,"open":false},

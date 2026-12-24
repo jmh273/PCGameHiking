@@ -247,6 +247,41 @@ func _path_to(place_id: String) -> Dictionary:
 	return best
 
 
+## 由 from(沿線公尺)起接下來要走的路上的點,最多 reach 公尺;越遠越疏。
+func ahead(from: float, reach: float) -> PackedVector3Array:
+	var index := _step_index()
+	var here: Dictionary = plan[index]
+	var length := route.segment_length(here["index"])
+	var local := clampf(from - _starts[index], 0.0, length)
+	var steps := [{"index": here["index"], "forward": here["forward"] == (heading > 0)}]
+	if not going_to.is_empty():
+		steps.append_array(course)
+	else:
+		var next := index + heading
+		while next >= 0 and next < plan.size():
+			steps.append({"index": plan[next]["index"], "forward": plan[next]["forward"] == (heading > 0)})
+			next += heading
+	var points := PackedVector3Array()
+	var gone := 0.0
+	var at := local if here["forward"] else length - local
+	for step: Dictionary in steps:
+		length = route.segment_length(step["index"])
+		if not points.is_empty():
+			at = 0.0 if step["forward"] else length
+		var left := length - at if step["forward"] else at
+		while left > 0.01 and gone < reach:
+			points.append(route.sample(step["index"], at)["position"])
+			var stride := minf(clampf(gone * 0.03, 2.0, 15.0), left)
+			at += stride if step["forward"] else -stride
+			left -= stride
+			gone += stride
+		if gone >= reach:
+			break
+	if not points.is_empty() and gone < reach:
+		points.append(route.sample(steps[-1]["index"], at)["position"])
+	return points
+
+
 func current() -> Dictionary:
 	return sample(distance)
 

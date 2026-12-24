@@ -136,13 +136,117 @@ func test_every_fork_has_a_sign_matching_route():
 
 func test_buildings_stakes_and_cliffs_exist():
 	var works: Node3D = game.get_node("%Works")
-	for kind in ["pavilion", "pavilion_deck", "lodge"]:
+	for kind in ["pavilion", "pavilion_deck", "lodge", "station", "shrine"]:
 		assert_gt(works.get_node(kind).get_child_count(), 5, kind)
 	var stakes := get_tree().get_nodes_in_group("stakes").map(func(l): return l.text)
 	for km in ["0.5K", "4.0K", "10.0K"]:
 		assert_true(km in stakes, km)
 	assert_gt(get_tree().get_nodes_in_group("cliffs").size(), 4)
 	assert_eq(get_tree().get_nodes_in_group("peaks").size(), 4)
+
+
+func test_station_stands_beside_the_path_and_is_seen_from_the_fork():
+	var station: Node3D = game.get_node("%Works").get_node("station")
+	var trail: Journey = game.get_node("%Trail").trails["north"]
+	var farthest := 0.0
+	for part: Node in station.get_children():
+		if part is MeshInstance3D:
+			farthest = maxf(farthest, part.visibility_range_end)
+	assert_gt(farthest, station.position.distance_to(trail.sample(0.0)["position"]))
+	var gap := INF
+	for at in range(int(trail.total_length) - 300, int(trail.total_length)):
+		var local: Vector3 = station.transform.affine_inverse() * (trail.sample(at)["position"] as Vector3)
+		for part: Node in station.get_children():
+			if part is MeshInstance3D and part.material_override != game.get_node("%Works")._materials["cliff"]:
+				var box: AABB = part.transform * part.mesh.get_aabb()
+				gap = minf(gap, Vector2(local.x, local.z).distance_to(Vector2(clampf(local.x, box.position.x, box.end.x), clampf(local.z, box.position.z, box.end.z))))
+	assert_between(gap, 1.0, 8.0, "在步道旁,不擋路")
+
+
+## 由鏡頭到角色的視線不被地形擋住。
+func test_hiker_is_in_sight_on_the_way_down():
+	var camera: CameraRig = game.get_node("%Camera")
+	var terrain: TerrainData = game.get_node("%Terrain").data
+	journey._follow(journey.route.line_plan("north"))
+	for at in range(2, 200, 3):
+		game.jump_to(at)
+		var body: Vector3 = game.get_node("%Hiker").position + Vector3.UP * 1.2
+		for i in range(1, 20):
+			var point := body.lerp(camera.position, i / 20.0)
+			if point.y < terrain.height_at(point.x, point.z):
+				fail_test("%d m 處看不到角色" % at)
+				return
+	assert_true(true)
+
+
+func test_walking_down_the_scree_never_darkens_and_keeps_a_natural_speed():
+	journey._follow(journey.route.line_plan("north"))
+	game.jump_to(1.0)
+	game.expedition.set_pace(Journey.PLAYER_PACE)
+	var hiker: Node3D = game.get_node("%Hiker")
+	var bottom: float = journey.place_distances()["batongguan_fork"]
+	var seconds := 0.0
+	while journey.distance < bottom - 1.0 and seconds < 400.0:
+		var before := hiker.position
+		game.expedition.advance(0.1 * game.TIME_SCALE / 60.0 * game._time_rate())
+		game._update_view(0.1)
+		seconds += 0.1
+		if game.get_node("%Veil").color.a > 0.0 or hiker.position.distance_to(before) > 0.2:
+			fail_test("%.0f m 處變暗或走太快" % journey.distance)
+			return
+	assert_between(seconds, 90.0, 240.0)
+
+
+func test_route_guide_marks_the_way_ahead_only():
+	var guide: RouteGuide = game.get_node("%Guide")
+	var button: Button = hud.get_node("%GuideButton")
+	assert_false(guide.visible, "預設關")
+	game.jump_to(journey.place_distances()["paiyun"] + 100.0)
+	_key(KEY_L)
+	assert_true(button.button_pressed)
+	assert_true(guide.visible)
+	assert_true(Preferences.read("guide", false), "下次沿用")
+	var top: Vector3 = journey.sample(journey.total_length)["position"]
+	assert_lt(guide.points[-1].distance_to(top), 0.5)
+	assert_gt(guide.mesh.get_surface_count(), 0)
+	hud.turn_around()
+	game._update_view(0.0)
+	assert_gt(guide.points[-1].distance_to(top), 1000.0, "掉頭後改標另一邊")
+	button.button_pressed = false
+	assert_false(guide.visible)
+
+
+func test_west_peak_offers_the_shrine_and_the_way_back():
+	journey._follow(journey.route.line_plan("west"))
+	game.expedition.peaks.clear()
+	game.jump_to(journey.total_length - 100.0)
+	hud.refresh(0.0)
+	assert_eq(_ways().size(), 1)
+	assert_string_starts_with(_ways()[0], "前往山神祠")
+	game._cruise()
+	_steer(0, 0, 15.0)
+	assert_eq(journey.choosing, "west_peak", "在山頂停下")
+	assert_has(game.expedition.peaks, "west_peak")
+	hud.refresh(0.0)
+	assert_eq(_ways().size(), 2)
+	assert_false(hud.get_node("%DroneButton").disabled, "山頂仍可起飛")
+	var way: int = _ways().find_custom(func(t: String) -> bool: return t.contains("山神祠"))
+	hud.get_node("%WayRows").get_child(way).pressed.emit()
+	assert_eq(journey.line, "shrine")
+	for i in 200:
+		game.expedition.state = HikerState.new()
+		_steer(0, 0, 1.0)
+		if journey.at_end():
+			break
+	assert_true(journey.at_end(), "一路走到祠前")
+	hud._retreat("trailhead")
+	for i in 3000:
+		game.expedition.state = HikerState.new()
+		game.expedition.advance(1.0)
+		if not game.expedition.exit_id.is_empty():
+			break
+	assert_eq(game.expedition.exit_id, "trailhead", "能一路撤退下山")
+	hud.get_node("%Summary").visible = false
 
 
 func test_arrow_directions():
@@ -578,8 +682,9 @@ func test_hiker_walks_at_a_natural_speed():
 			journey.pace = Journey.Pace.NORMAL
 			var before := hiker.position
 			var piece: int = game.cut.piece(journey.distance) if "cut" in game else 0
-			journey.advance(game.TIME_SCALE / 60.0)   # 現實 1 秒
-			game._update_view(0.0)
+			for frame in 20:   # 現實 1 秒
+				journey.advance(game.TIME_SCALE / 60.0 * 0.05 * game._time_rate())
+				game._update_view(0.0)
 			if "cut" in game and game.cut.piece(journey.distance) != piece:
 				continue
 			fastest = maxf(fastest, hiker.position.distance_to(before))
@@ -807,6 +912,7 @@ func test_buttons_on_the_right_do_not_overlap():
 	assert_eq(screen, Vector2(1280, 720))
 	assert_gt(groups.position.x, screen.x * 0.8)
 	assert_true(Rect2(Vector2.ZERO, screen).encloses(groups))
+	assert_true(groups.encloses(hud.get_node("%GuideButton").get_global_rect()))
 	assert_false(groups.intersects(bar))
 	assert_false(ways.intersects(groups))
 	assert_false(ways.intersects(bar))

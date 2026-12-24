@@ -10,6 +10,10 @@ const PITCH_LIMITS := {View.POV: Vector2(-1.2, 1.2), View.FOLLOW: Vector2(-0.5, 
 const HEAD := Vector3(0, 1.5, 0)
 const EYES := Vector3(0, 1.62, 0)
 const CLEARANCE := 0.7
+## 下坡時抬高的程度:身後的坡有多陡,跟隨視角就多抬高幾成;POV 則往下看幾成。
+const SLOPE_LIFT := 0.8
+const SLOPE_LOOK := 0.5
+const SLOPE_REACH := 6.0
 ## 角色身體所在的可見圖層;POV 不顯示這一層,影子與頭燈仍保留。
 const BODY_LAYER := 10
 
@@ -45,15 +49,29 @@ func look(drag: Vector2) -> void:
 	pitch = clampf(pitch + drag.y * 0.004, PITCH_LIMITS[view].x, PITCH_LIMITS[view].y)
 
 
+## 由 from 往 way 走,地面升高的角度;沒有升高時為 0。
+func _rise(from: Vector3, way: Vector3) -> float:
+	return maxf(0.0, atan2(terrain.height_at(from.x + way.x, from.z + way.z) - from.y, way.length()))
+
+
+## 由 from 往 way 走,地面下降的角度;沒有下降時為 0。
+func _fall(from: Vector3, way: Vector3) -> float:
+	return maxf(0.0, atan2(from.y - terrain.height_at(from.x + way.x, from.z + way.z), way.length()))
+
+
 func follow(target: Vector3, facing: Vector3) -> void:
 	var ahead := facing.rotated(Vector3.UP, yaw)
 	if view == View.POV:
 		position = target + EYES
 		position.y = maxf(position.y, terrain.height_at(position.x, position.z) + CLEARANCE)
-		basis = Basis.looking_at(ahead * cos(pitch) - Vector3.UP * sin(pitch))
+		var down := pitch + _fall(target, ahead * SLOPE_REACH) * SLOPE_LOOK
+		basis = Basis.looking_at(ahead * cos(down) - Vector3.UP * sin(down))
 		return
 	var focus := target + HEAD
-	var offset := -ahead * cos(pitch) + Vector3.UP * sin(pitch)
+	var tilt := pitch
+	if view == View.FOLLOW:
+		tilt = minf(pitch + _rise(target, -ahead * SLOPE_REACH) * SLOPE_LIFT, PITCH_LIMITS[view].y)
+	var offset := -ahead * cos(tilt) + Vector3.UP * sin(tilt)
 	var distance: float = DISTANCE[view]
 	# 往外逐步檢查,遇到地形就抬高,角色才不會被山坡擋住。
 	var lift := 0.0

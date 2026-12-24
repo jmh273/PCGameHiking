@@ -3,6 +3,8 @@ extends RefCounted
 ## 走進涼亭坐下、再走回步道的過程。只決定角色的位置與姿勢。
 
 const SPEED := 1.2
+## 還在步道上時走快一點。
+const TRAIL_SPEED := 1.8
 ## 坐下或站起來的秒數。
 const SIT := 0.8
 
@@ -20,12 +22,15 @@ var moving := false
 var _points := PackedVector3Array()
 var _seat_facing := Vector3.FORWARD
 var _next := 0
+## 亭前步道那一點的順序。
+var _gate := 1
 var _leaving := false
 
 
-## points:由目前位置到座位的路徑,第二點在步道上;回程走到那裡為止。
-func begin(points: PackedVector3Array, seat_facing: Vector3, now: Vector3) -> void:
+## points:由目前位置沿步道到亭前(第 gate 點),再到座位的路徑;回程走到亭前為止。
+func begin(points: PackedVector3Array, gate: int, seat_facing: Vector3, now: Vector3) -> void:
 	_points = points
+	_gate = gate
 	_seat_facing = seat_facing
 	position = points[0]
 	facing = now
@@ -40,7 +45,8 @@ func leave() -> void:
 	if active and not _leaving:
 		_leaving = true
 		seated = false
-		_next = maxi(1, _next - 1)
+		if _next > _gate:   # 還沒走到亭前就先走到亭前
+			_next -= 1
 
 
 func cancel() -> void:
@@ -63,15 +69,15 @@ func advance(delta: float) -> void:
 		return
 	var target := _points[_next]
 	_turn((target - position).slide(Vector3.UP), delta)
-	var step := minf(SPEED * delta, position.distance_to(target))
-	position = position.move_toward(target, SPEED * delta)
+	var step := minf((TRAIL_SPEED if _next <= _gate else SPEED) * delta, position.distance_to(target))
+	position = position.move_toward(target, step)
 	walked += step
 	moving = true
 	if position.distance_to(target) < 0.01:
-		if _leaving and _next == 1:
+		if _leaving and _next == _gate:
 			active = false
 			moving = false
-		_next += -1 if _leaving else 1
+		_next += -1 if _leaving and _next > _gate else 1
 
 
 func _turn(way: Vector3, delta: float) -> void:

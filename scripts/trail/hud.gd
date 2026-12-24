@@ -11,6 +11,8 @@ signal drone_called
 signal rest_called
 ## 在途中的地圖上選了別的地點。
 signal place_picked(line: String, distance: float)
+## 開關前方路線。
+signal guide_toggled(on: bool)
 
 const NEAR := 60.0
 const FADE := 0.4
@@ -69,6 +71,9 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	%CardButton.pressed.connect(close_card)
 	%PeaksButton.toggled.connect(_show_peaks)
 	%PhotoButton.pressed.connect(take_photo)
+	%GuideButton.toggled.connect(_show_guide)
+	%GuideButton.set_pressed_no_signal(Preferences.read("guide", false))
+	guide_toggled.emit(%GuideButton.button_pressed)
 	%SummaryButton.pressed.connect(leave_confirmed.emit)
 	_view_buttons = {CameraRig.View.POV: %PovButton, CameraRig.View.FOLLOW: %FollowButton, CameraRig.View.DRONE: %HighButton}
 	for view: int in _view_buttons:
@@ -235,6 +240,11 @@ func _show_peaks(on: bool) -> void:
 		notify_player("這裡看不到山頭")
 
 
+func _show_guide(on: bool) -> void:
+	Preferences.write("guide", on)
+	guide_toggled.emit(on)
+
+
 ## 看不到遠山的原因;看得到時為空字串。
 func _hidden_reason() -> String:
 	if Weather.is_dark(journey.clock):
@@ -250,9 +260,11 @@ func take_photo() -> void:
 		return
 	%PhotoButton.disabled = true
 	visible = false
+	guide_toggled.emit(false)
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	visible = true
+	guide_toggled.emit(%GuideButton.button_pressed)
 	%PhotoButton.disabled = false
 	notify_player("已拍下照片" if Journal.add_photo(image) else "照片沒有存成功,請確認磁碟空間")
 
@@ -337,7 +349,7 @@ func _add_way(place: Dictionary, km: float, minutes: float, action: Callable, si
 	button.text = "%s  %.1fK  %s" % [place["name"], km, duration(minutes * Journey.PACE_FACTOR[Journey.PLAYER_PACE])]
 	button.pressed.connect(action)
 	if side:
-		button.text = "登上" + button.text
+		button.text = ("登上" if place.get("peak", false) else "前往") + button.text
 		button.add_theme_stylebox_override("normal", button.get_theme_stylebox("hover", "Button"))
 	%WayRows.add_child(button)
 
@@ -443,6 +455,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		open_map()
 	elif event.keycode == KEY_V:
 		%PeaksButton.button_pressed = not %PeaksButton.button_pressed
+	elif event.keycode == KEY_L:
+		%GuideButton.button_pressed = not %GuideButton.button_pressed
 	elif event.keycode == KEY_P:
 		take_photo()
 	elif event.keycode == KEY_C:
