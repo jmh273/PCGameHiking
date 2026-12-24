@@ -43,6 +43,9 @@ var _rest := RestStop.new()
 var _rest_front := Vector3.FORWARD
 ## 鏡頭轉到亭子正面的程度,0 到 1。
 var _rest_look := 0.0
+## 這一幀是踏步在前進,不是按鍵。
+var _stepped := false
+@onready var _steps: StepInput = %Steps
 @onready var _drone: Drone = %Drone
 @onready var _camera: CameraRig = %Camera
 @onready var _hiker: Hiker = %Hiker
@@ -59,6 +62,7 @@ func _ready() -> void:
 	%Hud.rest_called.connect(_enter_pavilion)
 	%Hud.place_picked.connect(move_to)
 	%Hud.guide_toggled.connect(_show_guide)
+	_steps.link_changed.connect(_link_changed)
 	var route := RouteNetwork.load_file(Mountains.file(TripSetup.mountain, "route.json"))
 	var terrain := TerrainData.load_file(Mountains.file(TripSetup.mountain, "terrain.bin"))
 	if not TripSetup.gear:
@@ -107,11 +111,13 @@ func _ready() -> void:
 	%Scenery.grow(5000)
 	is_playable = true
 	set_process(true)
+	if _steps.connected:   # 載入時就連上了
+		_link_changed(true)
 	playable.emit()
 
 
 func _process(delta: float) -> void:
-	steer(_axis(KEY_W, KEY_UP) - _axis(KEY_S, KEY_DOWN), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
+	steer(_with_steps(_axis(KEY_W, KEY_UP) - _axis(KEY_S, KEY_DOWN)), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
 	_rest_a_while(delta)
 	expedition.advance(delta * TIME_SCALE / 60.0 * _time_rate())
 	if _drone.flying:
@@ -124,7 +130,24 @@ func _process(delta: float) -> void:
 func _time_rate() -> float:
 	if _rest.seated and not expedition.exploring:
 		return REST_SPEED
-	return 1.0 if journey.pace == Journey.Pace.STOP else (_cuts[journey.line] as TrailCut).time_rate(journey.distance)
+	if journey.pace == Journey.Pace.STOP:
+		return 1.0
+	return (_cuts[journey.line] as TrailCut).time_rate(journey.distance) * (_steps.pace() if _stepped else 1.0)
+
+
+func _link_changed(on: bool) -> void:
+	%Hud.notify_player("手錶已連線,踏步前進" if on else "手錶斷線")
+
+
+## 沒按方向鍵時由踏步決定前進;停止踏步就停下,不會變成自動前進。
+func _with_steps(forward: int) -> int:
+	_stepped = forward == 0 and _steps.walking()
+	if _stepped:
+		_held = 0.0
+		return 1
+	if forward == 0 and _steps.connected:
+		_cruising = false
+	return forward
 
 
 func _show_guide(on: bool) -> void:
