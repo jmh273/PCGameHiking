@@ -44,6 +44,7 @@ func build(view: TrailView) -> void:
 		var to := trail._distance_of_km(feature["to"])
 		match feature["kind"]:
 			"bridge": _build_bridge(trail, from, to)
+			"suspension": _build_suspension(trail, from, to)
 			"cliff": _build_cliff(trail, from, to)
 			"chain": _build_chain(trail, from, to)
 			"shelter": _build_shelter(trail, from, to)
@@ -60,6 +61,10 @@ func build(view: TrailView) -> void:
 			"lodge": _lodge(node)
 			"station": _station(node)
 			"shrine": _shrine(node)
+			"temple": _temple(node)
+			"depot": _depot(node)
+			"tianchi": _tianchi(node)
+			"monument": _monument(node)
 	_place_beams()
 
 
@@ -73,6 +78,15 @@ func pads() -> Array[Vector3]:
 			for solar: Array in SOLAR:
 				var at: Vector3 = node.transform * solar[0]
 				result.append(Vector3(at.x, at.z, solar[2]))
+	return result
+
+
+## 沒有大樹的開闊處:Vector3(x, z, 半徑)。
+func clearings() -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	for building: Dictionary in _view.journey.route.buildings:
+		if building.has("clear"):
+			result.append(Vector3(building["x"], building["z"], building["clear"]))
 	return result
 
 
@@ -92,7 +106,7 @@ func uphill(trail: Journey, distance: float) -> float:
 
 func _on_bridge(trail: Journey, km: float) -> bool:
 	return _view.journey.route.features.any(func(f: Dictionary) -> bool:
-		return f["kind"] == "bridge" and f["line"] == trail.line and km >= f["from"] and km <= f["to"])
+		return f["kind"] in ["bridge", "suspension"] and f["line"] == trail.line and km >= f["from"] and km <= f["to"])
 
 
 ## 陡處的亂石階:每升高約 20 公分一塊。
@@ -151,6 +165,44 @@ func _build_bridge(trail: Journey, from: float, to: float) -> void:
 				if side == outer:
 					_beam(previous + Vector3.UP * 0.55, base + Vector3.UP * 0.55, 0.035, "log")
 			previous = base
+
+
+## 吊橋:兩端門形橋塔,主索往中間下垂,以吊索拉住縱向木板的橋面。
+func _build_suspension(trail: Journey, from: float, to: float) -> void:
+	const WIDE := 0.62
+	const TOWER := 2.7
+	var a: Vector3 = trail.sample(from)["position"] + Vector3.UP * 0.14
+	var b: Vector3 = trail.sample(to)["position"] + Vector3.UP * 0.14
+	var way := (b - a).normalized()
+	var side := way.cross(Vector3.UP).normalized()
+	var length := a.distance_to(b)
+	var deck := Node3D.new()
+	deck.add_to_group("suspensions")
+	add_child(deck)
+	deck.transform = Transform3D(Basis.looking_at(way), a)
+	var count := ceili(length / 3.0)
+	for i in count:
+		for k in 5:
+			_box(deck, Vector3(0.225, 0.05, length / count - 0.02), Vector3(-0.47 + k * 0.235, _random.randf_range(-0.008, 0.008), -(i + 0.5) * length / count), "wood")
+	for i in ceili(length / 1.2) + 1:
+		_box(deck, Vector3(1.7, 0.08, 0.1), Vector3(0, -0.07, -minf(i * 1.2, length)), "log")
+	for end: float in [0.0, -length]:
+		for k: float in [-0.85, 0.85]:
+			_box(deck, Vector3(0.36, TOWER + 2.0, 0.4), Vector3(k, TOWER / 2.0 - 1.0, end), "pale")
+		_box(deck, Vector3(2.06, 0.34, 0.4), Vector3(0, TOWER, end), "pale")
+	for k: float in [-1.0, 1.0]:
+		var previous := Vector3.ZERO
+		var steps := ceili(length / 1.2)
+		for i in steps + 1:
+			var t := i / float(steps)
+			var foot := a.lerp(b, t) + side * k * WIDE
+			var cable := foot + side * k * 0.14 + Vector3.UP * lerpf(0.95, TOWER - 0.25, pow(absf(t * 2.0 - 1.0), 2.0))
+			_beam(foot, cable, 0.012, "steel")
+			if i > 0:
+				_beam(previous, cable, 0.028, "steel")
+			previous = cable
+		for end: Array in [[a, -way], [b, way]]:   # 往岸上錨定
+			_beam(end[0] + side * k * 0.76 + Vector3.UP * (TOWER - 0.25), end[0] + side * k * 0.95 + end[1] * 4.0 - Vector3.UP * 0.4, 0.028, "steel")
 
 
 ## 上坡側緊貼步道的岩壁;兩端與換邊處漸低。
@@ -325,6 +377,115 @@ func _lodge(node: Node3D) -> void:
 	plate.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0.05, 1.75, -1.06))
 	plate.add_to_group("boards")
 	node.add_child(plate)
+
+
+## 橫式招牌,正面朝 -Z。
+func _plate(node: Node3D, text: String, at: Vector3, size := 72, color := Color(1, 0.97, 0.88)) -> void:
+	var plate := _view._label(text, size, 0.006)
+	plate.modulate = color
+	plate.transform = Transform3D(Basis(Vector3.UP, PI), at)
+	plate.add_to_group("boards")
+	node.add_child(plate)
+
+
+## 天池山莊:紅褐木牆,一樓前有灰綠瓦的簷廊,二樓退縮並有露台。
+func _tianchi(node: Node3D) -> void:
+	_box(node, Vector3(20.0, 3.0, 11.6), Vector3(0, -1.4, 1.6), "cliff")
+	_box(node, Vector3(19.0, 3.0, 7.0), Vector3(0, 1.6, 3.2), "redwood")
+	_box(node, Vector3(19.6, 0.24, 3.6), Vector3(0, 0.12, -2.0), "wood")
+	for i in 2:
+		_box(node, Vector3(5.0, 0.12, 0.5), Vector3(-2.0, 0.02 - i * 0.12, -4.0 - i * 0.4), "wood")
+	for i in 8:
+		var x := -9.0 + i * 18.0 / 7.0
+		_box(node, Vector3(0.24, 2.7, 0.24), Vector3(x, 1.5, -3.4), "redwood")
+		if i < 7:
+			_box(node, Vector3(1.9, 1.7, 0.08), Vector3(x + 1.28, 1.55, -0.32), "log")
+			_box(node, Vector3(1.7, 1.5, 0.1), Vector3(x + 1.28, 1.55, -0.34), "glass")
+	var eave := BoxMesh.new()
+	eave.size = Vector3(20.4, 0.14, 4.6)
+	_mesh(node, eave, Transform3D(Basis(Vector3.RIGHT, -0.24), Vector3(0, 3.35, -2.0)), "tile")
+	for i in 34:   # 瓦壟
+		_mesh(node, _beam_box(Vector3(0.1, 0.1, 4.6)), Transform3D(Basis(Vector3.RIGHT, -0.24), Vector3(-9.9 + i * 0.6, 3.45, -2.0)), "tile", 140.0)
+	_box(node, Vector3(20.0, 0.3, 7.2), Vector3(0, 3.7, 3.4), "white")
+	for h: float in [0.55, 1.0]:
+		_box(node, Vector3(19.8, 0.1, 0.1), Vector3(0, 3.85 + h, 0.1), "log")
+	for i in 40:
+		_box(node, Vector3(0.07, 1.0, 0.07), Vector3(-9.8 + i * 0.5, 4.35, 0.1), "log")
+	_box(node, Vector3(17.0, 2.6, 5.0), Vector3(0, 5.1, 4.3), "brick")
+	for i in 6:
+		_box(node, Vector3(1.5, 0.9, 0.1), Vector3(-6.9 + i * 2.76, 5.3, 1.78), "glass")
+	var roof := BoxMesh.new()
+	roof.size = Vector3(18.4, 0.22, 7.0)
+	_mesh(node, roof, Transform3D(Basis(Vector3.RIGHT, 0.14), Vector3(0, 6.75, 3.9)), "tile")
+	_box(node, Vector3(2.6, 0.62, 0.08), Vector3(-2.0, 2.55, -3.56), "door")
+	_plate(node, "天池山莊", Vector3(-2.0, 2.55, -3.62), 72, Color(0.85, 0.62, 0.22))
+
+
+## 雲海保線所:日治駐在所留下的木造平房,深色木牆與屋頂,前有空地。
+func _depot(node: Node3D) -> void:
+	_box(node, Vector3(14.0, 2.6, 8.6), Vector3(0, -1.22, 0.6), "cliff")
+	_box(node, Vector3(12.0, 2.7, 5.6), Vector3(0, 1.4, 1.4), "cypress")
+	var roof := PrismMesh.new()
+	roof.size = Vector3(7.4, 1.7, 13.4)
+	_mesh(node, roof, Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0, 3.55, 1.4)), "copper")
+	for i in 5:
+		var x := -4.8 + i * 2.4
+		if i == 2:
+			_box(node, Vector3(1.2, 2.1, 0.12), Vector3(x, 1.1, -1.42), "cypress")
+			continue
+		_box(node, Vector3(1.5, 1.05, 0.08), Vector3(x, 1.65, -1.42), "wood")
+		_box(node, Vector3(1.3, 0.85, 0.12), Vector3(x, 1.65, -1.43), "glass")
+	_box(node, Vector3(2.4, 0.5, 0.06), Vector3(0, 2.5, -1.46), "cypress")
+	_plate(node, "雲海保線所", Vector3(0, 2.5, -1.51), 56)
+	_box(node, Vector3(3.0, 0.08, 0.4), Vector3(4.0, 0.5, -3.0), "wood")
+	for x: float in [2.8, 5.2]:
+		_box(node, Vector3(0.12, 0.5, 0.36), Vector3(x, 0.25, -3.0), "log")
+
+
+## 雲天宮:紅柱、橘瓦、屋脊兩端上翹的小廟。
+func _temple(node: Node3D) -> void:
+	_box(node, Vector3(12.0, 5.0, 14.0), Vector3(0, -2.4, 0), "cliff")
+	_box(node, Vector3(9.0, 3.6, 7.5), Vector3(0, 1.9, 1.6), "white")
+	_box(node, Vector3(2.0, 2.6, 0.12), Vector3(0, 1.4, -2.2), "door")
+	for x: float in [-4.2, -1.6, 1.6, 4.2]:
+		_box(node, Vector3(0.36, 3.6, 0.36), Vector3(x, 1.9, -4.4), "signal")
+	_box(node, Vector3(9.4, 0.5, 0.3), Vector3(0, 3.5, -4.4), "signal")
+	var roof := PrismMesh.new()
+	roof.size = Vector3(11.6, 2.4, 10.6)
+	_mesh(node, roof, Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0, 4.9, 0.2)), "orange")
+	_box(node, Vector3(9.6, 0.3, 0.4), Vector3(0, 6.1, 0.2), "signal")
+	for side: float in [-1.0, 1.0]:
+		_mesh(node, _beam_box(Vector3(1.6, 0.24, 0.36)), Transform3D(Basis(Vector3.BACK, side * 0.5), Vector3(side * 5.2, 6.4, 0.2)), "signal")
+	_box(node, Vector3(2.4, 0.7, 0.08), Vector3(0, 3.4, -4.6), "door")
+	_plate(node, "雲天宮", Vector3(0, 3.4, -4.66), 72, Color(0.85, 0.62, 0.22))
+
+
+## 光被八表碑的現況:兩層石座上只剩刻著「表」字的下段,其餘碑石散落在旁。
+func _monument(node: Node3D) -> void:
+	_box(node, Vector3(4.4, 1.6, 4.4), Vector3(0, -0.6, 0), "slate")
+	_box(node, Vector3(3.3, 0.5, 3.3), Vector3(0, 0.45, 0), "slate")
+	var random := RandomNumberGenerator.new()
+	random.seed = 53
+	for row in 6:   # 往上漸收的砌石,最上面一層殘缺
+		var wide := 1.7 - row * 0.03
+		for k in 4:
+			for m in 2:
+				if row == 5 and random.randf() < 0.55:
+					continue
+				var tall := 0.29 if row < 5 else random.randf_range(0.12, 0.3)
+				_box(node, Vector3(wide / 4.0 - 0.015, tall, wide / 2.0 - 0.015),
+						Vector3((k - 1.5) * wide / 4.0, 0.7 + row * 0.3 + tall / 2.0, (m - 0.5) * wide / 2.0), "masonry")
+	_box(node, Vector3(0.68, 0.68, 0.06), Vector3(0, 1.62, -0.85), "granite")
+	_plate(node, "表", Vector3(0, 1.62, -0.89), 92, Color(0.85, 0.62, 0.16))
+	for i in 26:
+		var angle := random.randf_range(0.35, TAU - 0.35) - PI / 2.0   # 正面留出通道
+		var out := random.randf_range(1.9, 4.3)
+		var at := _on_ground(node, Vector3(cos(angle) * out, 0, sin(angle) * out))
+		if out < 2.3:
+			at.y = 0.2
+		var size := Vector3(random.randf_range(0.25, 0.55), random.randf_range(0.18, 0.32), random.randf_range(0.25, 0.8))
+		var turn := Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(-0.5, 0.5))
+		_mesh(node, _beam_box(size), Transform3D(turn, at + Vector3.UP * size.y * 0.35), "granite" if i % 8 == 0 else "masonry")
 
 
 ## 玉山氣象站:淡色長屋、斜屋頂、東側白色矮牆,旁邊有太陽能板、風力塔與百葉箱。
@@ -557,6 +718,12 @@ func _prepare_materials() -> void:
 	_materials["wood"] = _wood(Color(0.78, 0.72, 0.65), 0.7)
 	_materials["log"] = _wood(LOG_WOOD, 0.6)
 	_materials["wall"] = _plain(Color(0.60, 0.27, 0.13), 0.9)
+	_materials["redwood"] = _plain(Color(0.24, 0.075, 0.045), 0.9)
+	_materials["brick"] = _plain(Color(0.40, 0.10, 0.05), 0.85)
+	_materials["tile"] = _plain(Color(0.17, 0.21, 0.20), 0.75)
+	_materials["orange"] = _plain(Color(0.62, 0.22, 0.05), 0.7)
+	_materials["granite"] = _plain(Color(0.34, 0.35, 0.36), 0.8)
+	_materials["masonry"] = stone_material(SLATE * 0.62, 1.4)
 	_materials["seam"] = _plain(Color(0.40, 0.17, 0.08), 0.9)
 	_materials["red"] = _plain(RED, 0.8)
 	_materials["roof"] = _plain(Color(0.30, 0.035, 0.05), 0.8)

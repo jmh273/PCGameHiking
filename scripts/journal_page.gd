@@ -3,7 +3,6 @@ extends Control
 
 signal closed
 
-const FOLDER := "res://data/yushan/"
 const FAINT := Color(0.13, 0.25, 0.23, 0.55)
 const THUMBNAIL := Vector2i(256, 144)
 
@@ -75,11 +74,20 @@ func _fill_sights() -> void:
 	%SightPhoto.texture = null
 	%SightWhere.text = ""
 	%SightText.text = ""
-	var sights := Sightings.load_file(FOLDER + "sights.json")
-	var route := RouteNetwork.load_file(FOLDER + "route.json")
+	var count := 0
+	var total := 0
+	for id: String in Mountains.ALL:
+		var sights := Sightings.load_file(Mountains.file(id, "sights.json"))
+		_add_label(%SightList, Mountains.ALL[id]).add_theme_font_size_override("font_size", 32)
+		count += _fill_mountain(sights, RouteNetwork.load_file(Mountains.file(id, "route.json")))
+		total += sights.size()
+	%SightsTab.text = "風光 %d/%d" % [count, total]
+
+
+## 列出一條路線的風光,回傳看過幾處。
+func _fill_mountain(sights: Array, route: RouteNetwork) -> int:
 	var count := 0
 	var line := ""
-	var opened := false
 	for sight: Dictionary in sights:
 		if sight["line"] != line:
 			line = sight["line"]
@@ -96,11 +104,10 @@ func _fill_sights() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.pressed.connect(_open_sight.bind(sight, route.line_name(line)))
 		%SightList.add_child(button)
-		if not opened:
-			opened = true
+		if %SightName.text.is_empty():
 			button.set_pressed_no_signal(true)
 			_open_sight(sight, route.line_name(line))
-	%SightsTab.text = "風光 %d/%d" % [count, sights.size()]
+	return count
 
 
 func _open_sight(sight: Dictionary, line: String) -> void:

@@ -5,7 +5,6 @@ extends RefCounted
 ## 抵達出口或必須待援。
 signal finished
 
-const HUT := "paiyun"
 const HUT_RANGE := 60.0
 const SUMMIT_RANGE := 60.0
 ## 岔路前後這麼多公尺內,都能選擇走支線。
@@ -23,6 +22,8 @@ const GOAL_SCORE := 30
 const PEAK_SCORE := 10
 
 var journey: Journey
+## 可以過夜的山莊。
+var hut: String
 var state := HikerState.new()
 var weather: Weather
 var gear: Gear
@@ -42,6 +43,7 @@ var _next_tick: float
 func _init(trip: Journey, sky: Weather, pack: Gear, seed_value: int, explore := false) -> void:
 	exploring = explore
 	journey = trip
+	hut = trip.route.first_with("hut")
 	weather = sky
 	gear = pack
 	var random := RandomNumberGenerator.new()
@@ -130,7 +132,7 @@ func _reached(place_id: String) -> void:
 	if (place.get("goal", false) or place.get("peak", false)) and place_id not in peaks:
 		peaks.append(place_id)
 		log.add(journey.clock, "登上%s" % place["name"])
-	elif place_id == HUT and not log.entries.any(func(e: Dictionary) -> bool: return e["text"] == "抵達" + place["name"]):
+	elif place_id == hut and not log.entries.any(func(e: Dictionary) -> bool: return e["text"] == "抵達" + place["name"]):
 		log.add(journey.clock, "抵達" + place["name"])
 
 
@@ -189,7 +191,7 @@ func current_weather() -> int:
 
 
 func near_hut() -> bool:
-	return absf(journey.distance - journey.place_distances().get(HUT, -INF)) <= HUT_RANGE
+	return absf(journey.distance - journey.place_distances().get(hut, -INF)) <= HUT_RANGE
 
 
 ## 站在主峰或支線的山頂。
@@ -224,7 +226,7 @@ func sleep(early := false) -> void:
 		return
 	journey.pace = Journey.Pace.STOP
 	log.flush(journey)
-	log.add(journey.clock, "在%s過夜" % journey.route.place(HUT)["name"])
+	log.add(journey.clock, "在%s過夜" % journey.route.place(hut)["name"])
 	journey.clock = _next(WAKE_EARLY if early else WAKE_UP)
 	_next_tick = journey.clock + 1.0
 	if not exploring:

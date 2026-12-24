@@ -71,6 +71,12 @@ func test_page_hides_what_has_not_been_seen():
 	assert_false("主峰日出" in text)
 	assert_string_contains(text, "日出、晴")
 	assert_string_contains(text, "登頂並下山")
+	for id: String in Mountains.ALL:
+		assert_string_contains(text, Mountains.ALL[id])
+	var total := 0
+	for id: String in Mountains.ALL:
+		total += Sightings.load_file(Mountains.file(id, "sights.json")).size()
+	assert_string_ends_with(page.get_node("%SightsTab").text, " 1/%d" % total)
 	assert_string_contains(page.get_node("%SightsTab").text, "1/")
 	page.show_tab("photos")
 	assert_true(page.get_node("%Photos").is_visible_in_tree())

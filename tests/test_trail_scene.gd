@@ -7,6 +7,7 @@ var settings := Quality.path
 
 
 func before_all() -> void:
+	TripSetup._mountain = "yushan"
 	Journal.use("user://test_scene_journal.json", "user://test_scene_photos")
 	Quality.path = "user://test_scene_settings.cfg"
 	DirAccess.remove_absolute(Quality.path)

@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy==2.3.5"]
 # ///
-"""由內政部 DTM 與 OSM 摘錄產生地形檔與路線檔。用法:uv run tools/build_mountain_data.py yushan [--no-carve]
+"""由內政部 DTM 與 OSM 摘錄產生地形檔與路線檔。用法:uv run tools/build_mountain_data.py <yushan|qilai> [--no-carve]
 
 輸出 data/<id>/terrain.bin(小端序):
   int32 ×6:欄數、列數、格距 m、細分數、細分格數、高程倍率
@@ -11,7 +11,7 @@
   uint16 ×(細分數+1)² × 細分格數:細分後的高程 × 倍率
 輸出 data/<id>/route.json:平面座標以範圍西北角為原點,x 向東、z 向南,單位公尺。
 """
-import hashlib, json, subprocess, sys, zipfile
+import hashlib, heapq, json, subprocess, sys, zipfile
 from pathlib import Path
 import numpy as np
 
@@ -21,6 +21,7 @@ STEP = 5.0           # 步道取樣間距
 SMOOTH = 45.0        # 步道高程平滑(高斯標準差,公尺)
 CORE, BAND = 1.2, 50.0   # 整平的半寬、細分範圍
 MAX_OFFSET = 60.0
+GULLY = 6.0          # 吊橋中央到溪溝底的最小深度
 
 
 def fail(message):
@@ -55,13 +56,16 @@ def load_dtm(source):
 def load_grid(config):
     e0, n0, e1, n1 = config["bounds"]
     grid = np.full(((n1 - n0) // CELL + 1, (e1 - e0) // CELL + 1), np.nan)
-    archive = load_dtm(config["dtm"])
-    for sheet in config["dtm"]["sheets"]:
-        data = np.array(archive.read(f"{sheet}dem.grd").split(), float).reshape(-1, 3)
-        col = ((data[:, 0] - e0) / CELL).round().astype(int)
-        row = ((n1 - data[:, 1]) / CELL).round().astype(int)
-        ok = (row >= 0) & (row < grid.shape[0]) & (col >= 0) & (col < grid.shape[1]) & (data[:, 2] > -100)
-        grid[row[ok], col[ok]] = data[ok, 2]
+    sources = config["dtm"] if isinstance(config["dtm"], list) else [config["dtm"]]
+    for source in sources:   # 縣市交界需要兩份;重疊處以先列的為準
+        archive, part = load_dtm(source), np.full(grid.shape, np.nan)
+        for sheet in source["sheets"]:
+            data = np.array(archive.read(f"{sheet}dem.grd").split(), float).reshape(-1, 3)
+            col = ((data[:, 0] - e0) / CELL).round().astype(int)
+            row = ((n1 - data[:, 1]) / CELL).round().astype(int)
+            ok = (row >= 0) & (row < grid.shape[0]) & (col >= 0) & (col < grid.shape[1]) & (data[:, 2] > -100)
+            part[row[ok], col[ok]] = data[ok, 2]
+        grid = np.where(np.isnan(grid), part, grid)
     if np.isnan(grid).any():
         fail(f"地形有 {int(np.isnan(grid).sum())} 格沒有資料")
     return grid
@@ -87,6 +91,24 @@ def nearest(px, pz, x, z, s):
         d = np.hypot(x[:-1] + t*dx - qx, z[:-1] + t*dz - qz)
         k = d.argmin(1); r = np.arange(len(k))
         best[a:a+2000] = d[r, k]; along[a:a+2000] = s[k] + t[r, k] * np.diff(s)[k]
+    return best, along
+
+
+def nearest_within(px, pz, line, reach):
+    """同 nearest,但離線超過 reach 的點不算,距離為無限大。逐段只看附近的點,長路線才不會太慢。"""
+    best = np.full(len(px), np.inf); along = np.zeros(len(px))
+    order = np.argsort(px, kind="stable"); sorted_x = px[order]
+    x, z, s = line["x"], line["z"], line["s"]
+    for a in range(0, len(x) - 1, 40):
+        part = slice(a, a + 41)
+        lo, hi = np.searchsorted(sorted_x, [x[part].min() - reach, x[part].max() + reach])
+        near = np.sort(order[lo:hi])
+        near = near[(pz[near] > z[part].min() - reach) & (pz[near] < z[part].max() + reach)]
+        if len(near):
+            d, t = nearest(px[near], pz[near], x[part], z[part], s[part])
+            closer = d < best[near]
+            best[near[closer]] = d[closer]; along[near[closer]] = t[closer]
+    best[best > reach] = np.inf
     return best, along
 
 
@@ -170,6 +192,34 @@ def main():
     def way(number):
         return [(p["lat"], p["lon"]) for p in items["way", number]["geometry"]]
 
+    def walk(via):
+        """依序經過 via 各節點的最短路;不走禁行的路段。"""
+        links = {}
+        for (kind, _), e in items.items():
+            if kind == "way" and "highway" in e["tags"] and e["tags"].get("access") != "no":
+                for (a, p), (b, q) in zip(zip(e["nodes"], e["geometry"]), zip(e["nodes"][1:], e["geometry"][1:])):
+                    p, q = (p["lat"], p["lon"]), (q["lat"], q["lon"])
+                    size = float(np.hypot(*np.subtract(local(*p), local(*q))))
+                    links.setdefault(a, []).append((size, b, p, q)); links.setdefault(b, []).append((size, a, q, p))
+        line = []
+        for start, goal in zip(via, via[1:]):
+            best, back, queue = {start: 0.0}, {}, [(0.0, start)]
+            while queue:
+                cost, node = heapq.heappop(queue)
+                if node == goal or cost > best[node]:
+                    continue
+                for size, other, p, q in links.get(node, []):
+                    if cost + size < best.get(other, np.inf):
+                        best[other] = cost + size; back[other] = (node, p, q)
+                        heapq.heappush(queue, (cost + size, other))
+            if goal not in back:
+                fail(f"節點 {start} 與 {goal} 之間沒有可走的路")
+            part, node = [], goal
+            while node != start:
+                node, p, q = back[node]; part[:0] = [p, q]
+            line += part
+        return line
+
     def survey(info, x, z, marks, start=None):
         """依里程標示校正一條線,並取樣成等距的點。start:支線在岔路上的起點 (x, z, 高程)。"""
         s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]
@@ -195,13 +245,19 @@ def main():
         s = q - q[0]
         if start:   # 起點高程接上主線,差距在 60 m 內消掉
             raw = raw + (start[2] - raw[0]) * np.exp(-s / 20)
-        return info | {"x": tx, "z": tz, "s": s, "km": np.interp(q, dist, kms), "raw": raw, "h": smooth_profile(raw, info["max_grade"])}
+        km, h, spans = np.interp(q, dist, kms), smooth_profile(raw, info["max_grade"]), []
+        for f in config["features"]:
+            if f["kind"] == "suspension" and f["line"] == info["id"]:   # 吊橋的橋面是直線
+                a, b = np.interp([f["from"], f["to"]], km, s)
+                on = (s > a) & (s < b)
+                h[on] = np.interp(s[on], [a, b], np.interp([a, b], s, h)); spans.append((a, b))
+        return info | {"x": tx, "z": tz, "s": s, "km": km, "raw": raw, "h": h, "spans": spans}
 
     def marks_of(line, milestones):
         return ([(float(km), node, f"{km}K 里程樁") for km, node in milestones.items()]
                 + [(p["km"], None if p.get("line_end") else p["osm"], p["name"]) for p in config["places"] if "osm" in p and p.get("line", "main") == line])
 
-    main_line = survey(config["main"], *trace(chain([way(w) for w in config["main_ways"]])), marks_of("main", config["milestones"]))
+    main_line = survey(config["main"], *trace(walk(config["main"]["via"]) if "via" in config["main"] else chain([way(w) for w in config["main_ways"]])), marks_of("main", config["milestones"]))
     lines = {"main": main_line}
     place_by_id = {p["id"]: p for p in config["places"]}
     for side in config["side_lines"]:
@@ -211,7 +267,7 @@ def main():
         if "path" in side:   # 沒有測繪資料,依地形推估的 TWD97 座標
             x, z = np.array(side["path"], float).T; x, z = x - e0, n1 - z
         else:
-            x, z = trace(way(side["way"]))
+            x, z = trace(walk(side["via"]) if "via" in side else way(side["way"]))
         if np.hypot(x[-1] - sx, z[-1] - sz) < np.hypot(x[0] - sx, z[0] - sz):
             x, z = x[::-1], z[::-1]
         if np.hypot(x[0] - sx, z[0] - sz) > MAX_OFFSET:
@@ -224,10 +280,10 @@ def main():
     pads = []
     for b in config["buildings"]:
         place = place_by_id[b["at"]]; line = lines[place.get("line", "main")]
-        if "lat" in b:   # 有實際座標的建物,高程比旁邊的步道高 rise
+        if "lat" in b and "offset" not in b:   # 有實際座標的建物,高程比旁邊的步道高 rise
             x, z = (float(q) for q in local(b["lat"], b["lon"]))
             along = nearest(x, z, line["x"], line["z"], line["s"])[1][0]
-            y = float(np.interp(along, line["s"], line["h"])) + b["rise"]
+            y = float(np.interp(along, line["s"], line["h"])) + b["rise"] if "rise" in b else float(sample(grid, x, z))
             pads.append({"at": b["at"], "kind": b["kind"], "radius": b["radius"], "x": round(x, 2), "y": round(y, 2), "z": round(z, 2), "facing": b["facing"]})
             continue
         c = float(np.interp(place["km"], line["km"], line["s"]))
@@ -238,18 +294,24 @@ def main():
         spots = [(v("x", c) + nx * b["offset"] * k, v("z", c) + nz * b["offset"] * k, k) for k in (1, -1)]
         # 平台不可壓到步道的其他彎道
         clear = lambda q: min(nearest(q[0], q[1], l["x"], l["z"], l["s"])[0][0] for l in lines.values())
-        x, z, k = min(spots, key=lambda q: abs(float(sample(grid, q[0], q[1])) - y) + 20 * max(0, b["offset"] - 0.5 - clear(q)))
+        if "lat" in b:   # 知道在路的哪一側
+            real = local(b["lat"], b["lon"])
+            x, z, k = min(spots, key=lambda q: float(np.hypot(q[0] - real[0], q[1] - real[1])))
+        else:
+            x, z, k = min(spots, key=lambda q: abs(float(sample(grid, q[0], q[1])) - y) + 20 * max(0, b["offset"] - 0.5 - clear(q)))
         pads.append({"at": b["at"], "kind": b["kind"], "radius": b["radius"], "x": round(x, 2), "y": round(y, 2), "z": round(z, 2),
                      "facing": [round(-nx * k, 3), round(-nz * k, 3)]})
+
+    for b, pad in zip(config["buildings"], pads):
+        if "clear" in b:   # 周圍沒有大樹的範圍
+            pad["clear"] = b["clear"]
 
     # 細分步道附近的格子並修出路面
     rows, cols = grid.shape
     cx, cz = np.meshgrid((np.arange(cols - 1) + .5) * CELL, (np.arange(rows - 1) + .5) * CELL)
     d = np.full(cx.shape, np.inf)
     for line in lines.values():
-        x, z = line["x"], line["z"]
-        near = (cx > x.min() - 100) & (cx < x.max() + 100) & (cz > z.min() - 100) & (cz < z.max() + 100)
-        d[near] = np.minimum(d[near], nearest(cx[near], cz[near], x, z, line["s"])[0])
+        d = np.minimum(d, nearest_within(cx.ravel(), cz.ravel(), line, 100.0)[0].reshape(d.shape))
     fine = np.argwhere(d < BAND + CELL)          # (列, 欄)
     offs = np.arange(SUB + 1) * CELL / SUB
     fx = fine[:, 1, None, None] * CELL + offs[None, None, :]
@@ -261,9 +323,12 @@ def main():
     else:
         dd = np.full(base.shape, np.inf); target = base.copy()
         for line in lines.values():   # 主線在前;同樣近時以主線為準
-            off, along = nearest(fx.ravel(), fz.ravel(), line["x"], line["z"], line["s"])
+            off, along = nearest_within(fx.ravel(), fz.ravel(), line, 150.0)
             closer = off < dd - 0.01
             dd[closer] = off[closer]; target[closer] = np.interp(along[closer], line["s"], line["h"]) - 0.15
+            for a, b in line["spans"]:   # 吊橋下是溪溝
+                under = closer & (along > a) & (along < b)
+                target[under] = np.minimum(base[under], target[under] - GULLY * np.sin(np.pi * (along[under] - a) / (b - a)))
         width = np.clip(np.abs(target - base) * 1.4, 3, BAND - CORE)
         t = np.clip((dd - CORE) / width, 0, 1)
         carved = target * (1 - t) + base * t
@@ -292,7 +357,7 @@ def main():
         item["elevation"] = round(float(np.interp(c, line["s"], line["h"])))
         item |= {"approximate": "osm" not in p, "fork": p["kind"] == "fork" or p.get("fork", False),
                  "start": p.get("start", False), "goal": p.get("goal", False), "exit": p.get("exit", False),
-                 "peak": p.get("peak", False)} | ({"height": p["height"]} if "height" in p else {})
+                 "peak": p.get("peak", False)} | ({"hut": True} if p.get("hut") else {}) | ({"height": p["height"]} if "height" in p else {})
         places.append(item)
 
     def segment(line, a, b, ends, up, down):
@@ -302,7 +367,7 @@ def main():
         return {"from": ends["from"], "to": ends["to"], "line": line["id"], "minutes": up, "minutes_back": down, "points": pts}
 
     segments = [segment(main_line, where(place_by_id[g["from"]])[1], where(place_by_id[g["to"]])[1], g,
-                        g["up"], round(g["up"] * config["down_ratio"], 2)) for g in config["segments"]]
+                        g["up"], g.get("down") or round(g["up"] * config["down_ratio"], 2)) for g in config["segments"]]
     segments += [segment(lines[g["id"]], 0.0, lines[g["id"]]["s"][-1], g, g["up"], g["down"]) for g in config["side_lines"]]
     branches = []
     for b in config["branches"]:
@@ -315,7 +380,7 @@ def main():
         ln = np.hypot(gx - bx, gz - bz)
         branches.append({k: b[k] for k in ("at", "name", "open", "line") if k in b}
                         | {"direction": [round(float((gx - bx) / ln), 3), round(float((gz - bz) / ln), 3)]})
-    route = {"id": config["id"], "name": config["name"], "lines": [{"id": i, "name": line["name"]} | ({"approximate": True} if line.get("approximate") else {}) for i, line in lines.items()],
+    route = {"id": config["id"], "name": config["name"]} | ({"treeline": config["treeline"]} if "treeline" in config else {}) | {"lines": [{"id": i, "name": line["name"]} | ({"approximate": True} if line.get("approximate") else {}) for i, line in lines.items()],
              "places": places,
              "sections": config["sections"], "features": [f | {"approximate": "osm" not in f} for f in config["features"]], "buildings": pads, "segments": segments, "branches": branches}
     route["peaks"] = []   # 辨識山頭用,高程取現場標示

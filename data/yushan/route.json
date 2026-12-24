@@ -9,7 +9,7 @@
 {"id":"front_fork","name":"前峰登山口","km":2.7,"kind":"fork","line":"main","elevation":2862,"approximate":false,"fork":true,"start":false,"goal":false,"exit":false,"peak":false},
 {"id":"white_forest","name":"白木林休憩亭","km":5,"kind":"scene","line":"main","elevation":3037,"approximate":false,"fork":false,"start":false,"goal":false,"exit":false,"peak":false},
 {"id":"great_cliff","name":"大峭壁","km":6.7,"kind":"scene","line":"main","elevation":3189,"approximate":true,"fork":false,"start":false,"goal":false,"exit":false,"peak":false},
-{"id":"paiyun","name":"排雲山莊","km":8.5,"kind":"scene","line":"main","elevation":3394,"approximate":false,"fork":true,"start":false,"goal":false,"exit":false,"peak":false},
+{"id":"paiyun","name":"排雲山莊","km":8.5,"kind":"scene","line":"main","elevation":3394,"approximate":false,"fork":true,"start":false,"goal":false,"exit":false,"peak":false,"hut":true},
 {"id":"south_fork","name":"主南岔路","km":9.2,"kind":"fork","line":"main","elevation":3559,"approximate":false,"fork":true,"start":false,"goal":false,"exit":false,"peak":false},
 {"id":"juniper","name":"圓柏與碎石坡","km":9.7,"kind":"scene","line":"main","elevation":3658,"approximate":true,"fork":false,"start":false,"goal":false,"exit":false,"peak":false},
 {"id":"wind_gap","name":"風口","km":10.6,"kind":"scene","line":"main","elevation":3837,"approximate":true,"fork":false,"start":false,"goal":false,"exit":false,"peak":false},

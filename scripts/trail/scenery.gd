@@ -17,6 +17,10 @@ const PLANT_DENSITY := {true: 5.0, false: 1.6}
 var terrain: TerrainData
 ## 4 m 格 → 路面碎石程度 0 到 1,由步道場景提供。
 var roughness := {}
+## 林線的高程,由步道場景提供。
+var treeline := RouteNetwork.TREELINE
+## 沒有大樹的開闊處 Vector3(x, z, 半徑),由步道場景提供。
+var clearings: Array[Vector3] = []
 ## 角色位置,由步道場景更新。
 var focus := Vector3.ZERO
 
@@ -91,7 +95,7 @@ func _path_point(x: float, z: float) -> Vector4:
 ## 0 到 1:這裡像不像森林。與地表著色器各自取樣,只求大致相符。
 func woodland(x: float, z: float, height: float) -> float:
 	var patch := _noise.get_noise_2d(x, z)
-	return smoothstep(-0.25, 0.1, patch) * (1.0 - smoothstep(3330.0, 3540.0, height + patch * 160.0))
+	return smoothstep(-0.25, 0.1, patch) * (1.0 - smoothstep(treeline, treeline + 210.0, height + patch * 160.0))
 
 
 func _refresh(live: Dictionary, size: float, reach: float, maker: Callable, until: int) -> void:
@@ -166,10 +170,10 @@ func _plant_forest() -> void:
 			var y := terrain.height_at(x, z)
 			if absf(terrain.height_at(x + 4.0, z) - y) + absf(terrain.height_at(x, z + 4.0) - y) > 7.0:
 				continue
-			if ring < 2 and path_distance(x, z) < 2.7 or _near_sign(x, z, 6.0) or _on_pad(x, z, 2.5):
+			if ring < 2 and path_distance(x, z) < 2.7 or _near_sign(x, z, 6.0) or _on_pad(x, z, 2.5) or _in_clearing(x, z):
 				continue
 			# 越高越矮。
-			var size := random.randf_range(0.55, 1.1) * lerpf(1.0, 0.45, smoothstep(3000.0, 3480.0, y))
+			var size := random.randf_range(0.55, 1.1) * lerpf(1.0, 0.45, smoothstep(treeline - 330.0, treeline + 150.0, y))
 			var kind := random.randi() % 2
 			if random.randf() < 1.15 - Vector2(x, z).distance_to(_white) / 420.0:
 				if random.randf() < 0.55:
@@ -290,6 +294,10 @@ func _on_pad(x: float, z: float, margin: float) -> bool:
 		if Vector2(pad.x - x, pad.y - z).length() < pad.z + margin:
 			return true
 	return false
+
+
+func _in_clearing(x: float, z: float) -> bool:
+	return clearings.any(func(c: Vector3) -> bool: return Vector2(c.x - x, c.y - z).length() < c.z)
 
 
 func _near_sign(x: float, z: float, reach: float) -> bool:

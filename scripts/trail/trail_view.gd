@@ -8,7 +8,7 @@ const STEP := 2.0
 const PIECE := 60
 ## 路面橫斷面各點離中線的公尺數。
 const ACROSS := [-1.5, -0.55, -0.2, 0.2, 0.55, 1.5]
-const ROUGH := {"forest": 0.0, "rubble": 0.55, "scree": 1.0, "rock": 1.0}
+const ROUGH := {"forest": 0.0, "grass": 0.0, "rubble": 0.55, "scree": 1.0, "rock": 1.0}
 const SIGN_FONT_SIZE := 48
 const SIGN_PIXEL := 0.0044
 const PLANK := Color(0.30, 0.10, 0.05)
@@ -21,6 +21,8 @@ var terrain: TerrainData
 var trails := {}
 
 var _bumps := FastNoiseLite.new()
+## 線 id → 吊橋的範圍 [Vector2(起, 迄)]。
+var _spans := {}
 
 
 ## ground:與地形共用的材質,路面邊緣才能和兩側交融。
@@ -30,7 +32,10 @@ func build(trip: Journey, data: TerrainData, ground: Material) -> void:
 	_bumps.frequency = 0.35
 	for line: Dictionary in journey.route.lines:
 		trails[line["id"]] = Journey.new(journey.route, journey.route.line_plan(line["id"]))
-		_build_path(trails[line["id"]], ground)
+		var trail: Journey = trails[line["id"]]
+		_spans[trail.line] = journey.route.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "suspension" and f["line"] == trail.line) \
+				.map(func(f: Dictionary) -> Vector2: return Vector2(trail._distance_of_km(f["from"]), trail._distance_of_km(f["to"])))
+		_build_path(trail, ground)
 	for place: Dictionary in journey.route.places:
 		var trail: Journey = trails[RouteNetwork.line_of(place)]
 		var distance: float = trail.place_distances()[place["id"]]
@@ -106,7 +111,7 @@ func _build_path(trail: Journey, ground: Material) -> void:
 			else:
 				point.y += _bumps.get_noise_2d(point.x * 3.0, point.z * 3.0) * lerpf(0.05, 0.12, rough) - 0.02
 			row.append(point)
-		if i > 0:
+		if i > 0 and not _on_suspension(trail, distance):   # 吊橋下是空的
 			for k in last:
 				for corner: Vector2i in [Vector2i(0, k), Vector2i(1, k), Vector2i(1, k + 1), Vector2i(0, k), Vector2i(1, k + 1), Vector2i(0, k + 1)]:
 					tool.set_uv(Vector2(ACROSS[corner.y] + 10.0, rough if corner.x else before))
@@ -122,6 +127,10 @@ func _build_path(trail: Journey, ground: Material) -> void:
 			add_child(instance)
 			tool.clear()
 			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+
+func _on_suspension(trail: Journey, distance: float) -> bool:
+	return _spans.get(trail.line, []).any(func(span: Vector2) -> bool: return distance > span.x and distance < span.y + STEP)
 
 
 func _ground(point: Vector3) -> Vector3:

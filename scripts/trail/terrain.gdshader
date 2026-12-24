@@ -16,6 +16,8 @@ uniform sampler2D scree_normal : hint_normal, filter_linear_mipmap_anisotropic, 
 uniform sampler2D path_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D path_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wetness = 0.0;
+// 林線的高程;玉山為 3330。
+uniform float treeline = 3330.0;
 
 varying vec3 world;
 varying vec3 smooth_normal;
@@ -77,7 +79,7 @@ void fragment() {
 	scree = mix(scree, scree_far, smoothstep(20.0, 150.0, away) * 0.7);
 
 	float height = world.y + (broad - 0.5) * 260.0 + (middle - 0.5) * 90.0;
-	float wooded = smoothstep(0.40, 0.52, broad * 0.65 + middle * 0.35) * (1.0 - smoothstep(3380.0, 3520.0, height));
+	float wooded = smoothstep(0.40, 0.52, broad * 0.65 + middle * 0.35) * (1.0 - smoothstep(treeline + 50.0, treeline + 190.0, height));
 	vec3 color = mix(grass, forest, wooded * 0.8);
 	vec2 detail = (texture(forest_normal, flat_at / 3.1).xy * 2.0 - 1.0) * 0.8;
 	// 沒有種樹的遠處,以樹冠的顏色代替林地。

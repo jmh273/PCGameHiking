@@ -21,8 +21,8 @@ const ALL := {
 const TIMEOUT := 3 * 1440.0
 
 
-static func run_all(count: int) -> Dictionary:
-	var route := RouteNetwork.load_file("res://data/yushan/route.json")
+static func run_all(count: int, mountain := Mountains.DEFAULT) -> Dictionary:
+	var route := RouteNetwork.load_file(Mountains.file(mountain, "route.json"))
 	var results := {}
 	for name: String in ALL:
 		results[name] = []
@@ -42,15 +42,16 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 	var begin := journey.clock
 	var slept := false
 	var resting := false
+	var goal := route.first_with("goal")
 	while journey.clock - begin < TIMEOUT and not trip.is_over():
 		var kind := trip.current_weather()
-		var going_up := journey.going_to.is_empty() and not trip.peaks.has("summit")
+		var going_up := journey.going_to.is_empty() and not trip.peaks.has(goal)
 		if not journey.choosing.is_empty():
 			trip.choose(_pick(trip, strategy))
 		elif journey.at_end() and journey.distance > 0.0:
 			journey.turn_around()
 		if journey.going_to.is_empty() and strategy.get("turn_back", false) and _should_retreat(trip):
-			trip.retreat("trailhead")
+			trip.retreat(route.first_with("exit"))
 		if strategy["sleep"] and not slept and going_up and trip.near_hut():
 			if trip.can_sleep():
 				trip.sleep()
@@ -72,17 +73,19 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 		trip.advance(5.0)
 	var outcome := "timeout"
 	if trip.is_over():
-		outcome = state.rescue if not state.rescue.is_empty() else ("summit" if trip.peaks.has("summit") else "retreat")
+		outcome = state.rescue if not state.rescue.is_empty() else ("summit" if trip.peaks.has(goal) else "retreat")
 	return {"outcome": outcome, "hours": (journey.clock - begin) / 60.0, "score": trip.result()["score"]}
 
 
-## 岔路上先走想去且還沒去的支線,再往主峰,最後下山。
+## 岔路上先走想去且還沒去的支線,再往目標,最後下山。
 static func _pick(trip: Expedition, strategy: Dictionary) -> Dictionary:
 	var options := trip.journey.options()
 	for option: Dictionary in options:
 		if option["target"] in strategy.get("peaks", []) and option["target"] not in trip.peaks:
 			return option
-	var next := "trailhead" if trip.peaks.has("summit") or strategy.get("skip_goal", false) else "summit"
+	var route := trip.journey.route
+	var goal := route.first_with("goal")
+	var next := route.first_with("exit") if trip.peaks.has(goal) or strategy.get("skip_goal", false) else goal
 	for option: Dictionary in options:
 		if option["target"] == next:
 			return option

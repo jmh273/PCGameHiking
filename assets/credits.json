@@ -22,7 +22,8 @@
     "source": "https://data.gov.tw/dataset/178729",
     "license": "政府資料開放授權條款-第1版(https://data.gov.tw/license)",
     "files": [
-      "data/yushan/terrain.bin"
+      "data/yushan/terrain.bin",
+      "data/qilai/terrain.bin"
     ]
   },
   {
@@ -32,7 +33,9 @@
     "license": "ODbL 1.0(https://www.openstreetmap.org/copyright)",
     "files": [
       "data/yushan/route.json",
-      "data/source/yushan-osm.json"
+      "data/source/yushan-osm.json",
+      "data/qilai/route.json",
+      "data/source/qilai-osm.json"
     ]
   },
   {
@@ -42,6 +45,15 @@
     "license": "僅引用事實數值",
     "files": [
       "data/source/yushan.json"
+    ]
+  },
+  {
+    "name": "奇萊南華的路線與時間",
+    "author": "參考洛一山林等遊記與報導",
+    "source": "https://hikerzoe.com/chilainanhwa/",
+    "license": "僅引用事實數值",
+    "files": [
+      "data/source/qilai.json"
     ]
   },
   {
@@ -636,6 +648,222 @@
     "license": "CC BY-SA 4.0",
     "files": [
       "assets/sights/weather_station.jpg"
+    ]
+  },
+  {
+    "name": "黃色的編號柱:雪霸自然保護區 vickie399 1I2A0599(已裁切)",
+    "author": "Vickie399",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%9B%AA%E9%9C%B8%E8%87%AA%E7%84%B6%E4%BF%9D%E8%AD%B7%E5%8D%80_vickie399_1I2A0599.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "assets/sights/numbered_posts.jpg"
+    ]
+  },
+  {
+    "name": "最高的岔路:Forest trails in Renai Township (45418523781)(已裁切)",
+    "author": "LiCheng Shih",
+    "source": "https://commons.wikimedia.org/wiki/File:Forest_trails_in_Renai_Township_(45418523781).jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "assets/sights/weishang_fork.jpg"
+    ]
+  },
+  {
+    "name": "封起來的舊路:View looking south down the Tarowan River valley from the trail between Tunyuan and Yunhai(已裁切)",
+    "author": "wenhao wu",
+    "source": "https://commons.wikimedia.org/wiki/File:View_looking_south_down_the_Tarowan_River_valley_from_the_trail_between_Tunyuan_and_Yunhai.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/closed_road.jpg"
+    ]
+  },
+  {
+    "name": "社路與警備道:Suspension bridge on the way to Yunhai Line Station(已裁切)",
+    "author": "中岑 范姜",
+    "source": "https://commons.wikimedia.org/wiki/File:Suspension_bridge_on_the_way_to_Yunhai_Line_Station.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/seediq_path.jpg"
+    ]
+  },
+  {
+    "name": "雲海保線所:雲海保線所 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%9B%B2%E6%B5%B7%E4%BF%9D%E7%B7%9A%E6%89%80_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "assets/sights/yunhai_station.jpg"
+    ]
+  },
+  {
+    "name": "大崩壁:Trekkers crossing a landslide on the Nenggao Historic Trail(已裁切)",
+    "author": "Joe Lo",
+    "source": "https://commons.wikimedia.org/wiki/File:Trekkers_crossing_a_landslide_on_the_Nenggao_Historic_Trail.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/great_slide.jpg"
+    ]
+  },
+  {
+    "name": "松針鋪的路:Pinus taiwanensis, Ren’ai Township, Nantou, Taiwan 02(已裁切)",
+    "author": "leaf0605",
+    "source": "https://commons.wikimedia.org/wiki/File:Pinus_taiwanensis,_Ren%E2%80%99ai_Township,_Nantou,_Taiwan_02.jpg",
+    "license": "CC0",
+    "files": [
+      "assets/sights/pine_needles.jpg"
+    ]
+  },
+  {
+    "name": "松原的木炭窯:Charcoal Kiln Ruins at Chukryeongsan(已裁切)",
+    "author": "Sadopaul",
+    "source": "https://commons.wikimedia.org/wiki/File:Charcoal_Kiln_Ruins_at_Chukryeongsan.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "assets/sights/charcoal_kiln.jpg"
+    ]
+  },
+  {
+    "name": "藍腹鷴:Male Swinhoe's Pheasant(已裁切)",
+    "author": "Robert tdc",
+    "source": "https://commons.wikimedia.org/wiki/File:Male_Swinhoe%27s_Pheasant.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/swinhoe_pheasant.jpg"
+    ]
+  },
+  {
+    "name": "岩壁前的鐵杉:Taiwan hemlock tree by the roadside in Yushan National Park(已裁切)",
+    "author": "芳蘭 徐芳蘭",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_hemlock_tree_by_the_roadside_in_Yushan_National_Park.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "assets/sights/hemlock_form.jpg"
+    ]
+  },
+  {
+    "name": "能高瀑布:Looking up at Nenggao Waterfall(已裁切)",
+    "author": "中岑 范姜",
+    "source": "https://commons.wikimedia.org/wiki/File:Looking_up_at_Nenggao_Waterfall.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/nenggao_falls.jpg"
+    ]
+  },
+  {
+    "name": "檜木御殿:Tianchi Lodge 20220620 174713(已裁切)",
+    "author": "Hsien-Ching Chung",
+    "source": "https://commons.wikimedia.org/wiki/File:Tianchi_Lodge_20220620_174713.jpg",
+    "license": "CC0",
+    "files": [
+      "assets/sights/hinoki_palace.jpg"
+    ]
+  },
+  {
+    "name": "山莊前的雲瀑:雲瀑 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%9B%B2%E7%80%91_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "assets/sights/cloud_fall.jpg"
+    ]
+  },
+  {
+    "name": "天池邊的郵差:View towards the pond at Tianchi(已裁切)",
+    "author": "Ernest Chiang",
+    "source": "https://commons.wikimedia.org/wiki/File:View_towards_the_pond_at_Tianchi.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/tianchi_mail.jpg"
+    ]
+  },
+  {
+    "name": "水鹿的蹄印:Rusa unicolor swinhoii 137292437(已裁切)",
+    "author": "Redbird Wu",
+    "source": "https://commons.wikimedia.org/wiki/File:Rusa_unicolor_swinhoii_137292437.jpg",
+    "license": "CC BY 4.0",
+    "files": [
+      "assets/sights/sambar_tracks.jpg"
+    ]
+  },
+  {
+    "name": "星星與花蓮的燈:合歡山銀河 (8568122533)(已裁切)",
+    "author": "kevin Hsu",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%90%88%E6%AD%A1%E5%B1%B1%E9%8A%80%E6%B2%B3_(8568122533).jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/hualien_lights.jpg"
+    ]
+  },
+  {
+    "name": "黃金草原:Taroko National Park Rogner 2(已裁切)",
+    "author": "Rogner",
+    "source": "https://commons.wikimedia.org/wiki/File:Taroko_National_Park_Rogner_2.png",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "assets/sights/golden_grass.jpg"
+    ]
+  },
+  {
+    "name": "奇萊南峰頂上:QiLai South Peak(已裁切)",
+    "author": "longan Jiang",
+    "source": "https://commons.wikimedia.org/wiki/File:QiLai_South_Peak.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/south_peak_view.jpg"
+    ]
+  },
+  {
+    "name": "箭竹草坡:Looking back to Tianchi(已裁切)",
+    "author": "世煌 曾",
+    "source": "https://commons.wikimedia.org/wiki/File:Looking_back_to_Tianchi.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/bamboo_slope.jpg"
+    ]
+  },
+  {
+    "name": "霧裡的草坡:Tianchi in fog(已裁切)",
+    "author": "中岑 范姜",
+    "source": "https://commons.wikimedia.org/wiki/File:Tianchi_in_fog.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/nanhua_fog.jpg"
+    ]
+  },
+  {
+    "name": "南華山的名字:NanHuaMountain(已裁切)",
+    "author": "Peellden",
+    "source": "https://commons.wikimedia.org/wiki/File:NanHuaMountain.jpg",
+    "license": "Public domain",
+    "files": [
+      "assets/sights/nanhua_name.jpg"
+    ]
+  },
+  {
+    "name": "栗背林鴝:Tarsiger johnstoniae 40827244(已裁切)",
+    "author": "陳達智",
+    "source": "https://commons.wikimedia.org/wiki/File:Tarsiger_johnstoniae_40827244.jpg",
+    "license": "CC BY 4.0",
+    "files": [
+      "assets/sights/bush_robin.jpg"
+    ]
+  },
+  {
+    "name": "光被八表:Spread-Light-Across-the-Land Monument 20101205(已裁切)",
+    "author": "Matt Chang",
+    "source": "https://commons.wikimedia.org/wiki/File:Spread-Light-Across-the-Land_Monument_20101205.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "assets/sights/monument_words.jpg"
+    ]
+  },
+  {
+    "name": "斷裂的石碑:Looking down the ridge to Nenggao Saddle(已裁切)",
+    "author": "Ernest Chiang",
+    "source": "https://commons.wikimedia.org/wiki/File:Looking_down_the_ridge_to_Nenggao_Saddle.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "assets/sights/monument_broken.jpg"
     ]
   }
 ]

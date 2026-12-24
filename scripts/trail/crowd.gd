@@ -19,6 +19,7 @@ const HATS := [Color(0.42, 0.36, 0.24), Color(0.10, 0.11, 0.12), Color(0.35, 0.0
 const SPOTS := {
 	"pavilion": [[Vector3(-0.7, 0.12, 0.3), 0.6]],
 	"pavilion_deck": [[Vector3(-2.2, 0.25, -1.6), -0.7]],
+	"tianchi": [[Vector3(-3.6, 0.24, -2.6), 0.4], [Vector3(-2.7, 0.24, -3.0), 2.2]],
 	"lodge": [[Vector3(-3.2, 0.2, -2.9), 0.5], [Vector3(-2.3, 0.2, -3.2), 2.0]],
 }
 
@@ -37,6 +38,8 @@ func build(view: TrailView, works: TrailWorks) -> void:
 	_high = Quality.is_high()
 	_random.seed = 5
 	for kind: String in SPOTS:
+		if not works.has_node(kind):
+			continue
 		var building: Node3D = works.get_node(kind)
 		for spot: Array in SPOTS[kind]:
 			_rest(building.transform * Transform3D(Basis(Vector3.UP, spot[1]), spot[0]))

@@ -1,0 +1,99 @@
+{
+  "id": "qilai",
+  "name": "奇萊南華",
+  "treeline": 2900,
+  "dtm": [
+    {"file":"nantou.zip","url":"https://www.tgos.tw:443/MDE/VirtualDir_TC/Product/ece449b3-93b9-4f3a-9c33-2cffe2cee92a/%E5%88%86%E5%B9%85_%E5%8D%97%E6%8A%95%E7%B8%A320MDEM%282026%29.zip","sha256":"09b7de634a3fa4543191d745eedf4fd2dd48535970446d4a05f92ed83a82ce84","sheets":["96212061","96212062","96212063","96212071","96212072","96212073","96212081","96212082","96212091","96213068","96213069","96213070","96213078","96213079","96213080","96213088","96213089","96213090","96213098","96213099","96213100"]},
+    {"file":"hualien.zip","url":"https://www.tgos.tw:443/MDE/VirtualDir_TC/Product/5b2d7a16-1146-4fc3-814d-d09853b8d1af/%E5%88%86%E5%B9%85_%E8%8A%B1%E8%93%AE%E7%B8%A320MDEM%282026%29.zip","sha256":"60f198578e7450849509bad448b7364200a000bf57ffcf50c8ec2d3d30de95be","sheets":["96212083","96212092","96212093"]}
+  ],
+  "bounds": [268900,2655000,281900,2665000],
+  "main": {"id":"main","name":"奇萊南峰線","max_grade":0.55,"via":[9976473334,9976473351,9976473368,9976473403,2419826788,2419826065,12793750432,6098334744,2577195784,3289992688,10107474577],"source":["https://hikerzoe.com/chilainanhwa/","https://www.allnews.tw/news/84875","https://jalife.cafe/85121/","https://vocus.cc/article/6831ee75fd897800011f827e"]},
+  "milestones": {"3.5":6098335518,"4":6098335513,"5":6098335503,"4.5":6098335507,"5.5":6098335497,"6":6098335492,"6.5":6098335491,"7":6098335489,"7.5":6098335488,"8":6098335487,"8.5":6098335486,"9":6098335383,"9.5":6098335382,"10":6098335377,"10.5":6098335372,"11":6098335368,"11.5":6098335362,"12":6098335356,"12.5":6098335344,"13":6098335321},
+  "places": [
+    {"id":"trailhead","name":"雲天宮登山口","km":0,"osm":9976473334,"kind":"scene","start":true,"exit":true},
+    {"id":"weishang_fork","name":"尾上山岔路","km":1.6,"osm":9976473403,"kind":"fork"},
+    {"id":"old_road","name":"能高越嶺岔路","km":3,"osm":2419826788,"kind":"fork"},
+    {"id":"yunhai","name":"雲海保線所","km":4.46,"osm":7880374485,"kind":"scene"},
+    {"id":"slide_5k","name":"大崩壁","km":5.75,"osm":6979119187,"kind":"scene"},
+    {"id":"slide_10k","name":"10K崩壁","km":10.05,"kind":"scene"},
+    {"id":"hemlock","name":"台灣鐵杉","km":11.7,"osm":6979489586,"kind":"scene"},
+    {"id":"falls","name":"能高瀑布","km":12.74,"osm":2428091740,"kind":"scene"},
+    {"id":"tianchi","name":"天池山莊","km":13.2,"osm":12793750432,"kind":"scene","fork":true,"hut":true},
+    {"id":"tianchi_fork","name":"天池岔路","km":14.4,"osm":6098334744,"kind":"fork"},
+    {"id":"south_peak","name":"奇萊南峰","km":16.3,"osm":10107474577,"kind":"scene","goal":true,"height":3358},
+    {"id":"nanhua","line":"nanhua","name":"南華山","km":1.5,"osm":2717351538,"kind":"scene","peak":true,"height":3184},
+    {"id":"guangbei","line":"guangbei","name":"光被八表","km":2.7,"osm":10106416687,"kind":"scene"}
+  ],
+  "peaks": [
+    {"name":"奇萊南峰","osm":2268473289,"height":3358},
+    {"name":"南華山","osm":2268473272,"height":3184},
+    {"name":"尾上山","osm":2482547547,"height":2682},
+    {"name":"深堀山","osm":10839281051,"height":3313},
+    {"name":"奇萊裡山","osm":10839281050,"height":3385},
+    {"name":"能高山東峰","osm":2482548970,"height":2775},
+    {"name":"卡賀爾山","osm":6098335070,"height":3105}
+  ],
+  "side_lines": [
+    {"id":"nanhua","name":"南華山支線","from":"tianchi_fork","to":"nanhua","via":[6098334744,2717351538],"max_grade":0.55,"milestones":{},"up":50,"down":40,"source":["https://vocus.cc/article/6831ee75fd897800011f827e","https://hikerzoe.com/chilainanhwa/"]},
+    {"id":"guangbei","name":"光被八表支線","from":"tianchi","to":"guangbei","via":[12793750432,10106416687],"max_grade":0.4,"milestones":{},"up":50,"down":45,"source":["https://tw.stock.yahoo.com/news/084028865.html","https://hikerzoe.com/chilainanhwa/"]}
+  ],
+  "segments": [
+    {"from":"trailhead","to":"weishang_fork","up":95,"down":60},
+    {"from":"weishang_fork","to":"old_road","up":40,"down":60},
+    {"from":"old_road","to":"yunhai","up":35,"down":30},
+    {"from":"yunhai","to":"tianchi","up":205,"down":165},
+    {"from":"tianchi","to":"tianchi_fork","up":60,"down":35},
+    {"from":"tianchi_fork","to":"south_peak","up":75,"down":50}
+  ],
+  "down_ratio": 0.65,
+  "sections": [
+    {"line":"main","from":0,"to":5.65,"surface":"forest"},
+    {"line":"main","from":5.65,"to":5.85,"surface":"rubble"},
+    {"line":"main","from":5.85,"to":9.95,"surface":"forest"},
+    {"line":"main","from":9.95,"to":10.15,"surface":"rubble"},
+    {"line":"main","from":10.15,"to":13.3,"surface":"forest"},
+    {"line":"main","from":13.3,"to":16.3,"surface":"grass"},
+    {"line":"nanhua","from":0,"to":1.5,"surface":"grass"},
+    {"line":"guangbei","from":0,"to":2.7,"surface":"grass"}
+  ],
+  "features": [
+    {"line":"main","from":4.129,"to":4.149,"kind":"suspension"},
+    {"line":"main","from":10.538,"to":10.557,"kind":"suspension"},
+    {"line":"main","from":12.433,"to":12.45,"kind":"suspension"},
+    {"line":"main","from":12.753,"to":12.789,"kind":"suspension"},
+    {"line":"main","from":6.806,"to":6.817,"kind":"bridge"},
+    {"line":"main","from":8.863,"to":8.875,"kind":"bridge"},
+    {"line":"guangbei","from":0.184,"to":0.193,"kind":"bridge"},
+    {"line":"main","from":5.68,"to":5.82,"kind":"cliff"},
+    {"line":"main","from":5.7,"to":5.8,"kind":"chain"},
+    {"line":"main","from":9.98,"to":10.12,"kind":"cliff"},
+    {"line":"main","from":10.0,"to":10.1,"kind":"chain"},
+    {"line":"main","from":1.05,"to":1.13,"kind":"chain"},
+    {"line":"main","from":2.2,"to":2.28,"kind":"chain"},
+    {"line":"main","from":0,"to":0.05,"kind":"unbroken"},
+    {"line":"main","from":1.56,"to":1.64,"kind":"unbroken"},
+    {"line":"main","from":2.94,"to":3.04,"kind":"unbroken"},
+    {"line":"main","from":11.66,"to":11.74,"kind":"unbroken"},
+    {"line":"main","from":12.7,"to":12.82,"kind":"unbroken"},
+    {"line":"main","from":13.14,"to":13.26,"kind":"unbroken"},
+    {"line":"main","from":14.3,"to":14.5,"kind":"unbroken"},
+    {"line":"main","from":15.2,"to":15.3,"kind":"unbroken"},
+    {"line":"main","from":16.15,"to":16.3,"kind":"unbroken"},
+    {"line":"nanhua","from":0,"to":0.08,"kind":"unbroken"},
+    {"line":"nanhua","from":1.35,"to":1.5,"kind":"unbroken"},
+    {"line":"guangbei","from":1.3,"to":1.4,"kind":"unbroken"},
+    {"line":"guangbei","from":2.55,"to":2.7,"kind":"unbroken"}
+  ],
+  "buildings": [
+    {"at":"trailhead","kind":"temple","lat":24.053248,"lon":121.210373,"osm_way":641470917,"facing":[1,0],"radius":9.0},
+    {"at":"yunhai","kind":"depot","lat":24.04667,"lon":121.23621,"osm_way":234566643,"offset":11.0,"radius":8.5},
+    {"at":"tianchi","kind":"tianchi","lat":24.045334,"lon":121.279684,"osm_way":233579579,"facing":[0.47,0.88],"rise":0.0,"radius":10.5},
+    {"at":"guangbei","kind":"monument","lat":24.02822,"lon":121.27953,"osm_node":2419444455,"facing":[0.54,-0.84],"rise":0.0,"radius":5.0,"clear":110}
+  ],
+  "branches": [
+    {"at":"weishang_fork","name":"尾上山","toward":2482547547,"open":false},
+    {"at":"old_road","name":"屯原登山口","toward":6098335521,"open":false},
+    {"at":"tianchi","name":"光被八表","line":"guangbei","open":true},
+    {"at":"tianchi_fork","name":"南華山","line":"nanhua","open":true}
+  ]
+}

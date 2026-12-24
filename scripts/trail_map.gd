@@ -18,7 +18,8 @@ var route: RouteNetwork
 ## 選到的位置 {line, distance, km, elevation, name}。
 var chosen := {}
 
-static var _picture: ImageTexture   ## 地形陰影,只算一次
+static var _pictures := {}   ## 路線 id → 地形陰影,只算一次
+var _picture: ImageTexture
 var _extent: Vector2      ## 整張地形的大小(公尺)
 var _bounds: Rect2        ## 所有軌跡的範圍(公尺)
 var _spots := []          ## 軌跡上的取樣 {line, distance, at}
@@ -29,8 +30,12 @@ var _trails := {}         ## 線 id → 走完整條線的行程
 func setup(network: RouteNetwork, terrain: TerrainData) -> void:
 	route = network
 	_extent = terrain.size()
-	if not _picture:
-		_picture = _shade(terrain)
+	if not _pictures.has(route.id):
+		_pictures[route.id] = _shade(terrain)
+	_picture = _pictures[route.id]
+	_spots.clear()
+	_places.clear()
+	_trails.clear()
 	for info: Dictionary in route.lines:
 		var line: String = info["id"]
 		var trail := Journey.new(route, route.line_plan(line))

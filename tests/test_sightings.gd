@@ -6,10 +6,16 @@ var terrain: TerrainData
 var sights: Array
 
 
-func before_all() -> void:
-	route = RouteNetwork.load_file("res://data/yushan/route.json")
-	terrain = TerrainData.load_file("res://data/yushan/terrain.bin")
-	sights = Sightings.load_file("res://data/yushan/sights.json")
+func before_each() -> void:
+	_open("yushan")
+
+
+func _open(mountain: String) -> void:
+	if route and route.id == mountain:
+		return
+	route = RouteNetwork.load_file(Mountains.file(mountain, "route.json"))
+	terrain = TerrainData.load_file(Mountains.file(mountain, "terrain.bin"))
+	sights = Sightings.load_file(Mountains.file(mountain, "sights.json"))
 
 
 func _ids(trip: Sightings, line: String, km: float, hour: float, weather: int) -> Array:
@@ -22,8 +28,9 @@ func _names_from(line: String, km: float) -> Array:
 	return PeakFinder.visible_from(terrain, eye, route.peaks).map(func(p: Dictionary) -> String: return p["name"])
 
 
-func test_every_sight_is_complete_and_on_its_line():
-	assert_gt(sights.size(), 40)
+func test_every_sight_is_complete_and_on_its_line(mountain: String = use_parameters(Mountains.ALL.keys())):
+	_open(mountain)
+	assert_gt(sights.size(), {"yushan": 40, "qilai": 18}[mountain])
 	var ids := {}
 	var length := {}
 	for line: Dictionary in route.lines:
@@ -40,13 +47,23 @@ func test_every_sight_is_complete_and_on_its_line():
 		assert_eq(Glyphs.missing(font, sight["name"] + sight["kind"] + sight["text"] + Sightings.hint(sight)), "", sight["id"])
 
 
-func test_every_line_has_sights():
+func test_ids_are_unique_across_routes():
+	var ids := {}
+	for mountain: String in Mountains.ALL:
+		for sight: Dictionary in Sightings.load_file(Mountains.file(mountain, "sights.json")):
+			assert_false(ids.has(sight["id"]), "日誌以 id 記錄,不可重複:" + sight["id"])
+			ids[sight["id"]] = true
+
+
+func test_every_line_has_sights(mountain: String = use_parameters(Mountains.ALL.keys())):
+	_open(mountain)
 	for line: Dictionary in route.lines:
 		assert_gt(sights.filter(func(s: Dictionary) -> bool: return s["line"] == line["id"]).size(), 1, line["id"])
 
 
 ## 描述說看得到的山頭,在範圍的起點、中間與終點至少兩處真的看得到。
-func test_described_peaks_are_really_visible():
+func test_described_peaks_are_really_visible(mountain: String = use_parameters(Mountains.ALL.keys())):
+	_open(mountain)
 	var checked := 0
 	for sight: Dictionary in sights:
 		for peak: String in sight.get("sees", []):
@@ -55,7 +72,7 @@ func test_described_peaks_are_really_visible():
 				count += int(peak in _names_from(sight["line"], lerpf(sight["from"], sight["to"], t)))
 			assert_gt(count, 1, "%s 看不到 %s" % [sight["id"], peak])
 			checked += 1
-	assert_gt(checked, 8)
+	assert_gt(checked, {"yushan": 8, "qilai": 0}[mountain])
 
 
 func test_ridges_block_peaks():
@@ -92,7 +109,8 @@ func test_hint():
 	assert_eq(Sightings.hint({"from": 1.0, "to": 2.0}), "1.0K–2.0K")
 
 
-func test_every_sight_has_a_photo():
+func test_every_sight_has_a_photo(mountain: String = use_parameters(Mountains.ALL.keys())):
+	_open(mountain)
 	for sight: Dictionary in sights:
 		var photo := Sights.photo(sight["id"])
 		assert_not_null(photo, sight["id"])

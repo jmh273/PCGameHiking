@@ -5,6 +5,7 @@ var map: TrailMap
 
 
 func before_each() -> void:
+	TripSetup._mountain = "yushan"
 	page = load("res://scenes/explore.tscn").instantiate()
 	page._last = {}
 	add_child_autofree(page)
@@ -42,6 +43,32 @@ func test_snaps_to_places_and_ignores_far_clicks():
 	assert_string_ends_with(page.get_node("%Elevation").text, " m")
 	_click(Vector2(5, 5))
 	assert_eq(page.get_node("%PlaceName").text, "排雲山莊", "點在軌跡外不改變")
+
+
+func test_switching_route_changes_the_map():
+	var settings := Quality.path
+	Quality.path = "user://test_explore_route.cfg"
+	map.choose("north", 700.0)
+	page.prepare()
+	var picture := map._picture
+	page.get_node("%RoutePicker").get_node("qilai").pressed.emit()
+	assert_eq(map.route.id, "qilai")
+	assert_ne(map._picture, picture)
+	assert_eq(page.get_node("%PlaceName").text, "雲天宮登山口", "不沿用在玉山選的位置")
+	map.choose("guangbei", 1e9)
+	assert_eq(page.get_node("%PlaceName").text, "光被八表")
+	page.get_node("%RoutePicker").get_node("yushan").pressed.emit()
+	assert_eq(map._trails.keys(), ["main", "front", "west", "north", "shrine"])
+	assert_eq(page.get_node("%PlaceName").text, "塔塔加登山口")
+	DirAccess.remove_absolute(Quality.path)
+	Quality.path = settings
+
+
+func test_route_is_locked_during_a_trip():
+	var inside: Control = load("res://scenes/explore.tscn").instantiate()
+	inside.inside = true
+	add_child_autofree(inside)
+	assert_true(inside.get_node("%RoutePicker").get_children().all(func(b: Button) -> bool: return b.disabled))
 
 
 func test_go_passes_the_start_with_clear_weather():

@@ -36,6 +36,9 @@ try {
     if ($r.font -notlike 'Noto Sans TC*' -or $r.missing_glyphs) { Stop-Smoke 'FONT' "font '$($r.font)', missing '$($r.missing_glyphs)'" }
     if ($r.user_dir.Replace('/', '\') -ne "$env:APPDATA\PCGameHiking") { Stop-Smoke 'USERDIR' $r.user_dir }
     if (-not ($r.files -like 'res://scenes/main_menu.tscn*')) { Stop-Smoke 'CONTENTS' 'file list does not contain the main menu, so it proves nothing' }
+    foreach ($name in 'route.json', 'terrain.bin', 'sights.json') {
+        foreach ($mountain in 'yushan', 'qilai') { if ($r.files -notcontains "res://data/$mountain/$name") { Stop-Smoke 'CONTENTS' "missing data/$mountain/$name in the exe" } }
+    }
     $forbidden = @($r.files | Where-Object { $_ -match '^res://(addons|tests|tools|openspec|docs|build|data/source|\.git|\.claude)/|README|gutconfig|\.(pfx|p12|pem|env)$' })
     if ($forbidden) { Stop-Smoke 'CONTENTS' ("development files in the exe: " + ($forbidden[0..4] -join ', ')) }
     if ((Get-Listing) -ne $before) { Stop-Smoke 'WRITES' 'the app folder changed after running' }

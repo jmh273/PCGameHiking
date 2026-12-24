@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/explore.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/trail_map.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/route_picker.gd" id="3"]
 
 [node name="Explore" type="Control"]
 layout_mode = 3
@@ -46,6 +47,12 @@ size_flags_vertical = 0
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_constants/separation = 14
+
+[node name="RoutePicker" type="VBoxContainer" parent="Margin/Columns/Right/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+script = ExtResource("3")
 
 [node name="PlaceName" type="Label" parent="Margin/Columns/Right/Rows"]
 unique_name_in_owner = true

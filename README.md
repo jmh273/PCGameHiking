@@ -1,6 +1,11 @@
 # 行山
 
-3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。目前可以沿玉山主峰線從塔塔加走到主峰並下山,也能走前峰、西峰(含山神祠)與北峰支線,途中要顧體力、體溫、水分、熱量與高山症,也會遇到天氣變化;沿途的風光會附照片自動出現並收進登山日誌。
+3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。目前有兩條路線:
+
+- **玉山主峰線**:從塔塔加走到主峰並下山,有前峰、西峰(含山神祠)與北峰支線。
+- **奇萊南華**:屯原舊線已崩塌封閉,由雲天宮登山口進入,經天池山莊到奇萊南峰,有南華山與光被八表支線。
+
+途中要顧體力、體溫、水分、熱量與高山症,也會遇到天氣變化;沿途的風光會附照片自動出現並收進登山日誌。
 
 規劃在 `openspec/`。不可作為實際登山導航。
 
@@ -28,41 +33,50 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 
 ```powershell
 & C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd
+& C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd -- 25 qilai   # 奇萊南華,每種走法 25 局
 ```
 
 ## 操作
 
-- 主選單的「登山模式」從塔塔加出發,要顧裝備、狀態與天氣;「探索模式」在地圖上點軌跡的任何一點出發,只看風景,不消耗狀態也不計分;途中按「地圖」(G)可以改到別的地點。
+- 路線在行前準備或探索地圖上選,會記住上次的選擇。
+- 主選單的「登山模式」從登山口出發,要顧裝備、狀態與天氣;「探索模式」在地圖上點軌跡的任何一點出發,只看風景,不消耗狀態也不計分;途中按「地圖」(G)可以改到別的地點。
 - 右側按鈕有掉頭、撤退、視角、看風景、穿脫外套與雨衣。
 - W/S 或上下鍵前進後退,A/D 或左右鍵轉身,放開就停下。按住前進滿 5 秒後會自動前進,放開也繼續走,再按任一方向鍵就接手。
 - 「路線」(L)在場景中標出接下來要走的路,被山擋住的部分以淡色顯示。
 - 視角有 POV、跟隨與空拍機(C 切換),拖曳滑鼠環顧。
-- 在主峰、前峰、西峰、北峰山頂按「起飛」(F)放出空拍機,繞山頂一圈後自己飛回來;霧、雨、強風與天黑不能飛。
+- 在山頂按「起飛」(F)放出空拍機,繞山頂一圈後自己飛回來;霧、雨、強風與天黑不能飛。
 - 岔路前後 150 公尺內可以按「登上玉山前峰」等按鈕走支線;走到岔路會停下,在右側選方向就會自動走過去,放開再按前進則照原方向走。
 - 在孟祿亭與白木林休憩亭可以「進涼亭休息」(E):坐著時沒有風雨、體力恢復較快,時間過得較快;再按一次或按前進就走回步道。
 - 「撤退」列出能下山的出口與時間,選定後一路走回去。
 - 回到登山口或待援時行程結束,顯示分數與時間軸。
 - 按住或按下 Tab 看五項狀態;某一項危險時會自己出現。
-- 下午 2 點後在排雲山莊可以過夜,選 02:30 起床能趕上主峰日出。
+- 下午 2 點後在排雲山莊或天池山莊可以過夜,選 02:30 起床能趕上日出。
 - 走近風光時會自動出現照片與說明,十幾秒後收起。有些只在特定時段或天氣出現。
 - 「辨山」(V)標出看得到的山頭,「拍照」(P)存下不含介面的畫面。
 - 看過的風光、行程與照片在主選單的「登山日誌」,檔案在 `%APPDATA%\PCGameHiking`。
 
 ## 重新產生山區資料
 
-`data/yushan/` 由 `data/source/` 與內政部 DTM 產生,已放進 repo;只有修改路線、支線、路況、建物或修路面的參數時才需要重跑。需要 [uv](https://docs.astral.sh/uv/)。
+`data/yushan/` 與 `data/qilai/` 由 `data/source/` 與內政部 DTM 產生,已放進 repo;只有修改路線、支線、路況、建物或修路面的參數時才需要重跑。需要 [uv](https://docs.astral.sh/uv/)。
 
 ```powershell
 uv run tools\build_mountain_data.py yushan
+uv run tools\build_mountain_data.py qilai
 ```
 
-第一次會下載南投縣 DTM(約 63 MB)到 `build\dtm` 並比對雜湊。`route.json` 含 OpenStreetMap 衍生資料(ODbL),把執行檔交給別人之前,要備妥這份資料的提供方式。
+第一次會下載南投縣 DTM(約 63 MB)到 `build\dtm` 並比對雜湊;奇萊南華另需花蓮縣 DTM(約 69 MB)。`route.json` 含 OpenStreetMap 衍生資料(ODbL),把執行檔交給別人之前,要備妥這份資料的提供方式。
 
-高程與公開 GPS 軌跡的比對在 `docs/yushan-gps-check.md`。地形或景物有明顯變化的路段在 `data/source/yushan.json` 標為 `unbroken`,走到時不略過。
+高程與公開 GPS 軌跡的比對在 `docs/yushan-gps-check.md` 與 `docs/qilai-gps-check.md`。地形或景物有明顯變化的路段在 `data/source/<路線>.json` 標為 `unbroken`,走到時不略過。
 
 ## 沿途風光
 
-描述在 `data/yushan/sights.json`,出處在 `docs/yushan-sights.md`。新增一處時寫明 `refs`;文中說看得到某座山,就列進 `sees`,測試會依地形檢查是否真的看得到。
+描述在 `data/<路線>/sights.json`,出處在 `docs/<路線>-sights.md`。新增一處時寫明 `refs`;文中說看得到某座山,就列進 `sees`,測試會依地形檢查是否真的看得到。
+
+## 加入新路線
+
+1. 寫 `data/source/<id>.json` 與 `<id>-osm.json`,產生 `data/<id>/`。
+2. 在 `rules/mountains.gd` 加一行,並在 `export_presets.cfg` 的 `include_filter` 加入 `data/<id>/*`。
+3. 新的建物外觀加在 `scripts/trail/trail_works.gd`。
 
 ## 重新產生植物與登山者
 

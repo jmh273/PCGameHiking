@@ -6,10 +6,10 @@ signal picked(line: String, distance: float)
 ## 途中按了返回。
 signal closed
 
-const FOLDER := "res://data/yushan/"
-
-## 上次選的位置,回到這一頁時沿用。
+## 上次選的位置,回到這一頁時沿用;換路線就清掉。
 static var _last := {}
+## 目前載入的是哪條路線的資料。
+static var _loaded := ""
 static var _route: RouteNetwork
 static var _terrain: TerrainData
 
@@ -22,19 +22,29 @@ var start := {}
 func _ready() -> void:
 	%BackButton.pressed.connect(_back)
 	%GoButton.pressed.connect(_go)
-	if not _route or not _terrain:
-		_route = RouteNetwork.load_file(FOLDER + "route.json")
-		_terrain = TerrainData.load_file(FOLDER + "terrain.bin")
+	%RoutePicker.changed.connect(_open)
+	if inside:
+		%RoutePicker.lock()
+	%Map.picked.connect(_refresh)
+	_open()
+	%GoButton.grab_focus()
+
+
+func _open() -> void:
+	if _loaded != TripSetup.mountain or not _route or not _terrain:
+		_last = {} if not _loaded.is_empty() else _last
+		_loaded = TripSetup.mountain
+		_route = RouteNetwork.load_file(Mountains.file(_loaded, "route.json"))
+		_terrain = TerrainData.load_file(Mountains.file(_loaded, "terrain.bin"))
+	%GoButton.disabled = false
 	if not _route or not _terrain:
 		%PlaceName.text = "找不到遊戲資料,請重新解壓縮遊戲"
 		%GoButton.disabled = true
 		return
-	%Map.picked.connect(_refresh)
 	%Map.setup(_route, _terrain)
 	var at := start if inside else _last
 	if not at.is_empty():
 		%Map.choose(at["line"], at["distance"])
-	%GoButton.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:

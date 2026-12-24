@@ -4,6 +4,17 @@ extends RefCounted
 
 const DEFAULT := {"raincoat": 1, "jacket": 1, "headlamp": 1, "water": 2, "food": 2}
 
+## 選的路線,跨次啟動保留。
+static var mountain: String:
+	get:
+		if _mountain.is_empty():
+			_mountain = Preferences.read("mountain", Mountains.DEFAULT)
+			if not Mountains.ALL.has(_mountain):
+				_mountain = Mountains.DEFAULT
+		return _mountain
+	set(value):
+		_mountain = value
+		Preferences.write("mountain", value)
 static var seed_value := 0
 static var gear: Gear
 static var weather: Weather
@@ -32,6 +43,7 @@ static func explore(line: String, distance: float) -> void:
 
 
 static var _last := {}
+static var _mountain := ""
 
 
 static func remember() -> void:

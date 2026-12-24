@@ -17,7 +17,7 @@
     {"id":"front_fork","name":"前峰登山口","km":2.7,"osm":7856822483,"kind":"fork"},
     {"id":"white_forest","name":"白木林休憩亭","km":5,"osm":1478679920,"kind":"scene"},
     {"id":"great_cliff","name":"大峭壁","km":6.7,"kind":"scene"},
-    {"id":"paiyun","name":"排雲山莊","km":8.5,"osm":9812742747,"kind":"scene","fork":true},
+    {"id":"paiyun","name":"排雲山莊","km":8.5,"osm":9812742747,"kind":"scene","fork":true,"hut":true},
     {"id":"south_fork","name":"主南岔路","km":9.2,"osm":746260781,"kind":"fork"},
     {"id":"juniper","name":"圓柏與碎石坡","km":9.7,"kind":"scene"},
     {"id":"wind_gap","name":"風口","km":10.6,"kind":"scene"},

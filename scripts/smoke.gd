@@ -24,6 +24,7 @@ func _run(output: String, shots: String) -> void:
 	Journal.use("user://smoke_journal.json", "user://smoke_photos")
 	Quality.path = "user://smoke_settings.cfg"   # 不受玩家選的控制方式影響
 	DirAccess.remove_absolute(Journal.path)
+	TripSetup.mountain = Mountains.DEFAULT
 	await _settle()
 	var menu := get_tree().current_scene
 	var version: String = menu.get_node("%Version").text.trim_prefix("v")

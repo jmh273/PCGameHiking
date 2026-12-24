@@ -14,7 +14,6 @@ const CRUISE_AFTER := 5.0
 const SEAT_DROP := 0.42
 ## 坐在涼亭裡時,時間加快的倍率;探索模式不加快。
 const REST_SPEED := 5.0
-const FOLDER := "res://data/yushan/"
 
 var expedition: Expedition
 var journey: Journey
@@ -60,8 +59,8 @@ func _ready() -> void:
 	%Hud.rest_called.connect(_enter_pavilion)
 	%Hud.place_picked.connect(move_to)
 	%Hud.guide_toggled.connect(_show_guide)
-	var route := RouteNetwork.load_file(FOLDER + "route.json")
-	var terrain := TerrainData.load_file(FOLDER + "terrain.bin")
+	var route := RouteNetwork.load_file(Mountains.file(TripSetup.mountain, "route.json"))
+	var terrain := TerrainData.load_file(Mountains.file(TripSetup.mountain, "terrain.bin"))
 	if not TripSetup.gear:
 		TripSetup.renew(0)
 	if not route or not terrain or not TripSetup.gear:
@@ -79,6 +78,9 @@ func _ready() -> void:
 	%Works.build(%Trail)
 	await get_tree().process_frame
 	%Scenery.roughness = %Trail.roughness()
+	%Scenery.treeline = route.treeline
+	%Scenery.clearings = %Works.clearings()
+	%Terrain.material.set_shader_parameter("treeline", route.treeline)
 	var white := Vector2.INF
 	for building: Dictionary in route.buildings:
 		if building["at"] == "white_forest":
@@ -98,7 +100,7 @@ func _ready() -> void:
 	%Weather.lamp = %Lamp
 	%Weather.ground = %Terrain.material
 	_apply_quality()
-	%Hud.setup(expedition, Sightings.new(Sightings.load_file(FOLDER + "sights.json"), TripSetup.seed_value), terrain, _drone, _rest)
+	%Hud.setup(expedition, Sightings.new(Sightings.load_file(Mountains.file(TripSetup.mountain, "sights.json")), TripSetup.seed_value), terrain, _drone, _rest)
 	%Hud.visible = true
 	%Loading.visible = false
 	_update_view(0.0)

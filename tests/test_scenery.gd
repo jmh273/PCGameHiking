@@ -6,6 +6,7 @@ var scenery: Scenery
 
 
 func before_all() -> void:
+	TripSetup._mountain = "yushan"
 	Quality._high = 1
 	TripSetup.renew(1)
 	game = load("res://scenes/trail_game.tscn").instantiate()

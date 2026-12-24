@@ -6,6 +6,7 @@ var crowd: Node3D
 
 
 func before_all() -> void:
+	TripSetup._mountain = "yushan"
 	TripSetup._last = {}
 	TripSetup.renew(1)
 	game = load("res://scenes/trail_game.tscn").instantiate()

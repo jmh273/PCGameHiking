@@ -3,6 +3,7 @@ extends RefCounted
 ## 由點與路段組成的路線。「行程」是依序走過的路段,可以是原路、環狀或縱走。
 
 const MAIN := "main"
+const TREELINE := 3330.0
 
 var id: String
 var name: String
@@ -17,6 +18,8 @@ var features: Array
 var buildings: Array
 ## 辨識山頭用:[{name, x, y, z}]。
 var peaks: Array
+## 林線的高程(公尺);以上只有草坡、灌木與岩石。
+var treeline := TREELINE
 
 var _place_by_id := {}
 var _lengths: Array[PackedFloat32Array] = []
@@ -39,6 +42,7 @@ static func from_data(data: Dictionary) -> RouteNetwork:
 	route.features = data.get("features", [])
 	route.buildings = data.get("buildings", [])
 	route.peaks = data.get("peaks", [])
+	route.treeline = data.get("treeline", TREELINE)
 	for item: Dictionary in route.places:
 		route._place_by_id[item["id"]] = item
 	for segment: Dictionary in route.segments:
@@ -59,6 +63,12 @@ func places_with(flag: String) -> Array:
 	return places.filter(func(item: Dictionary) -> bool: return item.get(flag, false))
 
 
+## 有某個旗標的第一個地點;沒有時為空字串。
+func first_with(flag: String) -> String:
+	var found := places_with(flag)
+	return found[0]["id"] if not found.is_empty() else ""
+
+
 ## 路段或地標屬於哪條線。
 static func line_of(item: Dictionary) -> String:
 	return item.get("line", MAIN)
@@ -71,7 +81,7 @@ func line_name(line: String) -> String:
 	return ""
 
 
-## 某里程的路面:forest、rubble、scree、rock;沒有資料時為空字串。
+## 某里程的路面:forest、grass、rubble、scree、rock;沒有資料時為空字串。
 func surface_at(line: String, km: float) -> String:
 	for section: Dictionary in sections:
 		if section["line"] == line and km <= section["to"] + 0.001:
