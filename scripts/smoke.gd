@@ -38,6 +38,8 @@ func _run(output: String, shots: String) -> void:
 	var credits_visible := page.is_visible_in_tree()
 	var credits_count := page.get_node("%List").get_child_count()
 	var missing := Glyphs.missing(font, Glyphs.texts_in(menu))
+	page.closed.emit()
+	var watch := await _watch(menu, shots)
 	var trail := await _walk(menu, shots)
 	menu = get_tree().current_scene
 	var journal := await _journal(menu, shots)
@@ -52,6 +54,7 @@ func _run(output: String, shots: String) -> void:
 		"missing_glyphs": missing + trail["missing_glyphs"] + journal["missing_glyphs"] + explore["missing_glyphs"],
 		"journal": journal,
 		"trail": trail,
+		"watch": watch,
 		"explore": explore,
 		"user_dir": OS.get_user_data_dir(),
 		"files": _files("res://"),
@@ -61,6 +64,24 @@ func _run(output: String, shots: String) -> void:
 	file.store_string(JSON.stringify(report, "  "))
 	file.close()
 	menu.get_node("%QuitButton").pressed.emit()
+
+
+## 由遊戲開啟手錶連線程式:要真的找過一次手錶(沒有藍牙也算),關掉後也要自己結束。
+func _watch(menu: Node, shots: String) -> Dictionary:
+	var steps: StepInput = menu.get_node("%Steps")
+	var button: Button = menu.get_node("%WatchButton")
+	button.pressed.emit()
+	var until := Time.get_ticks_msec() + 30000
+	while not steps.connected and steps.tries == 0 and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	await _shot(shots, "watch")
+	var result := {"searched": steps.connected or steps.tries > 0, "bluetooth": steps.bluetooth, "text": button.text}
+	button.pressed.emit()
+	until = Time.get_ticks_msec() + 12000
+	while WatchLink.running() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	result["closed"] = not WatchLink.running()
+	return result
 
 
 ## 按「開始」走一小段,再回到主選單。

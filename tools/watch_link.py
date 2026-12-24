@@ -6,12 +6,11 @@
 
 用法:
   uv run tools/watch_link.py             連手錶;手錶先選「虛擬跑步」
-  uv run tools/watch_link.py --play      連上後順便開遊戲;在哪個資料夾執行都可以
+  uv run tools/watch_link.py --game      由遊戲啟動:標準輸入關閉時斷開手錶並結束
   uv run tools/watch_link.py --fake      不用手錶,重複踏步 20 秒、停 8 秒
   uv run tools/watch_link.py --check     自我檢查
 """
-import asyncio, json, os, socket, subprocess, sys, time
-from pathlib import Path
+import asyncio, json, os, socket, sys, time
 
 GAME = ("127.0.0.1", 47806)
 RSC_SERVICE = "00001814-0000-1000-8000-00805f9b34fb"
@@ -46,10 +45,10 @@ class State:
 
 class Link:
     """目前的連線:state 為 None 代表還在找手錶,tries 為這次找了幾次。"""
-    state, tries = None, 0
+    state, tries, bluetooth = None, 0, True
 
     def message(self, now):
-        return self.state.message(now) | {"linked": True} if self.state else {"cadence": 0, "heart": 0, "linked": False, "tries": self.tries}
+        return self.state.message(now) | {"linked": True} if self.state else {"cadence": 0, "heart": 0, "linked": False, "tries": self.tries, "bluetooth": self.bluetooth}
 
 
 async def broadcast(link):
@@ -72,22 +71,10 @@ async def find():
     return await BleakScanner.find_device_by_filter(is_watch, timeout=10)   # 一看到就回傳,馬上連線較容易成功
 
 
-def play():
-    """開遊戲。先連手錶再開:這台電腦在遊戲開著時很難連上。"""
-    root = Path(__file__).resolve().parent.parent
-    version = json.loads((root / "tools/godot-version.json").read_text("utf-8"))["version"]
-    godot = os.environ.get("GODOT") or rf"C:\tools\godot\{version}\Godot_v{version}-stable_win64_console.exe"
-    if not Path(godot).exists():
-        print(f"找不到 Godot:{godot},請自行開啟遊戲")
-        return
-    subprocess.Popen([godot, "--path", str(root)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print("遊戲開啟中,選好路線後開始踏步")
-
-
-async def connect(game):
+async def connect():
     from bleak import BleakClient
     from bleak.exc import BleakBluetoothNotAvailableError, BleakError
-    waiting, met, link = False, False, Link()   # met:這次執行曾經連上過
+    waiting, link = False, Link()
     sender = asyncio.create_task(broadcast(link))   # 留著參照,工作才不會被回收
     while True:
         try:
@@ -95,6 +82,7 @@ async def connect(game):
                 print("找手錶中(手錶請停在「虛擬跑步」畫面,Ctrl+C 結束)……")
                 waiting = True
             watch = await find()
+            link.bluetooth = True
             if not watch:
                 link.tries += 1
                 continue
@@ -106,20 +94,15 @@ async def connect(game):
                     await client.start_notify(HR, lambda _, data: state.on_heart(data))
                 except BleakError as error:
                     print("收不到心率:", error)
-                link.state, link.tries, met = state, 0, True
+                link.state, link.tries = state, 0
                 print("已連線:", watch.name)
-                if game:
-                    game = False
-                    play()
                 while client.is_connected and not state.lost(time.monotonic()):
                     await asyncio.sleep(0.2)
                 link.state = None   # 先告訴遊戲斷線;收掉舊連線可能要好幾秒
                 print("手錶斷線,重新尋找")
         except BleakBluetoothNotAvailableError:
             reason = "這台電腦沒有可用的藍牙。請確認 VMware 已把 Intel Bluetooth 連到虛擬機,且 Windows 的藍牙已開啟。"
-            if not met:
-                sys.exit(reason)
-            link.state = None
+            link.state, link.bluetooth = None, False
             link.tries += 1
             print(reason + "恢復後會自動重連。")   # 虛擬機的藍牙偶爾會短暫消失
             waiting = False
@@ -138,6 +121,16 @@ async def connect(game):
             await asyncio.sleep(1)
 
 
+async def serve():
+    """遊戲關閉標準輸入(或整個結束)時,先正常斷開手錶再結束;直接砍掉的話,下一次常常連不上。"""
+    work = asyncio.create_task(connect())
+    closed = asyncio.create_task(asyncio.to_thread(sys.stdin.buffer.read))
+    await asyncio.wait({work, closed}, return_when=asyncio.FIRST_COMPLETED)
+    work.cancel()
+    await asyncio.wait({work}, timeout=8)
+    os._exit(0 if closed.done() else 1)   # 讀標準輸入的執行緒停不下來
+
+
 async def fake():
     print("假的步頻:踏步 20 秒、停 8 秒,重複進行(Ctrl+C 結束)")
     link, begin = Link(), time.monotonic()
@@ -150,6 +143,8 @@ async def fake():
 
 
 def check():
+    from bleak import BleakScanner
+    BleakScanner()   # 打包版少了藍牙元件時在這裡就會失敗
     state = State()
     assert state.message(time.monotonic())["cadence"] == 0
     state.on_step(bytes([0, 0, 2, 88])); state.on_heart(bytes([0, 72]))
@@ -159,7 +154,7 @@ def check():
     assert not state.lost(state.heard + 5) and state.lost(state.heard + SILENT + 1), "太久沒有資料就重連"
 
     link = Link(); link.tries = 3
-    assert link.message(0) == {"cadence": 0, "heart": 0, "linked": False, "tries": 3}
+    assert link.message(0) == {"cadence": 0, "heart": 0, "linked": False, "tries": 3, "bluetooth": True}
     link.state = state
     assert link.message(state.updated)["linked"] and link.message(state.updated)["cadence"] == 176
     print("OK")
@@ -167,7 +162,9 @@ def check():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True); sys.stderr.reconfigure(encoding="utf-8")
+    if "--game" in sys.argv:
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
     try:
-        check() if "--check" in sys.argv else asyncio.run(fake() if "--fake" in sys.argv else connect("--play" in sys.argv))
+        check() if "--check" in sys.argv else asyncio.run(fake() if "--fake" in sys.argv else serve() if "--game" in sys.argv else connect())
     except KeyboardInterrupt:
         pass

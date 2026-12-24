@@ -1,7 +1,7 @@
 class_name StepInput
 extends Node
 ## 由手錶等裝置取得步頻。tools/watch_link.py 每 0.1 秒送一筆 JSON 到本機:
-## 連著時 {"linked": true, "cadence", "heart"},還在找手錶時 {"linked": false, "tries"}。
+## 連著時 {"linked": true, "cadence", "heart"},還在找手錶時 {"linked": false, "tries", "bluetooth"}。
 
 ## 連上(true)或斷線(false)。
 signal link_changed(on: bool)
@@ -26,6 +26,8 @@ var connected := false
 ## 連線程式正在找手錶,以及找了幾次。
 var seeking := false
 var tries := 0
+## 電腦的藍牙能不能用。
+var bluetooth := true
 ## 這一趟曾經連上過。
 var met := false
 ## 這一趟踏的步數。
@@ -63,6 +65,7 @@ func receive(text: String) -> void:
 	seeking = json.data.get("linked", true) == false
 	if seeking:
 		tries = int(json.data.get("tries", 0))
+		bluetooth = json.data.get("bluetooth", true) != false
 		_lose()
 		return
 	cadence = maxf(0.0, json.data["cadence"])
@@ -99,6 +102,8 @@ func trouble() -> String:
 		return ""
 	if not seeking:
 		return "手錶連線程式已關閉"
+	if not bluetooth:
+		return "電腦的藍牙無法使用"
 	var text := "手錶斷線,重新連線中" if met else "手錶連線中"
 	if tries > 0:
 		text += "(第 %d 次)" % tries

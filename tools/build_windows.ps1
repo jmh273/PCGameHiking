@@ -19,6 +19,12 @@ if ($GodotExitCode -ne 0 -or ($log -match '^(SCRIPT )?ERROR:') -or -not (Test-Pa
 }
 Invoke-Godot $godot @('--headless', '-s', 'res://tools/write_licenses.gd', '--', "$stage\licenses") 120 | Out-Null
 if (-not (Test-Path "$stage\licenses\Godot-LICENSES.txt")) { throw 'Godot license file was not written.' }
+# Native tools write progress to stderr, which must not stop the script.
+$ErrorActionPreference = 'Continue'
+& uv run -q "$PSScriptRoot\build_watch.py" "$stage\watch" "$stage\licenses"
+$watchExit = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($watchExit -ne 0 -or -not (Test-Path "$stage\watch\watch_link.exe")) { throw "Building the watch link failed (exit code $watchExit)." }
 Copy-Item "$ProjectRoot\assets\fonts\NotoSansTC-OFL.txt" "$stage\licenses"
 Copy-Item "$PSScriptRoot\player_readme.txt" "$stage\README.txt"
 Copy-Item "$PSScriptRoot\player\*" $stage

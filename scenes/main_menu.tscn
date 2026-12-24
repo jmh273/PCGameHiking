@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/menu.jpg" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/credits_page.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/journal_page.tscn" id="4"]
+[ext_resource type="Script" path="res://scripts/trail/step_input.gd" id="5"]
 
 [sub_resource type="Gradient" id="shade"]
 colors = PackedColorArray(0.02, 0.05, 0.05, 0.72, 0.02, 0.05, 0.05, 0)
@@ -14,6 +15,10 @@ gradient = SubResource("shade")
 
 [node name="MainMenu" type="Node"]
 script = ExtResource("1")
+
+[node name="Steps" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5")
 
 [node name="Picture" type="CanvasLayer" parent="."]
 layer = 0
@@ -85,6 +90,25 @@ text = "資料來源"
 unique_name_in_owner = true
 layout_mode = 2
 text = "畫質 高"
+
+[node name="WatchButton" type="Button" parent="UI/Menu/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "手錶 關"
+
+[node name="WatchHint" type="Label" parent="UI/Menu/Rows/WatchButton"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_right = 640.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.05, 0.85)
+theme_override_constants/outline_size = 8
+vertical_alignment = 1
 
 [node name="QuitButton" type="Button" parent="UI/Menu/Rows"]
 unique_name_in_owner = true

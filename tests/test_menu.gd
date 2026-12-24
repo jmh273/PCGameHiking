@@ -21,6 +21,48 @@ func test_menu_shows_title_version_and_buttons():
 	assert_eq(menu.get_node("%QuitButton").text, "離開")
 
 
+func test_watch_button_starts_and_stops_the_link():
+	var menu := _add(MENU)
+	menu.set_process(false)
+	var steps: StepInput = menu.get_node("%Steps")
+	steps.set_process(false)
+	var button: Button = menu.get_node("%WatchButton")
+	var hint: Label = menu.get_node("%WatchHint")
+	var texts := button.text
+	assert_eq(button.text, "手錶 關")
+	assert_eq(hint.text, "")
+	WatchLink.command = ["cmd.exe", "/c", "set /p x="]   # 和連線程式一樣,標準輸入關閉就結束
+	button.pressed.emit()
+	assert_true(WatchLink.running())
+	for case: Array in [
+			["", "手錶 連線中", "請在手錶上開啟虛擬跑步"],
+			['{"linked":false,"cadence":0,"tries":1,"bluetooth":false}', "手錶 連線中", "電腦的藍牙無法使用"],
+			['{"linked":false,"cadence":0,"tries":5,"bluetooth":true}', "手錶 連線中", "請在手錶上重新進入虛擬跑步,並關閉手機藍牙"],
+			['{"linked":true,"cadence":0,"heart":80}', "手錶 已連線", ""]]:
+		steps.receive(case[0])
+		menu._show_watch()
+		assert_eq(button.text, case[1])
+		assert_eq(hint.text, case[2])
+		texts += button.text + hint.text
+		assert_gt(hint.get_global_rect().position.x, button.get_global_rect().end.x, "提示在按鈕右側,不壓到字")
+	button.pressed.emit()
+	assert_eq(button.text, "手錶 關")
+	for i in 50:
+		if not WatchLink.running():
+			break
+		await wait_seconds(0.1)
+	assert_false(WatchLink.running(), "關掉後程式自己結束")
+	WatchLink.command = ["cmd.exe", "/c", "exit"]
+	button.pressed.emit()
+	await wait_seconds(1.0)
+	menu._show_watch()
+	assert_eq(button.text, "手錶 未啟動")
+	texts += button.text + hint.text
+	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts), "")
+	WatchLink.stop()
+	WatchLink.command = []
+
+
 func test_version_format():
 	var pattern := RegEx.create_from_string("^\\d+\\.\\d+\\.\\d+$")
 	assert_not_null(pattern.search(ProjectSettings.get_setting("application/config/version")))

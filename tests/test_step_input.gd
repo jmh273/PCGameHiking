@@ -260,6 +260,9 @@ func test_every_link_message_is_in_the_bundled_font():
 	texts += steps.trouble()
 	steps.met = false
 	texts += steps.trouble()
+	steps.bluetooth = false
+	texts += steps.trouble()
+	steps.bluetooth = true
 	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts.replace("\n", "")), "")
 
 

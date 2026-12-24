@@ -13,16 +13,22 @@ $app = "$root\app"; $work = "$root\work"
 New-Item -ItemType Directory $app, $work | Out-Null
 try {
     Expand-Archive $Zip $app
-    foreach ($file in 'PCGameHiking.exe', 'README.txt', 'update.bat', 'update.ps1', 'licenses\Godot-LICENSES.txt', 'licenses\NotoSansTC-OFL.txt') {
+    foreach ($file in 'PCGameHiking.exe', 'README.txt', 'update.bat', 'update.ps1', 'licenses\Godot-LICENSES.txt', 'licenses\NotoSansTC-OFL.txt', 'licenses\Watch-LICENSES.txt', 'watch\watch_link.exe') {
         if (-not (Test-Path "$app\$file")) { Stop-Smoke 'FILES' "missing $file" }
     }
     $before = Get-Listing
+    # The game listens on a fixed port, so a watch link left running elsewhere would answer for the packaged one.
+    if (Get-Process watch_link -ErrorAction SilentlyContinue) { Stop-Smoke 'WATCH' 'another watch link is running; close it first' }
+    $check = Start-Process "$app\watch\watch_link.exe" -ArgumentList '--check' -WorkingDirectory $work -PassThru -WindowStyle Hidden
+    $null = $check.Handle
+    if (-not $check.WaitForExit(30000)) { $check.Kill(); Stop-Smoke 'WATCH' 'self check did not finish' }
+    if ($check.ExitCode -ne 0) { Stop-Smoke 'WATCH' "self check failed (exit code $($check.ExitCode))" }
     $report = "$work\report.json"
     $arguments = @('--', "`"--smoke=$report`"")
     if ($Shots) { $arguments += "`"--shots=$((Resolve-Path $Shots).Path)`"" } else { $arguments = @('--headless') + $arguments }
     $process = Start-Process "$app\PCGameHiking.exe" -ArgumentList $arguments -WorkingDirectory $work -PassThru
     $null = $process.Handle
-    if (-not $process.WaitForExit(90000)) { $process.Kill(); Stop-Smoke 'START' 'no result within 90 seconds' }
+    if (-not $process.WaitForExit(120000)) { $process.Kill(); Stop-Smoke 'START' 'no result within 120 seconds' }
     if (-not (Test-Path $report)) { Stop-Smoke 'START' "main menu was not reported (exit code $($process.ExitCode))" }
     $r = Get-Content $report -Raw -Encoding UTF8 | ConvertFrom-Json
 
@@ -32,6 +38,7 @@ try {
     if ($r.trail.scene -ne 'res://scenes/trail_game.tscn' -or $r.trail.km -lt 1.7 -or $r.trail.elevation -lt 2700 -or $r.trail.stamina -ge 100 -or $r.trail.gear_kg -le 0) { Stop-Smoke 'TRAIL' "trail did not load or progress (scene '$($r.trail.scene)'); after 90 minutes: $($r.trail.km)K, stamina $($r.trail.stamina), gear $($r.trail.gear_kg) kg, $($r.trail.elevation) m" }
     if (-not $r.trail.retreat.shown -or $r.trail.retreat.score -ne 40 -or $r.trail.retreat.events -lt 3) { Stop-Smoke 'SUMMARY' "retreat did not end the trip (shown: $($r.trail.retreat.shown), score $($r.trail.retreat.score), events $($r.trail.retreat.events))" }
     if ($r.journal.tab -notmatch ' 1/\d{2}$' -or $r.journal.trips -ne 1) { Stop-Smoke 'JOURNAL' "journal shows '$($r.journal.tab)', trips $($r.journal.trips)" }
+    if (-not $r.watch.searched -or -not $r.watch.closed) { Stop-Smoke 'WATCH' "searched for a watch: $($r.watch.searched), closed afterwards: $($r.watch.closed), button '$($r.watch.text)'" }
     if ($r.explore.line -ne 'summit' -or $r.explore.height -lt 25 -or -not $r.explore.landed) { Stop-Smoke 'EXPLORE' "started at '$($r.explore.line)', drone reached $($r.explore.height) m, landed: $($r.explore.landed)" }
     if ($r.font -notlike 'Noto Sans TC*' -or $r.missing_glyphs) { Stop-Smoke 'FONT' "font '$($r.font)', missing '$($r.missing_glyphs)'" }
     if ($r.user_dir.Replace('/', '\') -ne "$env:APPDATA\PCGameHiking") { Stop-Smoke 'USERDIR' $r.user_dir }
@@ -42,5 +49,5 @@ try {
     $forbidden = @($r.files | Where-Object { $_ -match '^res://(addons|tests|tools|openspec|docs|build|data/source|\.git|\.claude)/|README|gutconfig|\.(pfx|p12|pem|env)$' })
     if ($forbidden) { Stop-Smoke 'CONTENTS' ("development files in the exe: " + ($forbidden[0..4] -join ', ')) }
     if ((Get-Listing) -ne $before) { Stop-Smoke 'WRITES' 'the app folder changed after running' }
-    Write-Host "Smoke OK: v$($r.version), trail $([math]::Round($r.trail.km, 1))K, renderer $($r.renderer), $($r.files.Count) packed files"
+    Write-Host "Smoke OK: v$($r.version), trail $([math]::Round($r.trail.km, 1))K, renderer $($r.renderer), $($r.files.Count) packed files, bluetooth $($r.watch.bluetooth)"
 } finally { Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue }

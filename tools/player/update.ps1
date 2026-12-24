@@ -93,6 +93,12 @@ try {
     if ((Get-ExeVersion "$temp\new\PCGameHiking.exe") -ne $latest) { throw 'The downloaded game has the wrong version.' }
 
     if (Get-Process PCGameHiking -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { throw 'The game is running. Close it, then run update.bat again.' }
+    # The watch link disconnects the watch before it ends, a few seconds after the game.
+    $link = Join-Path $PSScriptRoot 'watch\watch_link.exe'
+    for ($i = 0; Get-Process watch_link -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $link }; $i++) {
+        if ($i -ge 12) { throw 'The watch link is running. Close it, then run update.bat again.' }
+        Start-Sleep 1
+    }
     # The old exe is kept until every new file is in place.
     $backup = "$exe.old"
     if (Test-Path -LiteralPath $exe) { Move-Item -LiteralPath $exe $backup -Force }
