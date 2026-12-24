@@ -1,6 +1,6 @@
 class_name StepInput
 extends Node
-## 由手錶等裝置取得步頻。tools/watch_link.py 每 0.1 秒送一筆 JSON 到本機:
+## 由手錶或手機取得步頻。tools/watch_link.py 每 0.1 秒送一筆 JSON 到本機:
 ## 連著時 {"linked": true, "cadence", "heart"},還在找手錶時 {"linked": false, "tries", "bluetooth"}。
 
 ## 連上(true)或斷線(false)。
@@ -23,6 +23,8 @@ const SPEED_UP := 3.0
 const SLOW_DOWN := 0.8
 
 var connected := false
+## 資料來自手機,不是手錶。
+var phone := false
 ## 連線程式正在找手錶,以及找了幾次。
 var seeking := false
 var tries := 0
@@ -61,6 +63,10 @@ func receive(text: String) -> void:
 	var json := JSON.new()
 	if json.parse(text) != OK or json.data is not Dictionary or json.data.get("cadence") is not float:
 		return
+	var from: String = str(json.data.get("from", "watch"))
+	if not WatchLink.device.is_empty() and from != WatchLink.device:   # 剛換裝置,前一支程式還沒結束
+		return
+	phone = from == "phone"
 	_silence = 0.0
 	seeking = json.data.get("linked", true) == false
 	if seeking:
@@ -96,18 +102,27 @@ func _lose() -> void:
 		link_changed.emit(false)
 
 
-## 沒連著手錶時要告訴玩家的話;連著或沒用手錶時為空的。
+func device_name() -> String:
+	return "手機" if phone else "手錶"
+
+
+## 連不上時請玩家做的事。
+func advice() -> String:
+	return "請在手機的「行山計步」按「開始」" if phone else "請在手錶上重新進入虛擬跑步"
+
+
+## 沒連著時要告訴玩家的話;連著或沒用過時為空的。
 func trouble() -> String:
 	if connected or not seeking and not met:
 		return ""
 	if not seeking:
-		return "手錶連線程式已關閉"
+		return device_name() + "連線程式已關閉"
 	if not bluetooth:
 		return "電腦的藍牙無法使用"
-	var text := "手錶斷線,重新連線中" if met else "手錶連線中"
+	var text := device_name() + ("斷線,重新連線中" if met else "連線中")
 	if tries > 0:
 		text += "(第 %d 次)" % tries
-	return text + ("\n請在手錶上重新進入虛擬跑步" if tries >= HELP_AFTER else "")
+	return text + ("\n" + advice() if tries >= HELP_AFTER else "")
 
 
 func walking() -> bool:

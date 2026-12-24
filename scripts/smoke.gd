@@ -54,7 +54,7 @@ func _run(output: String, shots: String) -> void:
 		"credits_visible": credits_visible,
 		"credits_count": credits_count,
 		"font": font.get_font_name(),
-		"missing_glyphs": missing + trail["missing_glyphs"] + journal["missing_glyphs"] + explore["missing_glyphs"],
+		"missing_glyphs": missing + watch["missing_glyphs"] + trail["missing_glyphs"] + journal["missing_glyphs"] + explore["missing_glyphs"],
 		"journal": journal,
 		"trail": trail,
 		"watch": watch,
@@ -71,15 +71,18 @@ func _run(output: String, shots: String) -> void:
 
 ## 由遊戲開啟手錶連線程式:要真的找過一次手錶(沒有藍牙也算),關掉後也要自己結束。
 func _watch(menu: Node, shots: String) -> Dictionary:
-	var steps: StepInput = menu.get_node("%Steps")
-	var button: Button = menu.get_node("%WatchButton")
-	button.pressed.emit()
+	menu.get_node("%SettingsButton").pressed.emit()
+	var page: Control = menu.get_node("%SettingsPage")
+	var steps: StepInput = page.get_node("%Steps")
+	page.get_node("%StepsWatch").pressed.emit()
 	var until := Time.get_ticks_msec() + 30000
 	while not steps.connected and steps.tries == 0 and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 	await _shot(shots, "watch")
-	var result := {"searched": steps.connected or steps.tries > 0, "bluetooth": steps.bluetooth, "text": button.text}
-	button.pressed.emit()
+	var result := {"searched": steps.connected or steps.tries > 0, "bluetooth": steps.bluetooth, "text": page.get_node("%StepsState").text,
+			"missing_glyphs": Glyphs.missing(page.get_theme_default_font(), Glyphs.texts_in(page))}
+	page.get_node("%StepsOff").pressed.emit()
+	page.closed.emit()
 	until = Time.get_ticks_msec() + 12000
 	while WatchLink.running() and Time.get_ticks_msec() < until:
 		await get_tree().process_frame

@@ -164,7 +164,7 @@ func _time_rate() -> float:
 
 
 func _link_changed(on: bool) -> void:
-	%Hud.notify_player("手錶已連線,踏步前進" if on else _steps.trouble().get_slice("\n", 0))
+	%Hud.notify_player(_steps.device_name() + "已連線,踏步前進" if on else _steps.trouble().get_slice("\n", 0))
 
 
 ## 沒按方向鍵時由踏步決定前進;停止踏步就停下,不會變成自動前進。

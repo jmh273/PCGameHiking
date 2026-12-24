@@ -1,6 +1,7 @@
 extends GutTest
 
 const MENU := preload("res://scenes/main_menu.tscn")
+const SETTINGS := preload("res://scenes/settings_page.tscn")
 const CREDITS := preload("res://scenes/credits_page.tscn")
 
 
@@ -18,49 +19,80 @@ func test_menu_shows_title_version_and_buttons():
 	assert_eq(menu.get_node("%StartButton").text, "登山模式")
 	assert_eq(menu.get_node("%ExploreButton").text, "探索模式")
 	assert_eq(menu.get_node("%CreditsButton").text, "資料來源")
+	assert_eq(menu.get_node("%SettingsButton").text, "設定")
 	assert_eq(menu.get_node("%QuitButton").text, "離開")
 
 
-func test_watch_button_starts_and_stops_the_link():
-	var menu := _add(MENU)
-	menu.set_process(false)
-	var steps: StepInput = menu.get_node("%Steps")
+func test_step_device_is_chosen_on_the_settings_page():
+	var page := _add(SETTINGS)
+	page.set_process(false)
+	var steps: StepInput = page.get_node("%Steps")
 	steps.set_process(false)
-	var button: Button = menu.get_node("%WatchButton")
-	var hint: Label = menu.get_node("%WatchHint")
-	var texts := button.text
-	assert_eq(button.text, "手錶 關")
-	assert_eq(hint.text, "")
+	var on: Button = page.get_node("%StepsWatch")
+	var off: Button = page.get_node("%StepsOff")
+	var state: Label = page.get_node("%StepsState")
+	var texts := ""
+	assert_true(off.button_pressed)
+	assert_eq(state.text, "")
 	WatchLink.command = ["cmd.exe", "/c", "set /p x="]   # 和連線程式一樣,標準輸入關閉就結束
-	button.pressed.emit()
+	on.pressed.emit()
 	assert_true(WatchLink.running())
+	assert_true(on.button_pressed)
+	assert_false(off.button_pressed)
 	for case: Array in [
-			["", "手錶 連線中", "請在手錶上開啟虛擬跑步"],
-			['{"linked":false,"cadence":0,"tries":1,"bluetooth":false}', "手錶 連線中", "電腦的藍牙無法使用"],
-			['{"linked":false,"cadence":0,"tries":5,"bluetooth":true}', "手錶 連線中", "請在手錶上重新進入虛擬跑步,並關閉手機藍牙"],
-			['{"linked":true,"cadence":0,"heart":80}', "手錶 已連線", ""]]:
+			["", "連線中:請在手錶上開啟虛擬跑步"],
+			['{"linked":false,"cadence":0,"tries":1,"bluetooth":false}', "電腦的藍牙無法使用"],
+			['{"linked":false,"cadence":0,"tries":5,"bluetooth":true}', "連線中:請在手錶上重新進入虛擬跑步,並關閉手機藍牙"],
+			['{"linked":true,"cadence":0,"heart":80}', "已連線"]]:
 		steps.receive(case[0])
-		menu._show_watch()
-		assert_eq(button.text, case[1])
-		assert_eq(hint.text, case[2])
-		texts += button.text + hint.text
-		assert_gt(hint.get_global_rect().position.x, button.get_global_rect().end.x, "提示在按鈕右側,不壓到字")
-	button.pressed.emit()
-	assert_eq(button.text, "手錶 關")
+		page._show_steps()
+		assert_eq(state.text, case[1])
+		texts += state.text
+	var pid: int = WatchLink._pipe["pid"]
+	on.pressed.emit()
+	assert_eq(WatchLink._pipe["pid"], pid, "已經開著時再按不會多開一個")
+	var phone: Button = page.get_node("%StepsPhone")
+	phone.pressed.emit()
+	assert_true(phone.button_pressed)
+	assert_false(on.button_pressed)
+	assert_ne(WatchLink._pipe["pid"], pid, "換裝置要重新啟動")
+	assert_eq(WatchLink._default()[-1], "--phone")
+	steps.receive('{"linked":true,"cadence":100,"heart":80,"from":"watch"}')
+	assert_almost_eq(steps.cadence, 0.0, 0.01, "前一支程式的訊息不算")
+	steps.wait(StepInput.TIMEOUT + 1.0)
+	page._show_steps()
+	assert_eq(state.text, "連線中:請在手機的「行山計步」按「開始」")
+	steps.receive('{"linked":true,"cadence":100,"heart":0,"from":"phone"}')
+	page._show_steps()
+	assert_eq(state.text, "已連線")
+	texts += state.text + steps.advice()
+	off.pressed.emit()
+	assert_true(off.button_pressed)
+	assert_eq(state.text, "")
 	for i in 50:
 		if not WatchLink.running():
 			break
 		await wait_seconds(0.1)
 	assert_false(WatchLink.running(), "關掉後程式自己結束")
 	WatchLink.command = ["cmd.exe", "/c", "exit"]
-	button.pressed.emit()
+	on.pressed.emit()
 	await wait_seconds(1.0)
-	menu._show_watch()
-	assert_eq(button.text, "手錶 未啟動")
-	texts += button.text + hint.text
+	page._show_steps()
+	assert_string_starts_with(state.text, "未啟動")
+	texts += state.text + Glyphs.texts_in(page)
 	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts), "")
 	WatchLink.stop()
 	WatchLink.command = []
+
+
+func test_settings_opens_and_returns():
+	var menu := _add(MENU)
+	menu.get_node("%SettingsButton").pressed.emit()
+	assert_true(menu.get_node("%SettingsPage").visible)
+	assert_false(menu.get_node("%Menu").visible)
+	menu.get_node("%SettingsPage").get_node("%BackButton").pressed.emit()
+	assert_false(menu.get_node("%SettingsPage").visible)
+	assert_true(menu.get_node("%Menu").visible)
 
 
 func test_version_format():
@@ -124,12 +156,12 @@ func test_quality_choice_is_remembered():
 	var original := Quality.path
 	Quality.path = "user://test_settings.cfg"
 	Quality._high = 1
-	var menu := _add(MENU)
-	assert_eq(menu.get_node("%QualityButton").text, "畫質 高")
-	menu.get_node("%QualityButton").pressed.emit()
-	assert_eq(menu.get_node("%QualityButton").text, "畫質 低")
+	var page := _add(SETTINGS)
+	assert_true(page.get_node("%QualityHigh").button_pressed)
+	page.get_node("%QualityLow").pressed.emit()
 	Quality._high = -1   # 等於重新啟動
 	assert_false(Quality.is_high())
+	assert_true(_add(SETTINGS).get_node("%QualityLow").button_pressed)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Quality.path))
 	Quality.path = original
 	Quality._high = -1

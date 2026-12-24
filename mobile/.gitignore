@@ -1,0 +1,17 @@
+# 簽章金鑰與密碼:絕不進版控(根目錄的 .gitignore 也擋)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+
+# 建置產物與本機設定
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+.idea/
+*.iml
+android/*/bin/

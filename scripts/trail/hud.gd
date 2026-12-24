@@ -506,7 +506,7 @@ func _show_steps() -> void:
 	%Trouble.text = steps.trouble()
 	%Trouble.visible = not %Trouble.text.is_empty()
 	%Cadence.visible = steps.connected
-	%Heart.visible = steps.connected
+	%Heart.visible = steps.connected and not steps.phone   # 手機沒有心率
 	%Tempo.visible = steps.connected
 	%Heart.text = "心率 %d" % steps.heart if steps.heart > 0 else ""
 	%Cadence.text = "步頻 %d" % roundi(steps.cadence)

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">行山計步</string>
+    <string name="steps_start">開始</string>
+    <string name="steps_stop">停止</string>
+    <string name="steps_open_settings">前往設定</string>
+    <string name="steps_waiting">等電腦連線</string>
+    <string name="steps_linked">已連線,可以放進口袋</string>
+    <string name="steps_refused">沒有權限,請到設定允許使用附近的裝置與體能活動</string>
+    <string name="steps_no_accelerometer">這支手機沒有加速度感測器</string>
+    <string name="steps_bluetooth_off">請先開啟手機的藍牙</string>
+    <string name="steps_unsupported">這支手機不支援當藍牙感測器</string>
+    <string name="steps_bluetooth_failed">藍牙啟動失敗,請關閉再開啟手機的藍牙</string>
+    <string name="steps_running">計步中</string>
+    <string name="steps_cadence">步頻 %1$d\n%2$d 步</string>
+    <string name="steps_no_detector">這支手機沒有計步感測器</string>
+</resources>

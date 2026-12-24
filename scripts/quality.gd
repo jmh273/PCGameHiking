@@ -20,7 +20,3 @@ static func set_high(high: bool) -> void:
 	file.load(path)
 	file.set_value("video", "high", high)
 	file.save(path)
-
-
-static func label() -> String:
-	return "畫質 高" if is_high() else "畫質 低"
