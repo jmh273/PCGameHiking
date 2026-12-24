@@ -83,12 +83,63 @@ layout_mode = 2
 autowrap_mode = 3
 horizontal_alignment = 1
 
-[node name="GoButton" type="Button" parent="Margin/Columns/Right/Rows"]
+[node name="Saved" type="VBoxContainer" parent="Margin/Columns/Right/Rows"]
 unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SavedAt" type="Label" parent="Margin/Columns/Right/Rows/Saved"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ContinueButton" type="Button" parent="Margin/Columns/Right/Rows/Saved"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "繼續"
+
+[node name="Buttons" type="VBoxContainer" parent="Margin/Columns/Right/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="GoButton" type="Button" parent="Margin/Columns/Right/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 text = "出發"
 
-[node name="BackButton" type="Button" parent="Margin/Columns/Right/Rows"]
+[node name="BackButton" type="Button" parent="Margin/Columns/Right/Rows/Buttons"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 text = "返回"
+
+[node name="Replace" type="VBoxContainer" parent="Margin/Columns/Right/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Question" type="Label" parent="Margin/Columns/Right/Rows/Replace"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "取代這條路線的暫存?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ReplaceButton" type="Button" parent="Margin/Columns/Right/Rows/Replace"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "重新出發"
+
+[node name="KeepButton" type="Button" parent="Margin/Columns/Right/Rows/Replace"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "取消"

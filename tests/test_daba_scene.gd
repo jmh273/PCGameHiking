@@ -69,6 +69,28 @@ func test_forest_below_and_bare_ridge_above():
 	assert_almost_eq(float(game.get_node("%Terrain").material.get_shader_parameter("strata")), 1.0, 0.001)
 
 
+func test_rock_wall_beside_the_road_does_not_cover_it():
+	var trail: Journey = game.get_node("%Trail").trails["main"]
+	var walls := get_tree().get_nodes_in_group("cuttings")
+	assert_gt(walls.size(), 100)
+	var end := trail._distance_of_km(19.0)
+	var near := {}   ## 4 m 格 → 路中線的點
+	for i in int(end / 2.0):
+		var at: Vector3 = trail.sample(i * 2.0)["position"]
+		near[Vector2i(floori(at.x / 4.0), floori(at.z / 4.0))] = at
+	var closest := INF
+	for wall: MeshInstance3D in walls:
+		var points := wall.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		for k in range(0, points.size(), 7):
+			var cell := Vector2i(floori(points[k].x / 4.0), floori(points[k].z / 4.0))
+			for dx in [-1, 0, 1]:
+				for dz in [-1, 0, 1]:
+					var road: Vector3 = near.get(cell + Vector2i(dx, dz), Vector3.INF)
+					if road.is_finite() and absf(road.y - points[k].y) < 2.5:
+						closest = minf(closest, Vector2(road.x - points[k].x, road.z - points[k].z).length())
+	assert_between(closest, 2.2, 4.0, "山壁在路外")
+
+
 func test_both_tiers_of_the_waterfall_show_from_the_road():
 	assert_eq(get_tree().get_nodes_in_group("waterfalls").size(), 2)
 	var trail: Journey = game.get_node("%Trail").trails["main"]

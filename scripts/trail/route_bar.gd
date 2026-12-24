@@ -2,12 +2,20 @@ class_name RouteBar
 extends Control
 ## 路線條:目前這條線的場景(圓點)、岔路(分叉)與位置。
 
+## 點了路線條上的某處(探索模式)。
+signal picked(distance: float)
+
 const MARGIN := 24.0
 const INK := Color(0.13, 0.25, 0.23)
 const ACCENT := Color(0.91, 0.69, 0.29)
 
 var journey: Journey
 var hovered := ""
+## 可以點選來換位置。
+var pickable := false:
+	set(value):
+		pickable = value
+		mouse_default_cursor_shape = CURSOR_POINTING_HAND if value else CURSOR_ARROW
 
 var _symbols := []
 var _line := ""
@@ -47,6 +55,18 @@ func _left() -> float:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		hover(event.position.x)
+	elif pickable and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed \
+			and Rect2(Vector2.ZERO, size).has_point(event.position):
+		hover(event.position.x)
+		picked.emit(distance_at(event.position.x))
+
+
+## 路線條上這個位置的沿線距離;靠近地標時就是該地標。
+func distance_at(x: float) -> float:
+	for symbol: Dictionary in _symbols:
+		if symbol["place"]["id"] == hovered:
+			return symbol["distance"]
+	return clampf(inverse_lerp(_left(), size.x - MARGIN, x), 0.0, 1.0) * journey.total_length
 
 
 func hover(x: float) -> void:
@@ -58,10 +78,16 @@ func hover(x: float) -> void:
 		if absf(at - x) < best:
 			best = absf(at - x)
 			hovered = symbol["place"]["id"]
-			%HoverName.text = "%s %.1fK" % [symbol["place"]["name"], journey.route.shown_km(journey.line, symbol["place"]["km"])]
-			%HoverName.reset_size()
-			%HoverName.position = Vector2(clampf(at - %HoverName.size.x / 2.0, 0.0, size.x - %HoverName.size.x), -34)
-			%HoverName.visible = true
+			_show_name("%s %.1fK" % [symbol["place"]["name"], journey.route.shown_km(journey.line, symbol["place"]["km"])], at)
+	if hovered.is_empty() and pickable:
+		_show_name("%.1fK" % journey.route.shown_km(journey.line, journey.sample(distance_at(x))["km"]), x)
+
+
+func _show_name(text: String, at: float) -> void:
+	%HoverName.text = text
+	%HoverName.reset_size()
+	%HoverName.position = Vector2(clampf(at - %HoverName.size.x / 2.0, 0.0, size.x - %HoverName.size.x), -34)
+	%HoverName.visible = true
 
 
 func _notification(what: int) -> void:

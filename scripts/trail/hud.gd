@@ -22,6 +22,8 @@ const NOTICE := 2.5
 ## 風光卡片停留的秒數,以及到下一張之間的間隔。
 const CARD_LASTS := 12.0
 const CARD_GAP := 3.0
+## 風光卡片底部離畫面下緣的距離,在路線條上方。
+const CARD_BOTTOM := 122.0
 const EXPLORE := preload("res://scenes/explore.tscn")
 const DANGER := Color(0.72, 0.22, 0.10)
 const FLIGHT := {Weather.Kind.FOG: "霧太濃", Weather.Kind.RAIN: "下雨", Weather.Kind.GALE: "風太大"}
@@ -64,12 +66,13 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	expedition = trip
 	journey = trip.journey
 	%RouteBar.setup(journey)
+	%RouteBar.pickable = trip.exploring
+	%RouteBar.picked.connect(_pick_on_bar)
 	%PeakNames.setup(terrain, journey.route.peaks)
 	%TurnButton.pressed.connect(turn_around)
 	%ResumeButton.pressed.connect(pause.bind(false))
-	%LeaveButton.pressed.connect(_leave)
-	%StayButton.pressed.connect(_ask_leave.bind(false))
-	%ConfirmButton.pressed.connect(leave_confirmed.emit)
+	%LeaveButton.pressed.connect(leave_confirmed.emit)
+	%LeaveButton.text = "回主選單" if trip.exploring else "暫存並回主選單"
 	%JacketButton.toggled.connect(_wear.bind("jacket"))
 	%RaincoatButton.toggled.connect(_wear.bind("raincoat"))
 	%SleepButton.pressed.connect(_sleep.bind(false))
@@ -95,7 +98,7 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	expedition.finished.connect(_show_summary)
 	for id: String in CONDITIONS:
 		_rows[id] = _condition_row(CONDITIONS[id])
-	notify_player("按住 W 前進")
+	notify_player("按住 W 前進,點下方路線可換位置" if trip.exploring else "按住 W 前進")
 	_notice_left = INF
 	_hinting = true
 	refresh(0.0)
@@ -178,8 +181,18 @@ func close_map() -> void:
 	_map = null
 
 
+## 探索模式:點路線條直接換到這條線上的另一處。
+func _pick_on_bar(distance: float) -> void:
+	if not busy():
+		_jump(journey.line, distance)
+
+
 func _move_to(line: String, distance: float) -> void:
 	close_map()
+	_jump(line, distance)
+
+
+func _jump(line: String, distance: float) -> void:
 	_sights.seen.clear()
 	close_card()
 	_card_wait = 0.0
@@ -434,22 +447,18 @@ func turn_around() -> void:
 func pause(paused: bool) -> void:
 	get_tree().paused = paused
 	%PausePanel.visible = paused
-	_ask_leave(false)
+	if paused:
+		%ResumeButton.grab_focus()
 
 
-## 登山模式的行程不會保留,先確認;探索模式直接離開。
-func _leave() -> void:
-	if expedition.exploring:
-		leave_confirmed.emit()
-	else:
-		_ask_leave(true)
+## 暫存用:這一趟看過的風光與新發現的數量。
+func snapshot() -> Dictionary:
+	return {"seen": Array(_sights.seen), "found": _found}
 
 
-func _ask_leave(asking: bool) -> void:
-	%PauseRows.visible = not asking
-	%ConfirmRows.visible = asking
-	if %PausePanel.visible:
-		(%StayButton if asking else %ResumeButton).grab_focus()
+func restore(data: Dictionary) -> void:
+	_sights.seen.assign(data["seen"])
+	_found = data["found"]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -568,6 +577,9 @@ func _update_condition() -> void:
 	%Condition.reset_size()
 	# 描述卡在狀態面板下方;狀態出現時往右讓開。
 	%Card.position.x = SIDE + (%Condition.size.x + 16.0 if %Condition.visible else 0.0)
+	# 文字換行後高度會變;底部固定在路線條上方。
+	%Card.reset_size()
+	%Card.position.y = get_viewport().get_visible_rect().size.y - CARD_BOTTOM - %Card.size.y
 
 
 func _update_place_name(delta: float) -> void:

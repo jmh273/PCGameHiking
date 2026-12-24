@@ -35,6 +35,15 @@
     ]
   },
   {
+    "name": "Copernicus DEM GLO-30(大霸群峰觀霧一帶的山坡)",
+    "author": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+    "source": "https://registry.opendata.aws/copernicus-dem/",
+    "license": "Copernicus DEM GLO-30 自由公開授權",
+    "files": [
+      "data/daba/terrain.bin"
+    ]
+  },
+  {
     "name": "步道與地標",
     "author": "© OpenStreetMap contributors",
     "source": "https://www.openstreetmap.org/copyright",

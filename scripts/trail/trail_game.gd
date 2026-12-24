@@ -18,6 +18,8 @@ const TURNED_WAIT := 1.5
 const SEAT_DROP := 0.42
 ## 坐在涼亭裡時,時間加快的倍率;探索模式不加快。
 const REST_SPEED := 5.0
+## 每隔這麼多秒自動暫存,當機時最多少走這一段。
+const SAVE_EVERY := 60.0
 
 var expedition: Expedition
 var journey: Journey
@@ -52,6 +54,7 @@ var _rest_front := Vector3.FORWARD
 var _rest_look := 0.0
 ## 這一幀是踏步在前進,不是按鍵。
 var _stepped := false
+var _unsaved := 0.0
 @onready var _steps: StepInput = %Steps
 @onready var _drone: Drone = %Drone
 @onready var _camera: CameraRig = %Camera
@@ -82,6 +85,9 @@ func _ready() -> void:
 	if not start.is_empty():
 		journey.start_at(start["line"], start["distance"])
 	expedition = Expedition.new(journey, TripSetup.weather, TripSetup.gear, TripSetup.seed_value, not start.is_empty())
+	if not TripSetup.saved.is_empty():
+		expedition.restore(TripSetup.saved["trip"])
+	expedition.finished.connect(TripSave.erase.bind(route.id))
 	await get_tree().process_frame
 	await %Terrain.build(terrain)
 	%Trail.build(journey, terrain, %Terrain.material)
@@ -106,6 +112,8 @@ func _ready() -> void:
 	await %Scenery.build(terrain, %Trail.path_points(1.5), %Trail.marker_spots(), %Works.pads(), white)
 	for line: String in %Trail.trails:
 		_cuts[line] = TrailCut.new(%Trail.trails[line])
+	if expedition.exploring:
+		_show_exactly(journey.distance)
 	_locate()
 	%Crowd.build(%Trail, %Works)
 	_gather()
@@ -120,6 +128,8 @@ func _ready() -> void:
 	_apply_quality()
 	%Hud.steps = _steps
 	%Hud.setup(expedition, Sightings.new(Sightings.load_file(Mountains.file(TripSetup.mountain, "sights.json")), TripSetup.seed_value), terrain, _drone, _rest)
+	if not TripSetup.saved.is_empty():
+		%Hud.restore(TripSetup.saved["hud"])
 	%Hud.visible = true
 	%Loading.visible = false
 	_update_view(0.0)
@@ -139,6 +149,9 @@ func _process(delta: float) -> void:
 		_fly(delta)
 	_update_view(delta)
 	%Hud.refresh(delta)
+	_unsaved += delta
+	if _unsaved >= SAVE_EVERY:
+		save_trip()
 
 
 ## 遊戲時間的倍率:坐在涼亭裡加快,走在整段走完的路段時放慢。
@@ -319,12 +332,36 @@ func move_to(line: String, distance: float) -> void:
 	_rest.cancel()
 	expedition.resting = false
 	journey.start_at(line, distance)
+	_show_exactly(journey.distance)
 	_stepping = 0
 	_cruising = false
 	jump_to(journey.distance)
 	%Scenery.grow(3000)
 	_update_view(0.0)
 	%Hud.refresh(0.0)
+
+
+## 選到的位置照實際地點顯示,不併到最近的里程樁旁。
+func _show_exactly(distance: float) -> void:
+	_cuts[journey.line] = TrailCut.new(%Trail.trails[journey.line], distance)
+
+
+## 登山模式記下整趟行程,探索模式只記位置。
+func save_trip() -> void:
+	_unsaved = 0.0
+	if not is_playable or expedition.is_over():
+		return
+	var id := journey.route.id
+	if expedition.exploring:
+		TripSave.write(id, {"line": journey.line, "distance": journey.distance}, true)
+		return
+	TripSave.write(id, {"seed": TripSetup.seed_value, "trip": expedition.snapshot(), "hud": %Hud.snapshot(),
+			"clock": %Hud.clock_text(), "km": %Hud.get_node("%Km").text})
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_trip()
 
 
 func _fly(delta: float) -> void:
@@ -429,5 +466,6 @@ func _update_view(delta: float) -> void:
 
 
 func _leave() -> void:
+	save_trip()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

@@ -5,12 +5,19 @@ const DAYS := ["第 1 天", "第 2 天"]
 const HALVES := ["上午", "下午"]
 
 var _rows := {}
+## 選到的路線未完成的行程;沒有時為空的。
+var _saved := {}
 
 
 func _ready() -> void:
 	TripSetup.renew(randi())
 	%BackButton.pressed.connect(_back)
-	%GoButton.pressed.connect(_go)
+	%GoButton.pressed.connect(_ask)
+	%ContinueButton.pressed.connect(_continue)
+	%ReplaceButton.pressed.connect(_go)
+	%KeepButton.pressed.connect(_show_saved)
+	%RoutePicker.changed.connect(_show_saved)
+	_show_saved()
 	for day in Weather.DAYS:
 		for half in 2:
 			_add_label(%Forecast, DAYS[day] + HALVES[half])
@@ -22,7 +29,7 @@ func _ready() -> void:
 	for item: Dictionary in TripSetup.gear.items:
 		_add_item(item)
 	_refresh()
-	%GoButton.grab_focus()
+	(%GoButton if _saved.is_empty() else %ContinueButton).grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -81,7 +88,34 @@ func _refresh() -> void:
 	%Weight.text = "%.1f / %.1f 公斤" % [gear.weight(), gear.limit]
 
 
+## 每條路線各有一份暫存,換路線時跟著換。
+func _show_saved() -> void:
+	_saved = TripSave.read(TripSetup.mountain)
+	%Saved.visible = not _saved.is_empty()
+	%Buttons.visible = true
+	%Replace.visible = false
+	if not _saved.is_empty():
+		%SavedAt.text = "%s\n%s" % [_saved["clock"], _saved["km"]]
+
+
+## 重新出發會蓋掉這條路線的暫存,先確認。
+func _ask() -> void:
+	if _saved.is_empty():
+		_go()
+		return
+	%Saved.visible = false
+	%Buttons.visible = false
+	%Replace.visible = true
+	%KeepButton.grab_focus()
+
+
+func _continue() -> void:
+	TripSetup.resume(_saved)
+	get_tree().change_scene_to_file("res://scenes/trail_game.tscn")
+
+
 func _go() -> void:
+	TripSave.erase(TripSetup.mountain)
 	TripSetup.remember()
 	get_tree().change_scene_to_file("res://scenes/trail_game.tscn")
 

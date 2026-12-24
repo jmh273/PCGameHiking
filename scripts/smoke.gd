@@ -23,6 +23,9 @@ func _argument(prefix: String) -> String:
 func _run(output: String, shots: String) -> void:
 	Journal.use("user://smoke_journal.json", "user://smoke_photos")
 	Quality.path = "user://smoke_settings.cfg"   # 不受玩家選的控制方式影響
+	TripSave.folder = "user://smoke_saves"
+	for id: String in Mountains.ALL:
+		TripSave.erase(id)
 	DirAccess.remove_absolute(Journal.path)
 	TripSetup.mountain = Mountains.DEFAULT
 	await _settle()

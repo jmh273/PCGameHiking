@@ -6,8 +6,6 @@ signal picked(line: String, distance: float)
 ## 途中按了返回。
 signal closed
 
-## 上次選的位置,回到這一頁時沿用;換路線就清掉。
-static var _last := {}
 ## 目前載入的是哪條路線的資料。
 static var _loaded := ""
 static var _route: RouteNetwork
@@ -32,7 +30,6 @@ func _ready() -> void:
 
 func _open() -> void:
 	if _loaded != TripSetup.mountain or not _route or not _terrain:
-		_last = {} if not _loaded.is_empty() else _last
 		_loaded = TripSetup.mountain
 		_route = RouteNetwork.load_file(Mountains.file(_loaded, "route.json"))
 		_terrain = TerrainData.load_file(Mountains.file(_loaded, "terrain.bin"))
@@ -42,8 +39,8 @@ func _open() -> void:
 		%GoButton.disabled = true
 		return
 	%Map.setup(_route, _terrain)
-	var at := start if inside else _last
-	if not at.is_empty():
+	var at := start if inside else TripSave.read(_loaded, true)   # 每條路線各自回到上次的位置
+	if %Map.has_line(at.get("line", "")):
 		%Map.choose(at["line"], at["distance"])
 
 
@@ -61,14 +58,13 @@ func _refresh() -> void:
 
 ## 記下選的位置,交給步道場景。
 func prepare() -> void:
-	_last = %Map.chosen
-	TripSetup.explore(_last["line"], _last["distance"])
+	TripSetup.explore(%Map.chosen["line"], %Map.chosen["distance"])
+	TripSave.write(_loaded, TripSetup.start, true)
 
 
 func _go() -> void:
 	if inside:
-		_last = %Map.chosen
-		picked.emit(_last["line"], _last["distance"])
+		picked.emit(%Map.chosen["line"], %Map.chosen["distance"])
 		return
 	prepare()
 	get_tree().change_scene_to_file("res://scenes/trail_game.tscn")

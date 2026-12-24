@@ -21,8 +21,9 @@ var _cuts := PackedFloat64Array()
 var _unbroken: Array[bool] = []
 
 
-func _init(trail: Journey) -> void:
-	var stops := [0.0, trail.total_length]
+## exact:另外指定、要照實際位置顯示的一點(探索模式選到的地方)。
+func _init(trail: Journey, exact := -1.0) -> void:
+	var stops := [0.0, trail.total_length, exact]
 	stops.append_array(trail.place_distances().values())
 	for i in range(1, int(trail.sample(trail.total_length)["km"] / STAKE_KM) + 1):
 		stops.append(trail._distance_of_km(i * STAKE_KM))

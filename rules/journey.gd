@@ -61,6 +61,20 @@ func start_at(on_line: String, at: float) -> void:
 			choosing = id
 
 
+## 暫存用:位置、方向與時間。
+func snapshot() -> Dictionary:
+	return {"line": line, "distance": distance, "heading": heading, "clock": clock, "choosing": choosing, "going_to": going_to}
+
+
+func restore(data: Dictionary) -> void:
+	start_at(data["line"], data["distance"])
+	clock = data["clock"]
+	heading = data["heading"]
+	choosing = data["choosing"]
+	if not data["going_to"].is_empty():
+		go_to(data["going_to"])
+
+
 func turn_around() -> void:
 	heading = -heading
 	course = []

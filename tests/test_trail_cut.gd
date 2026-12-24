@@ -79,6 +79,15 @@ func test_scree_below_the_north_fork_is_walked_whole():
 	assert_gt(trail.sample(0.0)["position"].y - trail.sample(bottom)["position"].y, 130.0)
 
 
+func test_picked_spot_is_shown_where_it_is():
+	var trail := Journey.new(route, route.line_plan("main"))
+	var plain := TrailCut.new(trail)
+	var at := 0.0
+	while absf(plain.shown(at) - at) < 100.0:   # 平常會併到里程樁旁的地方
+		at += 10.0
+	assert_almost_eq(TrailCut.new(trail, at).shown(at), at, 0.01)
+
+
 func test_distance_to_the_next_cut():
 	var trail := Journey.new(route, route.line_plan("main"))
 	var cut := TrailCut.new(trail)

@@ -7,7 +7,7 @@ var map: TrailMap
 func before_each() -> void:
 	TripSetup._mountain = "yushan"
 	page = load("res://scenes/explore.tscn").instantiate()
-	page._last = {}
+	DirAccess.remove_absolute(TripSave._file("yushan", true))
 	add_child_autofree(page)
 	map = page.get_node("%Map")
 	await wait_process_frames(2)
@@ -59,7 +59,8 @@ func test_switching_route_changes_the_map():
 	assert_eq(page.get_node("%PlaceName").text, "光被八表")
 	page.get_node("%RoutePicker").get_node("yushan").pressed.emit()
 	assert_eq(map._trails.keys(), ["main", "front", "west", "north", "shrine"])
-	assert_eq(page.get_node("%PlaceName").text, "塔塔加登山口")
+	assert_eq(map.chosen["line"], "north", "回到玉山上次的位置")
+	assert_almost_eq(map.chosen["distance"], 700.0, 0.01)
 	DirAccess.remove_absolute(Quality.path)
 	Quality.path = settings
 
@@ -101,6 +102,22 @@ func test_explore_scene_starts_there_and_never_ends():
 	assert_almost_eq(game.journey.distance, 700.0, 0.1)
 	assert_eq(hud.get_node("%LineName").text, "北峰支線")
 	assert_true(hud.get_node("%RetreatButton").disabled)
+	var bar: RouteBar = hud.get_node("%RouteBar")
+	hud._map = null
+	game.move_to("main", 0.0)
+	await wait_process_frames(2)   # 等版面排好
+	var target: float = game.journey.total_length * 0.37
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = Vector2(bar.x_of(target), bar.size.y / 2.0)
+		bar._gui_input(event)
+	assert_almost_eq(game.journey.distance, target, 1.0, "點路線條換到該處")
+	assert_almost_eq(game._at, game.journey.distance, 0.01, "看到的就是選的地方,不併到里程樁旁")
+	game.save_trip()
+	assert_almost_eq(TripSave.read("yushan", true)["distance"], target, 1.0, "離開後記得位置")
+	assert_eq(TripSave.read("yushan"), {}, "探索不影響登山模式的暫存")
 	game.journey.start_at("main", 30.0)
 	game.journey.heading = -1
 	game.expedition.set_pace(Journey.Pace.NORMAL)

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["numpy==2.3.5"]
+# dependencies = ["numpy==2.3.5", "tifffile==2025.10.16", "imagecodecs==2025.8.2"]
 # ///
 """由內政部 DTM 與 OSM 摘錄產生地形檔與路線檔。用法:uv run tools/build_mountain_data.py <yushan|qilai|daba> [--no-carve]
 
@@ -22,6 +22,8 @@ SMOOTH = 45.0        # 步道高程平滑(高斯標準差,公尺)
 CORE, BAND = 1.2, 50.0   # 整平的半寬、細分範圍
 ROAD = 2.0           # 林道每側多整平的寬度
 MAX_OFFSET = 60.0
+CUT_WALL, CUT_DROP = 4.0, 13.0   # 林道開在陡坡上:內側多切高、外側多陷落的公尺數
+CUT_EDGE = 5.0       # 路緣到山壁頂或崖下的水平距離
 GULLY = 6.0          # 吊橋中央到溪溝底的最小深度
 
 
@@ -42,16 +44,20 @@ def to_twd97(lat, lon):
     return x, y
 
 
-def load_dtm(source):
+def fetch(source):
     path = ROOT / "build" / "dtm" / source["file"]
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        # 用系統的 curl:該網站的憑證不符合 Python 較嚴格的檢查,但能通過 Windows 的驗證。
+        # 用系統的 curl:內政部網站的憑證不符合 Python 較嚴格的檢查,但能通過 Windows 的驗證。
         subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(path), source["url"]], check=True)
     actual = hashlib.sha256(path.read_bytes()).hexdigest()
     if actual != source["sha256"]:
         fail(f"{source['file']} 的 SHA-256 不符:預期 {source['sha256']},實際 {actual}")
-    return zipfile.ZipFile(path)
+    return path
+
+
+def load_dtm(source):
+    return zipfile.ZipFile(fetch(source))
 
 
 def load_raster(archive, bounds):
@@ -80,27 +86,54 @@ def load_raster(archive, bounds):
     return np.where(part > -100, part, np.nan)
 
 
-def fill_gap(grid, x, z, levels):
-    """官方資料留白的地方:由周圍的地形與一條路的高程 [離起點公尺, 高] 平滑內插,不是實測。"""
-    known = grid.copy()
+def blur(values, sigma):
+    """高斯平滑,sigma 以格為單位;範圍外視為 0。"""
+    k = np.exp(-0.5 * (np.arange(-3 * sigma, 3 * sigma + 1) / sigma) ** 2)
+    size = max(values.shape) + len(k)
+    for axis in (0, 1):
+        full = np.fft.irfft(np.fft.rfft(values, size, axis) * np.fft.rfft(k / k.sum(), size).reshape((-1, 1) if axis == 0 else (1, -1)), size, axis)
+        values = np.take(full, np.arange(values.shape[axis]) + 3 * sigma, axis)
+    return values
+
+
+def load_surface(source, bounds, shape):
+    """Copernicus GLO-30 的一張圖磚,換到這個範圍的格點。它量到的是樹冠頂。"""
+    import tifffile
+    e0, _, _, n1 = bounds
+    tile = tifffile.imread(fetch(source))
+    row, col = np.mgrid[:shape[0], :shape[1]]
+    x, y = e0 + col * float(CELL), n1 - row * float(CELL)
+    lat, lon = y / 110600, 121 + (x - 250000) / 101500
+    for _ in range(8):   # 反解經緯度
+        px, py = to_twd97(lat, lon)
+        lat, lon = lat + (y - py) / 110700, lon + (x - px) / 101500
+    north, west = source["corner"]
+    return sample(tile, (lon - west) * tile.shape[1] * CELL, (north - lat) * tile.shape[0] * CELL)
+
+
+def fill_gap(grid, surface, x, z, levels):
+    """官方資料留白的地方:山坡的形狀取自 surface,扣掉樹冠與基準面的差。
+    差值由周圍的官方地形與一條路的高程 [離起點公尺, 高] 平滑推得。"""
     s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]
     at = np.arange(0, levels[-1][0], CELL / 4)
     row, col = (np.interp(at, s, z) / CELL).round().astype(int), (np.interp(at, s, x) / CELL).round().astype(int)
-    empty = np.isnan(grid[row, col])
-    known[row[empty], col[empty]] = np.interp(at, *np.array(levels, float).T)[empty]
-    guess = np.full(grid.shape, np.nanmean(known))
-    for size in (32, 16, 8, 4, 2, 1):   # 先解粗的格子再逐步放細
-        rows, cols = -(-grid.shape[0] // size), -(-grid.shape[1] // size)
-        r, c = np.nonzero(~np.isnan(known)); index = (r // size) * cols + c // size
-        count = np.bincount(index, minlength=rows * cols).reshape(rows, cols)
-        total = np.bincount(index, known[r, c], rows * cols).reshape(rows, cols)
-        fixed = count > 0
-        level = np.where(fixed, total / np.maximum(count, 1), guess[::size, ::size][:rows, :cols])
-        for _ in range(600):
-            p = np.pad(level, 1, mode="edge")
-            level = np.where(fixed, level, (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4)
-        guess = np.kron(level, np.ones((size, size)))[:grid.shape[0], :grid.shape[1]]
-    return guess
+    hole = np.isnan(grid)
+    weight = (~hole).astype(float)
+    known = np.where(hole, 0.0, grid)
+    on_road = hole[row, col]
+    known[row[on_road], col[on_road]] = np.interp(at, *np.array(levels, float).T)[on_road]
+    weight[row[on_road], col[on_road]] = 8.0   # 路上的點少,加重
+    surface = blur(np.pad(surface, 9, mode="edge"), 1)[9:-9, 9:-9]   # 消去單棵樹冠的起伏
+    near, wide = [blur(weight * (surface - known), k) for k in (15, 80)], [blur(weight, k) for k in (15, 80)]
+    trust = np.clip(wide[0] / 0.05, 0, 1)   # 附近沒有可比對的點時,用更大範圍的平均
+    offset = trust * near[0] / np.maximum(wide[0], 1e-6) + (1 - trust) * near[1] / np.maximum(wide[1], 1e-6)
+    guess = surface - offset
+    # 與官方地形相接處的落差往缺口內漸漸消掉
+    rest = np.where(hole, 0.0, grid - guess)
+    for _ in range(60):
+        p = np.pad(rest, 1, mode="edge")
+        rest = np.where(hole, 0.985 * (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4, rest)
+    return np.where(hole, guess + rest, grid)
 
 
 def load_grid(config):
@@ -245,7 +278,7 @@ def main():
         return [(p["lat"], p["lon"]) for p in items["way", number]["geometry"]]
 
     if "gap" in config:
-        grid = fill_gap(grid, *trace(way(config["gap"]["way"])), config["gap"]["levels"])
+        grid = fill_gap(grid, load_surface(config["gap"]["surface"], config["bounds"], grid.shape), *trace(way(config["gap"]["way"])), config["gap"]["levels"])
 
     def walk(via):
         """依序經過 via 各節點的最短路;不走禁行的路段。"""
@@ -376,7 +409,7 @@ def main():
     if "--no-carve" in sys.argv:
         carved = base
     else:
-        dd = np.full(base.shape, np.inf); target = base.copy(); core = np.full(base.shape, CORE)
+        dd = np.full(base.shape, np.inf); target = base.copy(); core = np.full(base.shape, CORE); steep = np.zeros(base.shape)
         for line in lines.values():   # 主線在前;同樣近時以主線為準
             off, along = nearest_within(fx.ravel(), fz.ravel(), line, 150.0)
             closer = off < dd - 0.01
@@ -385,11 +418,23 @@ def main():
                 if part["line"] == line["id"] and part["surface"] == "road":
                     wide[(line["km"] >= part["from"]) & (line["km"] <= part["to"])] = ROAD
             core[closer] = CORE + np.interp(along[closer], line["s"], wide)
+            cut = np.zeros(len(line["s"]))   # 開在陡坡上的路段,兩端各 60 m 漸變
+            for part in config.get("cuts", []):
+                if part["line"] == line["id"]:
+                    a, b = np.interp([part["from"], part["to"]], line["km"], line["s"])
+                    cut = np.maximum(cut, np.clip(np.minimum(line["s"] - a, b - line["s"]) / 60, 0, 1))
+            steep[closer] = np.interp(along[closer], line["s"], cut)
             dd[closer] = off[closer]; target[closer] = np.interp(along[closer], line["s"], line["h"]) - 0.15
             for a, b in line["spans"]:   # 吊橋下是溪溝
                 under = closer & (along > a) & (along < b)
                 target[under] = np.minimum(base[under], target[under] - GULLY * np.sin(np.pi * (along[under] - a) / (b - a)))
+        # 內側切成山壁、外側陷落成懸崖,到細分範圍的邊緣回到原地形;平坦處不變。
+        out = np.clip(dd - core, 0, None)
+        lean = np.clip((base - target) / np.maximum(dd, 1) / 0.35, -1, 1)
+        shape = np.clip(out / CUT_EDGE, 0, 1) * np.clip((BAND - 4 - dd) / (BAND - 4 - CORE - ROAD - CUT_EDGE), 0, 1)
+        base = base + steep * lean * np.where(lean > 0, CUT_WALL, CUT_DROP) * shape
         width = np.clip(np.abs(target - base) * 1.4, 3, BAND - CORE)
+        width = width * (1 - steep) + np.minimum(width, CUT_EDGE) * steep
         t = np.clip((dd - core) / width, 0, 1)
         carved = target * (1 - t) + base * t
         for pad in pads:   # 建物的平台
@@ -442,7 +487,7 @@ def main():
                         | {"direction": [round(float((gx - bx) / ln), 3), round(float((gz - bz) / ln), 3)]})
     route = {"id": config["id"], "name": config["name"]} | ({"treeline": config["treeline"]} if "treeline" in config else {}) | ({"strata": True} if config.get("strata") else {}) | {"lines": [{"id": i, "name": line["name"]} | ({"approximate": True} if line.get("approximate") else {}) | ({"restart": line["restart"]} if "restart" in line else {}) for i, line in lines.items()],
              "places": places,
-             "sections": config["sections"], "scrub": config.get("scrub", []), "groves": config.get("groves", []), "features": [f | {"approximate": "osm" not in f} for f in config["features"]], "buildings": pads, "segments": segments, "branches": branches}
+             "sections": config["sections"], "scrub": config.get("scrub", []), "groves": config.get("groves", []), "cuts": config.get("cuts", []), "features": [f | {"approximate": "osm" not in f} for f in config["features"]], "buildings": pads, "segments": segments, "branches": branches}
     route["peaks"] = []   # 辨識山頭用,高程取現場標示
     for peak in config["peaks"]:
         x, z = at(peak["osm"])

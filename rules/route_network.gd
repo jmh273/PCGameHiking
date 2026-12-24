@@ -19,6 +19,8 @@ var features: Array
 var scrub: Array
 var groves: Array = []   ## 林線以上仍有森林的路段
 var buildings: Array
+## 林道開在陡坡上的路段:內側山壁、外側懸崖。
+var cuts: Array
 ## 辨識山頭用:[{name, x, y, z}]。
 var peaks: Array
 ## 林線的高程(公尺);以上只有草坡、灌木與岩石。
@@ -47,6 +49,7 @@ static func from_data(data: Dictionary) -> RouteNetwork:
 	route.scrub = data.get("scrub", [])
 	route.groves = data.get("groves", [])
 	route.buildings = data.get("buildings", [])
+	route.cuts = data.get("cuts", [])
 	route.peaks = data.get("peaks", [])
 	route.treeline = data.get("treeline", TREELINE)
 	route.strata = data.get("strata", false)

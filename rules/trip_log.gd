@@ -45,6 +45,18 @@ func flush(journey: Journey) -> void:
 		_settle(item, journey)
 
 
+func snapshot() -> Dictionary:
+	return {"entries": entries, "waiting": _waiting, "weather": _weather, "dark": _dark, "dangers": _dangers}.duplicate(true)
+
+
+func restore(data: Dictionary) -> void:
+	entries.assign(data["entries"])
+	_waiting.assign(data["waiting"])
+	_weather = data["weather"]
+	_dark = data["dark"]
+	_dangers = data["dangers"]
+
+
 func _wait(clock: float, text: String) -> void:
 	_waiting.append({"clock": clock, "text": text})
 

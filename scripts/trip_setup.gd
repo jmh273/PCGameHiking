@@ -20,12 +20,15 @@ static var gear: Gear
 static var weather: Weather
 ## 探索模式的起點 {line, distance};登山模式時為空的。
 static var start := {}
+## 接續的暫存;從頭開始時為空的。
+static var saved := {}
 
 
 ## 每次行前準備重新抽天氣;裝備沿用上次的選擇。
 static func renew(new_seed: int) -> void:
 	seed_value = new_seed
 	start = {}
+	saved = {}
 	weather = Weather.new(new_seed)
 	var chosen: Dictionary = _last if not _last.is_empty() else DEFAULT
 	gear = Gear.load_file()
@@ -33,6 +36,12 @@ static func renew(new_seed: int) -> void:
 		for id: String in chosen:
 			for i in chosen[id]:
 				gear.change(id, 1)
+
+
+## 登山模式:接續暫存的行程。
+static func resume(data: Dictionary) -> void:
+	renew(data["seed"])
+	saved = data
 
 
 ## 探索模式:從指定的位置出發,天氣一直晴朗。

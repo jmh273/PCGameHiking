@@ -61,6 +61,10 @@ func _spot(line: String, distance: float) -> Dictionary:
 	return {"line": line, "distance": distance, "at": Vector2(at.x, at.z)}
 
 
+func has_line(line: String) -> bool:
+	return _trails.has(line)
+
+
 func choose(line: String, distance: float) -> void:
 	distance = clampf(distance, 0.0, _trails[line].total_length)
 	var here: Dictionary = _trails[line].sample(distance)

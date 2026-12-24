@@ -344,15 +344,11 @@ func test_route_bar_hover_shows_name():
 	assert_false(bar.get_node("%HoverName").visible)
 
 
-func test_pause_and_leave_confirmation():
-	watch_signals(hud)
+func test_pause_and_leave():
+	assert_eq(hud.get_node("%LeaveButton").text, "暫存並回主選單")
 	_key(KEY_ESCAPE)
 	assert_true(get_tree().paused)
 	assert_true(hud.get_node("%PauseRows").visible)
-	hud.get_node("%LeaveButton").pressed.emit()
-	assert_true(hud.get_node("%ConfirmRows").visible)
-	assert_signal_not_emitted(hud, "leave_confirmed")
-	hud.get_node("%StayButton").pressed.emit()
 	hud.get_node("%ResumeButton").pressed.emit()
 	assert_false(get_tree().paused)
 	assert_false(hud.get_node("%PausePanel").visible)
@@ -990,3 +986,12 @@ func test_real_key_events_move_the_hiker():
 		game._process(0.05)
 		assert_gt(game._facing.dot(right) * pair[1], 0.2, OS.get_keycode_string(pair[0]))
 		assert_eq(journey.distance, 500.0)
+
+
+func test_card_stays_above_the_route_bar():
+	hud._show_sight(hud._sights.all[0])
+	await wait_process_frames(3)
+	hud.refresh(0.0)
+	var card: Rect2 = hud.get_node("%Card").get_global_rect()
+	assert_lte(card.end.y, hud.get_node("%RouteBar").get_global_rect().position.y)
+	hud.close_card()

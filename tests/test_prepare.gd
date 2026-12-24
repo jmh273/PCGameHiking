@@ -36,6 +36,26 @@ func test_every_character_is_in_bundled_font():
 	assert_eq(Glyphs.missing(font, Glyphs.texts_in(page)), "")
 
 
+func test_saved_trip_is_offered_per_route():
+	assert_false(page.get_node("%Saved").visible)
+	TripSave.write("yushan", {"seed": 5, "clock": "第 2 天 06:10", "km": "8.5K", "trip": {}, "hud": {}})
+	page._show_saved()
+	assert_true(page.get_node("%Saved").visible)
+	assert_eq(page.get_node("%SavedAt").text, "第 2 天 06:10\n8.5K")
+	TripSetup._mountain = "daba"
+	page._show_saved()
+	assert_false(page.get_node("%Saved").visible, "大霸沒有暫存")
+	TripSetup._mountain = "yushan"
+	page._show_saved()
+	page.get_node("%GoButton").pressed.emit()
+	assert_true(page.get_node("%Replace").visible, "先確認才取代")
+	assert_ne(TripSave.read("yushan"), {})
+	page.get_node("%KeepButton").pressed.emit()
+	assert_true(page.get_node("%Saved").visible)
+	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), Glyphs.texts_in(page)), "")
+	TripSave.erase("yushan")
+
+
 func test_route_choice_is_remembered():
 	var settings := Quality.path
 	Quality.path = "user://test_prepare_settings.cfg"

@@ -21,6 +21,9 @@ const LOW_TEMPERATURE := 35.5
 const HIGH_SICKNESS := 55.0
 const RESUME_STAMINA := 10.0
 
+## 暫存時要留下的數值;體質由種子決定,不在內。
+const SAVED := ["stamina", "temperature", "water", "energy", "sickness", "wetness", "exhausted"]
+
 var stamina := 100.0
 var temperature := 37.0
 var water := 100.0
@@ -121,6 +124,18 @@ func _update_sickness(around: Dictionary, moving: bool, gear: Gear) -> void:
 	if gear.has("altitude_medicine"):
 		rate *= 0.65
 	sickness = minf(100.0, sickness + rate)
+
+
+func snapshot() -> Dictionary:
+	var data := {}
+	for id: String in SAVED:
+		data[id] = get(id)
+	return data
+
+
+func restore(data: Dictionary) -> void:
+	for id: String in SAVED:
+		set(id, data[id])
 
 
 func sleep(gear: Gear) -> void:

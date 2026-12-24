@@ -11,6 +11,8 @@ const SLATE := Color(0.46, 0.55, 0.68)
 ## 崩壁新露出的板岩,比風化的岩壁深。
 const FRESH_SLATE := Color(0.36, 0.43, 0.53)
 const SEE := 260.0
+## 林道內側山壁離路中線的公尺數,里程樁要留在壁外。
+const CUTTING := 2.95
 ## 涼亭長椅的高度。
 const BENCH := 0.47
 ## 山頂的大型建物從遠處也看得到。
@@ -58,6 +60,9 @@ func build(view: TrailView) -> void:
 			"railing": _build_railing(trail, from, to)
 			"guardrail": _build_guardrail(trail, from, to)
 			"waterfall": _build_waterfall(trail, (from + to) / 2.0, feature["drops"])
+	for part: Dictionary in view.journey.route.cuts:
+		var trail: Journey = view.trails[part["line"]]
+		_build_cutting(trail, trail._distance_of_km(part["from"]), trail._distance_of_km(part["to"]))
 	for building: Dictionary in view.journey.route.buildings:
 		var node := Node3D.new()
 		node.name = building["kind"]
@@ -125,6 +130,10 @@ func ground() -> GroundMap:
 		if feature["kind"] == "slide":
 			var trail: Journey = _view.trails[feature["line"]]
 			map.add_slide(trail, terrain, trail._distance_of_km(feature["from"]), trail._distance_of_km(feature["to"]), feature["up"], feature["down"], feature.get("pale", false))
+	for part: Dictionary in _view.journey.route.cuts:
+		var trail: Journey = _view.trails[part["line"]]
+		for bare: Vector2 in scars(trail, trail._distance_of_km(part["from"]), trail._distance_of_km(part["to"])):
+			map.add_slide(trail, terrain, bare.x, bare.y, 9.0, 48.0)
 	for part: Dictionary in _view.journey.route.scrub:
 		var trail: Journey = _view.trails[part["line"]]
 		map.add_scrub(trail, terrain, trail._distance_of_km(part["from"]), trail._distance_of_km(part["to"]), part["up"], part["down"])
@@ -419,6 +428,78 @@ func _by_side(trail: Journey, from: float, to: float) -> Array:
 		parts[-1][1] = minf(at + 2.0, to)
 		at += 2.0
 	return parts.filter(func(p: Array) -> bool: return p[1] - p[0] > 7.0)
+
+
+## 林道外側崩落、沒有樹擋住視野的路段 [Vector2(起, 迄)]。位置是示意,不是實測。
+static func scars(trail: Journey, from: float, to: float) -> Array[Vector2]:
+	var noise := FastNoiseLite.new()
+	noise.seed = 5
+	noise.frequency = 0.006
+	var result: Array[Vector2] = []
+	var begin := -1.0
+	var at := from
+	while at <= to:
+		var open := noise.get_noise_1d(at) > 0.05 and at < to - 10.0
+		if open and begin < 0.0:
+			begin = at
+		elif not open and begin >= 0.0:
+			if at - begin > 25.0:
+				result.append(Vector2(begin, at))
+			begin = -1.0
+		at += 10.0
+	return result
+
+
+## 林道內側開鑿出來的山壁:高低不一,低的地方是長了草木的土坡。
+func _build_cutting(trail: Journey, from: float, to: float) -> void:
+	const LAYERS := 7
+	const PIECE := 40
+	const STRIDE := 1.4
+	var noise := FastNoiseLite.new()
+	noise.seed = 21
+	noise.frequency = 0.16
+	noise.fractal_octaves = 3
+	for part: Array in _by_side(trail, from, to):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.set_smooth_group(-1)
+		var previous := []
+		var filled := false
+		var count := ceili((part[1] - part[0]) / STRIDE)
+		for i in count + 1:
+			var at := lerpf(part[0], part[1], i / float(count))
+			var center: Vector3 = trail.sample(at)["position"]
+			var out: Vector3 = TrailView.direction(trail, at).cross(Vector3.UP) * float(part[2])
+			var rock := smoothstep(-0.35, 0.0, noise.get_noise_1d(at * 0.06))
+			var tall := (5.4 + noise.get_noise_1d(at * 0.7) * 4.0) * rock * smoothstep(0.0, 9.0, minf(at - part[0], part[1] - at))
+			var row := []
+			for k in LAYERS + 2:
+				var t := k / float(LAYERS)
+				var jag := noise.get_noise_2d(at * 3.0, k * 8.0 + at)
+				var point: Vector3 = center + out * (CUTTING + (jag * 0.5 + 0.5) * 0.7 + 0.18 * float((k + int(at * 0.4)) % 3) * t + t * tall * 0.24) + Vector3.UP * (tall * t - 0.5)
+				if k > LAYERS:   # 頂面往後接進山坡
+					point = center + out * (CUTTING + 1.0 + tall * 0.9)
+					point.y = minf(center.y + tall, terrain.height_at(point.x, point.z)) - 0.3
+				row.append(point)
+			if i > 0 and tall > 0.6:
+				filled = true
+				for k in LAYERS + 1:
+					for corner: Vector2i in [Vector2i(0, k), Vector2i(1, k), Vector2i(1, k + 1), Vector2i(0, k), Vector2i(1, k + 1), Vector2i(0, k + 1)]:
+						tool.add_vertex(row[corner.y] if corner.x else previous[corner.y])
+			previous = row
+			if filled and (i % PIECE == 0 or i == count):
+				tool.generate_normals()
+				var node := MeshInstance3D.new()
+				node.mesh = tool.commit()
+				node.material_override = _materials["cutting"]
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				node.visibility_range_end = 500.0
+				node.add_to_group("cuttings")
+				add_child(node)
+				tool.clear()
+				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				tool.set_smooth_group(-1)
+				filled = false
 
 
 func _build_wall(trail: Journey, from: float, to: float, side: float) -> void:
@@ -1106,6 +1187,7 @@ static func shard(random_seed: int, width: float, height: float, depth: float) -
 func _prepare_materials() -> void:
 	_materials["slate"] = stone_material(SLATE, 0.9)
 	_materials["cliff"] = stone_material(SLATE * 0.92, 0.42)
+	_materials["cutting"] = stone_material(SLATE * 0.95, 0.3)
 	_materials["moss"] = stone_material(Color(0.31, 0.42, 0.40), 0.36)
 	_materials["rust"] = _plain(Color(0.25, 0.20, 0.17), 0.65)
 	_materials["hut"] = _plain(Color(0.40, 0.41, 0.36), 0.75)

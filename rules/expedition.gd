@@ -56,6 +56,27 @@ func _init(trip: Journey, sky: Weather, pack: Gear, seed_value: int, explore := 
 	_update_slowdown(surroundings())
 
 
+## 暫存用:重新建立同一趟行程需要的一切,只有基本型別。
+func snapshot() -> Dictionary:
+	return {"journey": journey.snapshot(), "state": state.snapshot(), "log": log.snapshot(), "peaks": Array(peaks),
+			"next_tick": _next_tick, "hours": Array(weather.hours), "forecast": weather.forecast.duplicate(true),
+			"counts": gear.counts.duplicate(), "worn": gear.worn.duplicate()}
+
+
+## 接在建立之後呼叫,種子要和暫存時相同。
+func restore(data: Dictionary) -> void:
+	journey.restore(data["journey"])
+	state.restore(data["state"])
+	log.restore(data["log"])
+	peaks.assign(data["peaks"])
+	_next_tick = data["next_tick"]
+	weather.hours.assign(data["hours"])
+	weather.forecast = data["forecast"]
+	gear.counts.merge(data["counts"], true)
+	gear.worn.merge(data["worn"], true)
+	_update_slowdown(surroundings())
+
+
 func is_over() -> bool:
 	return not state.rescue.is_empty() or not exit_id.is_empty()
 

@@ -35,7 +35,7 @@
 {"line":"north","from":0,"to":0.6,"surface":"scree"},
 {"line":"north","from":0.6,"to":1.9,"surface":"rubble"}],"scrub":[
 {"line":"main","from":9.65,"to":10.42,"up":70,"down":170},
-{"line":"north","from":0.19,"to":1.9,"up":60,"down":190}],"features":[
+{"line":"north","from":0.19,"to":1.9,"up":60,"down":190}],"groves":[],"cuts":[],"features":[
 {"line":"main","from":0.93,"to":0.96,"kind":"bridge","approximate":true},
 {"line":"main","from":2.76,"to":2.84,"kind":"bridge","approximate":true},
 {"line":"main","from":3.42,"to":3.46,"kind":"bridge","approximate":true},

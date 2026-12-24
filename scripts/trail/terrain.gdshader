@@ -130,7 +130,7 @@ void fragment() {
 	float road = smoothstep(1.4, 1.7, UV.y) * step(across, 5.0);
 	path = mix(path, mix(rubble, path, small) * 0.95, road);
 	path = mix(path, grass * 0.9, road * (1.0 - smoothstep(0.05, 0.16, across + ragged * 0.10)) * smoothstep(0.35, 0.55, middle));
-	path = mix(path, debris * 1.35, slide * 0.9);   // 崩壁上的路是踩平的碎屑
+	path = mix(path, debris * 1.35, slide * 0.9 * (1.0 - road));   // 崩壁上的路是踩平的碎屑
 	color = mix(color, path, trodden);
 	vec2 path_bump = mix(texture(path_normal, flat_at / 2.4).xy, texture(scree_normal, flat_at / 1.7).xy, clamp(UV.y, 0.0, 1.0));
 	detail = mix(detail, (path_bump * 2.0 - 1.0) * 1.3, trodden);

@@ -101,6 +101,28 @@ func test_grade_surface_and_ground():
 			assert_true(surface in (["road"] if line == "main" and i <= 190 else ["forest", "grass", "rubble"]), "%s %.1fK %s" % [line, i / 10.0, surface])
 
 
+## 林道開在陡坡上:一側是山壁,另一側是懸崖,包括官方地形留白的 0–4K。
+func test_the_forest_road_runs_between_a_wall_and_a_drop():
+	var main: Journey = trails["main"]
+	for part: Vector2 in [Vector2(0.3, 4.0), Vector2(4.0, 10.0), Vector2(10.0, 18.7)]:
+		var walls := 0
+		var drops := 0
+		var count := 0
+		var at := main._distance_of_km(part.x)
+		while at < main._distance_of_km(part.y):
+			var here: Vector3 = main.sample(at)["position"]
+			var sides := []
+			for away: float in [-9.0, 9.0]:
+				var beside := TrailView.beside(main, at, away)
+				sides.append(terrain.height_at(beside.x, beside.z) - here.y)
+			walls += int(sides.max() > 4.0)
+			drops += int(sides.min() < -8.0)
+			count += 1
+			at += 20.0
+		assert_gt(walls / float(count), 0.8, "%s 山壁" % part)
+		assert_gt(drops / float(count), 0.8, "%s 懸崖" % part)
+
+
 ## 林道平緩,全程大致沿著等高線。
 func test_the_forest_road_is_gentle():
 	var main: Journey = trails["main"]

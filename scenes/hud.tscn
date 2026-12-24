@@ -546,12 +546,6 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="ConfirmRows" type="VBoxContainer" parent="PausePanel/Center/Box"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 14
-
 [node name="ResumeButton" type="Button" parent="PausePanel/Center/Box/PauseRows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 0)
@@ -563,22 +557,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 text = "回主選單"
-
-[node name="Question" type="Label" parent="PausePanel/Center/Box/ConfirmRows"]
-layout_mode = 2
-text = "這次行程不會記進日誌,要回主選單嗎?"
-
-[node name="ConfirmButton" type="Button" parent="PausePanel/Center/Box/ConfirmRows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 0)
-layout_mode = 2
-text = "回主選單"
-
-[node name="StayButton" type="Button" parent="PausePanel/Center/Box/ConfirmRows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 0)
-layout_mode = 2
-text = "取消"
 
 [node name="Summary" type="Panel" parent="."]
 unique_name_in_owner = true
