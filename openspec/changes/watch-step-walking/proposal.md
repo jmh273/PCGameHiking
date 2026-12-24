@@ -20,7 +20,7 @@
 
 ### Modified Capabilities
 
-無。
+- `route-choice`:岔路沒有選擇時沿主線繼續,支線提示自動消失。
 
 ## Impact
 

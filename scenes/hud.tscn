@@ -53,11 +53,64 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "0 m"
 
+[node name="Km" type="Label" parent="Status/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "0.0K"
+
 [node name="WeatherName" type="Label" parent="Status/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "晴"
+
+[node name="Watch" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = 24.0
+offset_right = -24.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Grid" type="GridContainer" parent="Watch"]
+layout_mode = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 2
+columns = 2
+mouse_filter = 2
+
+[node name="Heart" type="Label" parent="Watch/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = ""
+
+[node name="Cadence" type="Label" parent="Watch/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = ""
+
+[node name="Tempo" type="Label" parent="Watch/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = ""
+
+[node name="Walked" type="Label" parent="Watch/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = ""
 
 [node name="PlaceTitle" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

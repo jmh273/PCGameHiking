@@ -6,26 +6,39 @@
 
 用法:
   uv run tools/watch_link.py             連手錶;手錶先選「虛擬跑步」
+  uv run tools/watch_link.py --play      連上後順便開遊戲;在哪個資料夾執行都可以
   uv run tools/watch_link.py --fake      不用手錶,重複踏步 20 秒、停 8 秒
   uv run tools/watch_link.py --check     自我檢查
 """
-import asyncio, json, socket, sys, time
+import asyncio, json, os, socket, subprocess, sys, time
+from pathlib import Path
 
 GAME = ("127.0.0.1", 47806)
 RSC_SERVICE = "00001814-0000-1000-8000-00805f9b34fb"
 RSC, HR = "00002a53-0000-1000-8000-00805f9b34fb", "00002a37-0000-1000-8000-00805f9b34fb"
 NAMES = ("fenix", "fēnix", "garmin", "forerunner")
 STALE = 3.0   # 手錶這麼多秒沒更新步頻,就當作停下
+# 站著不動時手錶仍每秒送心率。這麼久什麼都沒收到就是斷了:人走遠再回來時,Windows 仍會說連線中。
+SILENT = 8.0
 
 
 class State:
     cadence, heart, updated = 0, 0, -STALE
 
+    def __init__(self):
+        self.heard = time.monotonic()   # 最後一次收到任何資料的時刻
+
     def on_step(self, data):   # 旗標 1 位元組、速度 2 位元組、步頻 1 位元組
-        self.cadence, self.updated = data[3], time.monotonic()
+        # Garmin 送的是單腳步數,加倍才和手錶畫面相同(fēnix 6X Pro 對照過)
+        self.cadence, self.updated = data[3] * 2, time.monotonic()
+        self.heard = self.updated
 
     def on_heart(self, data):
         self.heart = int.from_bytes(data[1:3], "little") if data[0] & 1 else data[1]
+        self.heard = time.monotonic()
+
+    def lost(self, now):
+        return now - self.heard > SILENT
 
     def message(self, now):
         return {"cadence": self.cadence if now - self.updated < STALE else 0, "heart": self.heart}
@@ -37,24 +50,36 @@ async def send(state, alive):
     while alive():
         message = state.message(time.monotonic())
         out.sendto(json.dumps(message).encode(), GAME)
-        if message != shown:
-            print(f"  步頻 {message['cadence']:3d}  心率 {message['heart'] or '-'}")
+        if message != shown:   # 每 0.1 秒送一次,起步與停步才不會再多等
+            print(time.strftime("  %H:%M:%S"), f"步頻 {message['cadence']:3d}  心率 {message['heart'] or '-'}")
             shown = message
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(0.1)
 
 
 async def find():
     from bleak import BleakScanner
-    found = (await BleakScanner.discover(8, return_adv=True)).values()
-    named = [(d, a.local_name or d.name or "", a.service_uuids) for d, a in found]
-    named.sort(key=lambda item: RSC_SERVICE not in item[2])
-    return next((d for d, name, services in named if RSC_SERVICE in services or any(w in name.lower() for w in NAMES)), None)
+    def is_watch(device, seen):
+        name = (seen.local_name or device.name or "").lower()
+        return RSC_SERVICE in seen.service_uuids or any(word in name for word in NAMES)
+    return await BleakScanner.find_device_by_filter(is_watch, timeout=10)   # 一看到就回傳,馬上連線較容易成功
 
 
-async def link():
+def play():
+    """開遊戲。先連手錶再開:這台電腦在遊戲開著時很難連上。"""
+    root = Path(__file__).resolve().parent.parent
+    version = json.loads((root / "tools/godot-version.json").read_text("utf-8"))["version"]
+    godot = os.environ.get("GODOT") or rf"C:\tools\godot\{version}\Godot_v{version}-stable_win64_console.exe"
+    if not Path(godot).exists():
+        print(f"找不到 Godot:{godot},請自行開啟遊戲")
+        return
+    subprocess.Popen([godot, "--path", str(root)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print("遊戲開啟中,選好路線後開始踏步")
+
+
+async def link(game):
     from bleak import BleakClient
     from bleak.exc import BleakBluetoothNotAvailableError, BleakError
-    waiting = False
+    waiting, misses, met = False, 0, False   # met:這次執行曾經連上過
     while True:
         try:
             if not waiting:
@@ -63,22 +88,36 @@ async def link():
             watch = await find()
             if not watch:
                 continue
-            async with BleakClient(watch, timeout=30) as client:
-                state, waiting = State(), False
+            # 實測成功時約 4 秒,超過就不會成功,因此早點放棄重試。
+            async with BleakClient(watch, timeout=8) as client:
+                state, waiting, misses, met = State(), False, 0, True
                 await client.start_notify(RSC, lambda _, data: state.on_step(data))
                 try:
                     await client.start_notify(HR, lambda _, data: state.on_heart(data))
                 except BleakError as error:
                     print("收不到心率:", error)
                 print("已連線:", watch.name)
-                await send(state, lambda: client.is_connected)
+                if game:
+                    game = False
+                    play()
+                await send(state, lambda: client.is_connected and not state.lost(time.monotonic()))
             print("手錶斷線,重新尋找")
         except BleakBluetoothNotAvailableError:
-            sys.exit("這台電腦沒有可用的藍牙。請確認 VMware 已把 Intel Bluetooth 連到虛擬機,且 Windows 的藍牙已開啟。")
-        except (BleakError, TimeoutError, OSError) as error:
+            reason = "這台電腦沒有可用的藍牙。請確認 VMware 已把 Intel Bluetooth 連到虛擬機,且 Windows 的藍牙已開啟。"
+            if not met:
+                sys.exit(reason)
+            print(reason + "恢復後會自動重連。")   # 虛擬機的藍牙偶爾會短暫消失
+            waiting = False
+            await asyncio.sleep(5)
+        except TimeoutError:
+            misses += 1
+            print(f"  第 {misses} 次沒連上,重試中")
+            if misses % 5 == 0:
+                print("  手錶請靠近電腦,關掉手機藍牙,或退出「虛擬跑步」再重新進入。")
+        except (BleakError, OSError) as error:
             print("連線失敗,稍後重試:", error)
             waiting = False
-            await asyncio.sleep(3)
+            await asyncio.sleep(1)
 
 
 async def fake():
@@ -87,7 +126,7 @@ async def fake():
 
     def alive():
         now = time.monotonic()
-        state.cadence, state.heart, state.updated = (100, 110, now) if (now - begin) % 28 < 20 else (0, 95, now)
+        state.cadence, state.heart, state.updated = (120, 110, now) if (now - begin) % 28 < 20 else (0, 95, now)
         return True
     await send(state, alive)
 
@@ -96,15 +135,17 @@ def check():
     state = State()
     assert state.message(time.monotonic())["cadence"] == 0
     state.on_step(bytes([0, 0, 2, 88])); state.on_heart(bytes([0, 72]))
-    assert state.message(state.updated + 1) == {"cadence": 88, "heart": 72}
+    assert state.message(state.updated + 1) == {"cadence": 176, "heart": 72}
     assert state.message(state.updated + STALE)["cadence"] == 0, "手錶不再更新就當作停下"
     state.on_heart(bytes([1, 44, 1])); assert state.heart == 300
+    assert not state.lost(state.heard + 5) and state.lost(state.heard + SILENT + 1), "太久沒有資料就重連"
+
     print("OK")
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True); sys.stderr.reconfigure(encoding="utf-8")
     try:
-        check() if "--check" in sys.argv else asyncio.run(fake() if "--fake" in sys.argv else link())
+        check() if "--check" in sys.argv else asyncio.run(fake() if "--fake" in sys.argv else link("--play" in sys.argv))
     except KeyboardInterrupt:
         pass

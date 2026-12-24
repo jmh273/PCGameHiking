@@ -27,10 +27,15 @@ const DANGER := Color(0.72, 0.22, 0.10)
 const FLIGHT := {Weather.Kind.FOG: "霧太濃", Weather.Kind.RAIN: "下雨", Weather.Kind.GALE: "風太大"}
 const CONDITIONS := {"stamina": "體力", "temperature": "體溫", "water": "水分", "energy": "熱量", "sickness": "高山症"}
 
+## 岔路附近的支線提示顯示幾秒。
+const OFFER_LASTS := 8.0
+
 var expedition: Expedition
 var journey: Journey
 var show_all := false
 var drone: Drone
+## 手錶的步頻;沒連過手錶時不顯示。
+var steps: StepInput
 var rest: RestStop
 var shown_place := ""
 
@@ -38,6 +43,9 @@ var _view_buttons := {}
 var _view: int = CameraRig.View.FOLLOW
 var _rows := {}
 var _shown_ways := ""
+## 正在提示的支線,以及還要顯示幾秒。
+var _offer := ""
+var _offer_left := 0.0
 var _sights: Sightings
 ## 這一趟新加進日誌的數量。
 var _found := 0
@@ -319,6 +327,8 @@ func _update_ways() -> void:
 		wanted = "exits" if retreating else journey.choosing
 	%RetreatButton.disabled = expedition.is_over() or journey.route.place(_here()).get("exit", false) or expedition.exploring or busy()
 	var detours := expedition.detours() if wanted.is_empty() and not expedition.is_over() and not busy() else []
+	if not _still_offered(detours, at_fork):
+		detours = []
 	for way: Dictionary in detours:
 		wanted += "+" + way["place"]["id"]
 	%Ways.visible = not wanted.is_empty()
@@ -339,6 +349,15 @@ func _update_ways() -> void:
 					way["line"] != journey.line and journey.route.place(way["target"]).get("peak", false))
 	for way: Dictionary in detours:
 		_add_way(way["place"], way["km"], way["minutes"], _detour.bind(way["place"]["id"]), true)
+
+
+## 岔路附近的支線只提示一段時間;離開岔路後重新計時。要再選時走回岔路。
+func _still_offered(detours: Array, at_fork: bool) -> bool:
+	var ids := "+".join(detours.map(func(way: Dictionary) -> String: return way["place"]["id"]))
+	if at_fork or ids != _offer:
+		_offer = ids
+		_offer_left = OFFER_LASTS
+	return _offer_left > 0.0
 
 
 ## 一個方向:名稱、里程與預估時間(minutes 為正常步調,換算成玩家的步調)。支線以醒目的顏色標示。
@@ -468,11 +487,27 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## 右上角:手錶的數據。左上角則是步道上的時間、海拔、里程與天氣。
+func _show_steps() -> void:
+	%Watch.visible = steps != null and (steps.connected or steps.taken > 0.0)
+	# 右側按鈕讓到手錶面板的下方。
+	$Tools.add_theme_constant_override("margin_top", 24 + (int(%Watch.size.y) + 10 if %Watch.visible else 0))
+	if not %Watch.visible:
+		return
+	%Heart.text = "心率 %d" % steps.heart if steps.heart > 0 else ""
+	%Cadence.text = "步頻 %d" % roundi(steps.cadence)
+	%Tempo.text = "配速 " + steps.tempo() if not steps.tempo().is_empty() else ""
+	%Walked.text = "距離 %.2f km" % steps.kilometers()
+
+
 func refresh(delta: float) -> void:
+	_offer_left -= delta
 	var here := journey.current()
 	%Clock.text = clock_text()
 	%WeatherName.text = Weather.NAMES[expedition.current_weather()]
 	%Elevation.text = "%d m" % roundi(here["position"].y)
+	%Km.text = "%.1fK" % here["km"]
+	_show_steps()
 	%TurnButton.disabled = busy()
 	for view: int in _view_buttons:
 		_view_buttons[view].set_pressed_no_signal(view == _view)

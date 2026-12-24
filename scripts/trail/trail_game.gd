@@ -10,6 +10,10 @@ const FADE := 0.4
 const TURN_SPEED := 1.8
 ## 按住前進這麼多秒後,放開也會繼續走。
 const CRUISE_AFTER := 5.0
+## 在岔路繼續踏步或按著前進,這麼多秒沒有選擇就沿主線走。
+const FORK_WAIT := 8.0
+## 在岔路轉過身後,繼續踏步這麼多秒就走上面向的那條路。
+const TURNED_WAIT := 1.5
 ## 坐下時身體降低的公尺數。
 const SEAT_DROP := 0.42
 ## 坐在涼亭裡時,時間加快的倍率;探索模式不加快。
@@ -38,6 +42,9 @@ var _latched := false
 var _spent := false
 ## 停在岔路後轉過身,代表要自己選方向。
 var _picking := false
+var _fork_wait := 0.0
+## 自動前進時走到岔路,等選擇的時間到了要接著走。
+var _drifting := false
 var _rest := RestStop.new()
 ## 涼亭正面的方向,休息時鏡頭由外面看進亭子。
 var _rest_front := Vector3.FORWARD
@@ -104,6 +111,7 @@ func _ready() -> void:
 	%Weather.lamp = %Lamp
 	%Weather.ground = %Terrain.material
 	_apply_quality()
+	%Hud.steps = _steps
 	%Hud.setup(expedition, Sightings.new(Sightings.load_file(Mountains.file(TripSetup.mountain, "sights.json")), TripSetup.seed_value), terrain, _drone, _rest)
 	%Hud.visible = true
 	%Loading.visible = false
@@ -144,6 +152,9 @@ func _with_steps(forward: int) -> int:
 	_stepped = forward == 0 and _steps.walking()
 	if _stepped:
 		_held = 0.0
+		# 踏步沒有「放開按鍵」:體力恢復後直接繼續走,只有岔路與盡頭要等玩家。
+		if _spent and journey.choosing.is_empty() and not journey.at_end() and not expedition.state.exhausted:
+			_spent = false
 		return 1
 	if forward == 0 and _steps.connected:
 		_cruising = false
@@ -168,7 +179,9 @@ func steer(forward: int, turn: int, delta: float) -> void:
 		turn = 0
 	if _stepping != 0 and journey.pace == Journey.Pace.STOP:
 		_spent = true
+		_drifting = _cruising
 		_cruising = false
+	_wait_at_fork(forward, turn, delta)
 	if _cruising:
 		_latched = _latched and forward > 0
 		if turn != 0 or forward < 0 or forward > 0 and not _latched:
@@ -193,6 +206,29 @@ func steer(forward: int, turn: int, delta: float) -> void:
 	_held = _held + delta if forward > 0 and not _cruising else 0.0
 	if _held >= CRUISE_AFTER and turn == 0:
 		_cruise()
+
+
+## 停在岔路又還想往前走時倒數,時間到就沿主線走;已經轉身就走上面向的路。
+func _wait_at_fork(forward: int, turn: int, delta: float) -> void:
+	if journey.choosing.is_empty() or turn != 0 or forward < 0:
+		_drifting = false
+	var waiting := not journey.choosing.is_empty() and turn == 0 and (_drifting or forward > 0 and _spent) \
+			and (_picking or journey.line == RouteNetwork.MAIN and not journey.at_end())
+	if not waiting:
+		_fork_wait = 0.0
+		return
+	var limit := TURNED_WAIT if _picking else FORK_WAIT
+	var before := ceili(limit - _fork_wait)
+	_fork_wait += delta
+	var left := ceili(limit - _fork_wait)
+	if left <= 0:
+		_fork_wait = 0.0
+		_spent = false
+		if _drifting:
+			_drifting = false
+			_cruise()
+	elif not _picking and (left != before or _fork_wait == delta):
+		%Hud.notify_player("%d 秒後沿主線前進" % left)
 
 
 ## 開始自動前進;走不動時(體力耗盡、在盡頭)不動。

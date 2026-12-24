@@ -590,7 +590,10 @@ func test_holding_forward_for_five_seconds_keeps_walking_until_a_key():
 func test_auto_walk_stops_at_fork_and_for_the_pavilion():
 	game.jump_to(journey.place_distances()["front_fork"] - 20.0)
 	game._cruise()
-	_steer(0, 0, 10.0)
+	for i in 100:
+		_steer(0, 0, 0.1)
+		if not journey.choosing.is_empty():
+			break
 	assert_eq(journey.choosing, "front_fork")
 	assert_false(game._cruising)
 	game.jump_to(journey.place_distances()["menglu"] - 20.0)
