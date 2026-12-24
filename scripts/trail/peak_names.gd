@@ -4,6 +4,8 @@ extends Control
 
 const EVERY := 0.5
 const EDGE := 24.0
+## 右側留給按鈕。
+const RIGHT := 240.0
 const LIFT := 34.0
 const FONT_SIZE := 22
 const OUTLINE := Color(0.13, 0.25, 0.23)
@@ -45,14 +47,14 @@ func labels() -> Array:
 		var local := camera.global_transform.affine_inverse() * top
 		var at := camera.unproject_position(top) if local.z < 0.0 else Vector2.INF
 		var item := {"text": peak["name"]}
-		if at.x < EDGE or at.x > size.x - EDGE or at == Vector2.INF:
+		if at.x < EDGE or at.x > size.x - RIGHT or at == Vector2.INF:
 			item["text"] = "→ " + item["text"] if local.x > 0.0 else "← " + item["text"]
 			var width := font.get_string_size(item["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-			item["at"] = Vector2(size.x - EDGE - width if local.x > 0.0 else EDGE, size.y * 0.3)
+			item["at"] = Vector2(size.x - RIGHT - width if local.x > 0.0 else EDGE, size.y * 0.3)
 		else:
 			var width := font.get_string_size(item["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 			item["top"] = at
-			item["at"] = Vector2(clampf(at.x - width / 2.0, EDGE, size.x - EDGE - width), clampf(at.y - LIFT - FONT_SIZE, 100.0, size.y * 0.7))
+			item["at"] = Vector2(clampf(at.x - width / 2.0, EDGE, size.x - RIGHT - width), clampf(at.y - LIFT - FONT_SIZE, 100.0, size.y * 0.7))
 		result.append(item)
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"].y < b["at"].y)
 	for i in result.size():   # 重疊時往下錯開

@@ -1,15 +1,35 @@
 class_name CameraRig
 extends Camera3D
-## 繞著角色轉的鏡頭:平常在後上方,拖曳滑鼠可環顧。
+## 跟著角色的鏡頭,有三種視角,拖曳滑鼠可環顧。空拍機飛行時,拖曳改為轉動空拍機的鏡頭。
 
-const DISTANCE := 7.5
+enum View { POV, FOLLOW, DRONE }
+
+const DISTANCE := {View.FOLLOW: 7.5, View.DRONE: 45.0}
+const PITCH := {View.POV: 0.05, View.FOLLOW: 0.28, View.DRONE: 0.85}
+const PITCH_LIMITS := {View.POV: Vector2(-1.2, 1.2), View.FOLLOW: Vector2(-0.5, 1.3), View.DRONE: Vector2(0.15, 1.5)}
 const HEAD := Vector3(0, 1.5, 0)
+const EYES := Vector3(0, 1.62, 0)
 const CLEARANCE := 0.7
+## 角色身體所在的可見圖層;POV 不顯示這一層,影子與頭燈仍保留。
+const BODY_LAYER := 10
 
 var terrain: TerrainData
+var drone: Drone
+var view := View.FOLLOW
 ## 相對於前進方向的水平角與俯角(弧度)。
 var yaw := 0.0
 var pitch := 0.28
+
+
+func set_view(chosen: int) -> void:
+	view = chosen as View
+	yaw = 0.0
+	pitch = PITCH[view]
+	show_body(view != View.POV)
+
+
+func show_body(on: bool) -> void:
+	set_cull_mask_value(BODY_LAYER, on)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -18,19 +38,28 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func look(drag: Vector2) -> void:
+	if drone and drone.flying:
+		drone.look(drag)
+		return
 	yaw = wrapf(yaw - drag.x * 0.005, -PI, PI)
-	pitch = clampf(pitch + drag.y * 0.004, -0.5, 1.3)
+	pitch = clampf(pitch + drag.y * 0.004, PITCH_LIMITS[view].x, PITCH_LIMITS[view].y)
 
 
 func follow(target: Vector3, facing: Vector3) -> void:
+	var ahead := facing.rotated(Vector3.UP, yaw)
+	if view == View.POV:
+		position = target + EYES
+		position.y = maxf(position.y, terrain.height_at(position.x, position.z) + CLEARANCE)
+		basis = Basis.looking_at(ahead * cos(pitch) - Vector3.UP * sin(pitch))
+		return
 	var focus := target + HEAD
-	var back := -facing.rotated(Vector3.UP, yaw)
-	var offset := back * cos(pitch) + Vector3.UP * sin(pitch)
+	var offset := -ahead * cos(pitch) + Vector3.UP * sin(pitch)
+	var distance: float = DISTANCE[view]
 	# 往外逐步檢查,遇到地形就抬高,角色才不會被山坡擋住。
 	var lift := 0.0
 	for i in range(1, 11):
 		var t := i / 10.0
-		var point := focus + offset * DISTANCE * t
+		var point := focus + offset * distance * t
 		lift = maxf(lift, (terrain.height_at(point.x, point.z) + CLEARANCE * t - point.y) / t)
-	position = focus + offset * DISTANCE + Vector3.UP * lift
+	position = focus + offset * distance + Vector3.UP * lift
 	look_at(focus)

@@ -67,6 +67,26 @@ func stride(distance: float, moving: bool) -> void:
 	_body.rotation = Vector3(-0.09 * amount - 0.03, sin(phase) * 0.05 * amount, 0)
 
 
+## 伸手托住空拍機,amount 為 0 到 1。每次 stride 與 wear 之後呼叫。
+func hold(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	_joints["arm1"].rotation = _joints["arm1"].rotation.lerp(Vector3(1.25, 0, -0.05), amount)
+	_joints["forearm1"].rotation.x = lerpf(_joints["forearm1"].rotation.x, 0.35, amount)
+	_joints["pole1"].visible = false
+
+
+## 右手掌上方的位置。
+func hand() -> Vector3:
+	return _joints["forearm1"].global_transform * Vector3(0, -0.30, -0.03) + Vector3.UP * 0.10
+
+
+## 把身體放到指定的可見圖層。
+func set_layer(layer: int) -> void:
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		mesh.layers = 1 << (layer - 1)
+
+
 func _attach(id: String, mesh: Mesh, parent: Node3D, at: Vector3) -> Node3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh

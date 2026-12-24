@@ -43,6 +43,18 @@ func _init(network: RouteNetwork, journey_plan: Array, start_clock := 480.0) -> 
 	_follow(journey_plan)
 
 
+## 從某條線上的一點出發。站在線的終點時面向回程,站在岔路時先選方向。
+func start_at(on_line: String, at: float) -> void:
+	_follow(route.line_plan(on_line))
+	distance = clampf(at, 0.0, total_length)
+	heading = -1 if distance > total_length - 0.5 else 1
+	for step: Dictionary in plan:
+		var id := route.start_of(step)
+		if absf(_places[id] - distance) < 0.5 and route.has_choice(id):
+			distance = _places[id]
+			choosing = id
+
+
 func turn_around() -> void:
 	heading = -heading
 	course = []
@@ -103,6 +115,16 @@ func options() -> Array:
 				_add_option(result, info["id"], back.map(
 						func(step: Dictionary) -> Dictionary: return {"index": step["index"], "forward": not step["forward"]}))
 	return result
+
+
+## 選這個方向時,一開始往哪裡走(水平)。
+func way_of(option: Dictionary) -> Vector3:
+	var index: int = option["step"]["index"]
+	var length := route.segment_length(index)
+	var forward: bool = option["step"]["forward"]
+	var from: Vector3 = route.sample(index, 0.0 if forward else length)["position"]
+	var to: Vector3 = route.sample(index, 5.0 if forward else length - 5.0)["position"]
+	return (to - from).slide(Vector3.UP).normalized()
 
 
 func _add_option(result: Array, on_line: String, steps: Array) -> void:

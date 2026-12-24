@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/trail/hud.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/trail/route_bar.gd" id="2"]
@@ -6,6 +6,17 @@
 
 [sub_resource type="StyleBoxFlat" id="dim"]
 bg_color = Color(0.1, 0.16, 0.16, 0.55)
+
+[sub_resource type="StyleBoxFlat" id="group"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 1, 1, 0.82)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [node name="Hud" type="CanvasLayer"]
 process_mode = 3
@@ -129,7 +140,7 @@ horizontal_alignment = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/margin_right = 24
+theme_override_constants/margin_right = 234
 theme_override_constants/margin_bottom = 120
 mouse_filter = 2
 
@@ -153,8 +164,8 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -196.0
-offset_bottom = -164.0
+offset_top = -150.0
+offset_bottom = -118.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -170,8 +181,8 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -236.0
-offset_bottom = -204.0
+offset_top = -190.0
+offset_bottom = -158.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -186,9 +197,9 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 24.0
-offset_top = -204.0
+offset_top = -122.0
 offset_right = 444.0
-offset_bottom = -204.0
+offset_bottom = -122.0
 grow_vertical = 0
 
 [node name="CardRows" type="VBoxContainer" parent="Card"]
@@ -243,112 +254,6 @@ layout_mode = 2
 theme_override_constants/separation = 12
 mouse_filter = 2
 
-[node name="Buttons" type="HBoxContainer" parent="Bottom/Rows"]
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 10
-mouse_filter = 2
-
-[node name="StopButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "停下"
-
-[node name="SlowButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "慢"
-
-[node name="NormalButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "正常"
-
-[node name="FastButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "快"
-
-[node name="Gap" type="Control" parent="Bottom/Rows/Buttons"]
-custom_minimum_size = Vector2(20, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="TurnButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-text = "掉頭"
-
-[node name="RetreatButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "撤退"
-
-[node name="Gap2" type="Control" parent="Bottom/Rows/Buttons"]
-custom_minimum_size = Vector2(20, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="JacketButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "外套"
-
-[node name="RaincoatButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "雨衣"
-
-[node name="Gap3" type="Control" parent="Bottom/Rows/Buttons"]
-custom_minimum_size = Vector2(20, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="ObserveButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-text = "觀察"
-
-[node name="PeaksButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-text = "辨山"
-
-[node name="PhotoButton" type="Button" parent="Bottom/Rows/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-focus_mode = 0
-text = "拍照"
-
 [node name="BarPanel" type="PanelContainer" parent="Bottom/Rows"]
 layout_mode = 2
 mouse_filter = 2
@@ -375,6 +280,228 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
 theme_override_constants/outline_size = 8
 mouse_filter = 2
+
+[node name="Tools" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 120
+mouse_filter = 2
+
+[node name="Groups" type="VBoxContainer" parent="Tools"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 4
+theme_override_constants/separation = 10
+mouse_filter = 2
+
+[node name="Walk" type="PanelContainer" parent="Tools/Groups"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("group")
+
+[node name="Rows" type="VBoxContainer" parent="Tools/Groups/Walk"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Grid" type="GridContainer" parent="Tools/Groups/Walk/Rows"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="AutoButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "自動"
+
+[node name="KeysButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "鍵盤"
+
+[node name="StopButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "停下"
+
+[node name="SlowButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "慢"
+
+[node name="NormalButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "正常"
+
+[node name="FastButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "快"
+
+[node name="TurnButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "掉頭"
+
+[node name="RetreatButton" type="Button" parent="Tools/Groups/Walk/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "撤退"
+
+[node name="Views" type="PanelContainer" parent="Tools/Groups"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("group")
+
+[node name="Rows" type="VBoxContainer" parent="Tools/Groups/Views"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Grid" type="GridContainer" parent="Tools/Groups/Views/Rows"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="PovButton" type="Button" parent="Tools/Groups/Views/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "POV"
+
+[node name="FollowButton" type="Button" parent="Tools/Groups/Views/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "跟隨"
+
+[node name="HighButton" type="Button" parent="Tools/Groups/Views/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "空拍機"
+
+[node name="Look" type="PanelContainer" parent="Tools/Groups"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("group")
+
+[node name="Rows" type="VBoxContainer" parent="Tools/Groups/Look"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Grid" type="GridContainer" parent="Tools/Groups/Look/Rows"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="ObserveButton" type="Button" parent="Tools/Groups/Look/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "觀察"
+
+[node name="PeaksButton" type="Button" parent="Tools/Groups/Look/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "辨山"
+
+[node name="PhotoButton" type="Button" parent="Tools/Groups/Look/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "拍照"
+
+[node name="DroneButton" type="Button" parent="Tools/Groups/Look/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "起飛"
+
+[node name="Clothes" type="PanelContainer" parent="Tools/Groups"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("group")
+
+[node name="Rows" type="VBoxContainer" parent="Tools/Groups/Clothes"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Grid" type="GridContainer" parent="Tools/Groups/Clothes/Rows"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="JacketButton" type="Button" parent="Tools/Groups/Clothes/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "外套"
+
+[node name="RaincoatButton" type="Button" parent="Tools/Groups/Clothes/Rows/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+toggle_mode = true
+text = "雨衣"
 
 [node name="PausePanel" type="Panel" parent="."]
 unique_name_in_owner = true

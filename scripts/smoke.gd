@@ -22,6 +22,7 @@ func _argument(prefix: String) -> String:
 
 func _run(output: String, shots: String) -> void:
 	Journal.use("user://smoke_journal.json", "user://smoke_photos")
+	Quality.path = "user://smoke_settings.cfg"   # 不受玩家選的控制方式影響
 	DirAccess.remove_absolute(Journal.path)
 	await _settle()
 	var menu := get_tree().current_scene
@@ -39,15 +40,18 @@ func _run(output: String, shots: String) -> void:
 	var trail := await _walk(menu, shots)
 	menu = get_tree().current_scene
 	var journal := await _journal(menu, shots)
+	var explore := await _explore(menu, shots)
+	menu = get_tree().current_scene
 	var report := {
 		"version": version,
 		"scene": scene,
 		"credits_visible": credits_visible,
 		"credits_count": credits_count,
 		"font": font.get_font_name(),
-		"missing_glyphs": missing + trail["missing_glyphs"] + journal["missing_glyphs"],
+		"missing_glyphs": missing + trail["missing_glyphs"] + journal["missing_glyphs"] + explore["missing_glyphs"],
 		"journal": journal,
 		"trail": trail,
+		"explore": explore,
 		"user_dir": OS.get_user_data_dir(),
 		"files": _files("res://"),
 		"renderer": RenderingServer.get_current_rendering_method(),
@@ -126,6 +130,53 @@ func _journal(menu: Node, shots: String) -> Dictionary:
 			"missing_glyphs": Glyphs.missing(page.get_theme_default_font(), Glyphs.texts_in(page))}
 	page.closed.emit()
 	DirAccess.remove_absolute(Journal.path)
+	return result
+
+
+## 探索模式:從主峰出發,切換視角並放一次空拍機。
+func _explore(menu: Node, shots: String) -> Dictionary:
+	var menu_path := menu.scene_file_path
+	menu.get_node("%ExploreButton").pressed.emit()
+	await get_tree().scene_changed
+	await _settle()
+	var page := get_tree().current_scene
+	var font := ThemeDB.get_project_theme().default_font
+	var result := {"line": "", "height": 0.0, "landed": false, "missing_glyphs": Glyphs.missing(font, Glyphs.texts_in(page))}
+	if page.get_node("%GoButton").disabled:   # 路線資料讀不到,交給檢查腳本回報
+		get_tree().change_scene_to_file(menu_path)
+		await get_tree().scene_changed
+		return result
+	page.get_node("%Map").choose(RouteNetwork.MAIN, 1e9)
+	await _shot(shots, "explore")
+	page.get_node("%GoButton").pressed.emit()
+	await get_tree().scene_changed
+	var game := get_tree().current_scene
+	if not game.is_playable:
+		await game.playable
+	game.set_process(false)
+	var hud := game.get_node("%Hud")
+	var camera: CameraRig = game.get_node("%Camera")
+	result["line"] = hud.shown_place
+	for view: int in [CameraRig.View.POV, CameraRig.View.DRONE, CameraRig.View.FOLLOW]:
+		camera.set_view(view)
+		game._update_view(0.0)
+		await _settle()
+		await _shot(shots, "view%d" % view)
+	hud.refresh(0.0)
+	hud.call_drone()
+	var drone: Drone = game.get_node("%Drone")
+	for i in 130:
+		if not drone.flying:
+			break
+		game._process(0.5)
+		result["height"] = maxf(result["height"], camera.position.y - game.get_node("%Hiker").position.y)
+		if i in [3, 7, 10, 28, 46, 64, 82]:
+			await _settle()
+			await _shot(shots, "drone%d" % i)
+	result["landed"] = not drone.flying
+	result["missing_glyphs"] += Glyphs.missing(font, Glyphs.texts_in(game))
+	hud.leave_confirmed.emit()
+	await get_tree().scene_changed
 	return result
 
 

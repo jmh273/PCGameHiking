@@ -7,6 +7,7 @@ signal finished
 
 const HUT := "paiyun"
 const HUT_RANGE := 60.0
+const SUMMIT_RANGE := 60.0
 const HUT_OPENS := 14 * 60
 const HUT_CLOSES := 4 * 60
 const WAKE_UP := 5 * 60
@@ -28,11 +29,14 @@ var log := TripLog.new()
 var peaks: Array[String] = []
 ## 從哪個出口下山;空的代表還在山上。
 var exit_id := ""
+## 探索模式:只看風景,不消耗狀態、不減速,也不會結束。
+var exploring := false
 
 var _next_tick: float
 
 
-func _init(trip: Journey, sky: Weather, pack: Gear, seed_value: int) -> void:
+func _init(trip: Journey, sky: Weather, pack: Gear, seed_value: int, explore := false) -> void:
+	exploring = explore
 	journey = trip
 	weather = sky
 	gear = pack
@@ -127,7 +131,7 @@ func _reached(place_id: String) -> void:
 
 
 func _arrived(place_id: String) -> void:
-	if not journey.route.place(place_id).get("exit", false) or is_over():
+	if not journey.route.place(place_id).get("exit", false) or is_over() or exploring:
 		return
 	exit_id = place_id
 	log.flush(journey)
@@ -145,6 +149,14 @@ func current_weather() -> int:
 
 func near_hut() -> bool:
 	return absf(journey.distance - journey.place_distances().get(HUT, -INF)) <= HUT_RANGE
+
+
+## 站在主峰或支線的山頂。
+func at_summit() -> bool:
+	var places := journey.place_distances()
+	return places.keys().any(func(id: String) -> bool:
+		var place := journey.route.place(id)
+		return (place.get("goal", false) or place.get("peak", false)) and absf(places[id] - journey.distance) <= SUMMIT_RANGE)
 
 
 func hut_is_open() -> bool:
@@ -174,7 +186,8 @@ func sleep(early := false) -> void:
 	log.add(journey.clock, "在%s過夜" % journey.route.place(HUT)["name"])
 	journey.clock = _next(WAKE_EARLY if early else WAKE_UP)
 	_next_tick = journey.clock + 1.0
-	state.sleep(gear)
+	if not exploring:
+		state.sleep(gear)
 	weather.refresh_forecast(int(journey.clock / DAY))
 	_update_slowdown(surroundings())
 
@@ -196,6 +209,8 @@ func surroundings() -> Dictionary:
 
 
 func _tick() -> void:
+	if exploring:
+		return
 	var around := surroundings()
 	state.tick(around, gear)
 	if state.exhausted:
@@ -211,6 +226,8 @@ func _tick() -> void:
 
 
 func _update_slowdown(around: Dictionary) -> void:
+	if exploring:
+		return
 	var factor := state.slowdown() * (1.0 + 0.02 * gear.weight())
 	if around["rain"]:
 		factor *= 1.1

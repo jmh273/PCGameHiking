@@ -1,0 +1,77 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/explore.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/trail_map.gd" id="2"]
+
+[node name="Explore" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Back" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.79, 0.86, 0.88, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="Columns" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Map" type="Control" parent="Margin/Columns"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2")
+
+[node name="Right" type="PanelContainer" parent="Margin/Columns"]
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Columns/Right"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PlaceName" type="Label" parent="Margin/Columns/Right/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+autowrap_mode = 3
+
+[node name="Km" type="Label" parent="Margin/Columns/Right/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Elevation" type="Label" parent="Margin/Columns/Right/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="GoButton" type="Button" parent="Margin/Columns/Right/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_type_variation = &"StepButton"
+text = "出發"
+
+[node name="BackButton" type="Button" parent="Margin/Columns/Right/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_type_variation = &"StepButton"
+text = "返回"

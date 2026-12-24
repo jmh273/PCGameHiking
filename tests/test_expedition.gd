@@ -270,3 +270,29 @@ func test_no_strategy_is_always_best():
 	for r: Dictionary in results["單日穩走"]:
 		rescued += int(r["outcome"] == "失溫")
 	assert_gt(rescued, 2, "單日往返應有失溫風險")
+
+
+func test_exploring_costs_nothing_and_never_ends():
+	for exploring: bool in [true, false]:
+		var weather := Weather.new(5)
+		weather.hours.fill(Weather.Kind.CLEAR)
+		var trip := Expedition.new(Journey.new(route, route.line_plan("main")), weather, _gear(), 5, exploring)
+		var state := trip.state
+		var before := [state.stamina, state.temperature, state.water, state.energy, state.sickness]
+		trip.journey.distance = 300.0
+		trip.journey.heading = -1
+		trip.set_pace(Journey.Pace.NORMAL)
+		trip.advance(2880.0)
+		var after := [state.stamina, state.temperature, state.water, state.energy, state.sickness]
+		assert_eq(after == before, exploring)
+		assert_eq(trip.is_over(), not exploring)
+		assert_eq(trip.journey.distance, 0.0)
+
+
+func test_summit_range():
+	var trip := _trip()
+	assert_false(trip.at_summit())
+	trip.journey.distance = trip.journey.place_distances()["paiyun"]
+	assert_false(trip.at_summit())
+	trip.journey.distance = trip.journey.total_length - 50.0
+	assert_true(trip.at_summit())

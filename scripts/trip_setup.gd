@@ -7,11 +7,14 @@ const DEFAULT := {"raincoat": 1, "jacket": 1, "headlamp": 1, "water": 2, "food":
 static var seed_value := 0
 static var gear: Gear
 static var weather: Weather
+## 探索模式的起點 {line, distance};登山模式時為空的。
+static var start := {}
 
 
 ## 每次行前準備重新抽天氣;裝備沿用上次的選擇。
 static func renew(new_seed: int) -> void:
 	seed_value = new_seed
+	start = {}
 	weather = Weather.new(new_seed)
 	var chosen: Dictionary = _last if not _last.is_empty() else DEFAULT
 	gear = Gear.load_file()
@@ -19,6 +22,13 @@ static func renew(new_seed: int) -> void:
 		for id: String in chosen:
 			for i in chosen[id]:
 				gear.change(id, 1)
+
+
+## 探索模式:從指定的位置出發,天氣一直晴朗。
+static func explore(line: String, distance: float) -> void:
+	renew(randi())
+	weather.hours.fill(Weather.Kind.CLEAR)
+	start = {"line": line, "distance": distance}
 
 
 static var _last := {}

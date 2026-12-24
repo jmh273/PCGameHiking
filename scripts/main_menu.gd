@@ -4,6 +4,7 @@ extends Node
 func _ready() -> void:
 	%Version.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
 	%StartButton.pressed.connect(get_tree().change_scene_to_file.bind("res://scenes/prepare.tscn"))
+	%ExploreButton.pressed.connect(get_tree().change_scene_to_file.bind("res://scenes/explore.tscn"))
 	%CreditsButton.pressed.connect(_show_page.bind(%CreditsPage, true, %CreditsButton))
 	%JournalButton.pressed.connect(_show_page.bind(%JournalPage, true, %JournalButton))
 	%JournalPage.closed.connect(_show_page.bind(%JournalPage, false, %JournalButton))

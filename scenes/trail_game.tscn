@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/trail/trail_game.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/trail/terrain_view.gd" id="2"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/trail/scenery.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/trail/trail_works.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/trail/crowd.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/trail/drone.gd" id="12"]
 
 [sub_resource type="ShaderMaterial" id="skymat"]
 shader = ExtResource("8")
@@ -89,6 +90,10 @@ shadow_enabled = true
 [node name="Crowd" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("11")
+
+[node name="Drone" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("12")
 
 [node name="Weather" type="Node3D" parent="."]
 unique_name_in_owner = true

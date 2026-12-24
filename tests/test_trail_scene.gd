@@ -3,10 +3,13 @@ extends GutTest
 var game: Node3D
 var hud: CanvasLayer
 var journey: Journey
+var settings := Quality.path
 
 
 func before_all() -> void:
 	Journal.use("user://test_scene_journal.json", "user://test_scene_photos")
+	Quality.path = "user://test_scene_settings.cfg"
+	DirAccess.remove_absolute(Quality.path)
 	TripSetup._last = {}
 	TripSetup.renew(1)
 	game = load("res://scenes/trail_game.tscn").instantiate()
@@ -20,11 +23,17 @@ func before_all() -> void:
 
 func after_all() -> void:
 	game.free()
+	DirAccess.remove_absolute(Quality.path)
+	Quality.path = settings
 	DirAccess.remove_absolute(Journal.path)
 	Journal.use(Journal.DEFAULT_PATH, Journal.DEFAULT_PHOTOS)
 
 
 func before_each() -> void:
+	game.get_node("%Drone").flying = false
+	game.get_node("%Drone").visible = false
+	hud.choose_control(false)
+	hud.choose_view(CameraRig.View.FOLLOW)
 	journey._follow(journey.route.line_plan("main"))
 	journey.heading = 1
 	journey.going_to = ""
@@ -84,17 +93,16 @@ func test_camera_stays_above_ground_everywhere():
 	var camera: CameraRig = game.get_node("%Camera")
 	var terrain: TerrainData = game.get_node("%Terrain").data
 	var lowest := INF
-	for yaw: float in [0.0, 1.6, PI, -1.6]:
-		camera.yaw = yaw
-		for pitch: float in [-0.5, 0.28]:
-			camera.pitch = pitch
+	for look: Array in [[CameraRig.View.FOLLOW, -0.5], [CameraRig.View.FOLLOW, 0.28], [CameraRig.View.DRONE, 0.15], [CameraRig.View.DRONE, 0.85], [CameraRig.View.POV, 0.05]]:
+		camera.set_view(look[0])
+		camera.pitch = look[1]
+		for yaw: float in [0.0, 1.6, PI, -1.6]:
+			camera.yaw = yaw
 			var at := 0.0
 			while at <= journey.total_length:
 				game.jump_to(at)
 				lowest = minf(lowest, camera.position.y - terrain.height_at(camera.position.x, camera.position.z))
 				at += 50.0
-	camera.yaw = 0.0
-	camera.pitch = 0.28
 	assert_gt(lowest, 0.4)
 
 
@@ -419,3 +427,265 @@ func test_screen_darkens_only_at_a_cut():
 	journey.pace = Journey.Pace.STOP
 	game._update_view(1.0)
 	assert_eq(veil.color.a, 0.0, "停下時不變暗")
+
+
+func test_views_change_only_the_camera():
+	var camera: CameraRig = game.get_node("%Camera")
+	var hiker: Node3D = game.get_node("%Hiker")
+	game.jump_to(500.0)
+	var before := hiker.transform
+	hud.get_node("%PovButton").pressed.emit()
+	game._update_view(0.0)
+	assert_almost_eq(camera.position.y - hiker.position.y, 1.62, 0.05)
+	assert_false(camera.get_cull_mask_value(CameraRig.BODY_LAYER), "看不到自己")
+	assert_gt((-camera.basis.z).dot(-hiker.basis.z), 0.98, "看向前方")
+	hud.get_node("%HighButton").pressed.emit()
+	game._update_view(0.0)
+	assert_gt(camera.position.y - hiker.position.y, 25.0)
+	assert_true(camera.get_cull_mask_value(CameraRig.BODY_LAYER))
+	assert_gt((-camera.basis.z).dot((hiker.position + Vector3.UP * 1.5 - camera.position).normalized()), 0.999, "角色在畫面中央")
+	assert_true(hud.get_node("%HighButton").button_pressed)
+	assert_eq(hiker.transform, before)
+	assert_eq(Preferences.read("view", -1), CameraRig.View.DRONE, "下次沿用")
+	_key(KEY_C)
+	assert_eq(camera.view, CameraRig.View.POV)
+
+
+## 以鍵盤走 seconds 秒。
+func _steer(forward: int, turn: int, seconds: float) -> void:
+	for i in int(seconds * 20.0):
+		game.steer(forward, turn, 0.05)
+		game.expedition.advance(game.TIME_SCALE / 60.0 * 0.05)
+		game._update_view(0.05)
+
+
+func test_keys_walk_turn_and_step_back():
+	hud.get_node("%KeysButton").pressed.emit()
+	assert_true(hud.get_node("%StopButton").disabled)
+	game.jump_to(500.0)
+	hud.get_node("%FastButton").pressed.emit()
+	assert_eq(journey.pace, Journey.Pace.STOP, "只選速度")
+	_steer(1, 0, 2.0)
+	assert_eq(journey.pace, Journey.Pace.FAST)
+	var there := journey.distance
+	assert_gt(there, 505.0)
+	_steer(0, 0, 1.0)
+	assert_eq(journey.distance, there, "放開就停")
+	var facing: Vector3 = game._facing
+	_steer(-1, 0, 1.0)
+	assert_lt(journey.distance, there, "後退")
+	assert_gt(game._facing.dot(facing), 0.9, "後退時面向不變")
+	_steer(0, 1, PI / game.TURN_SPEED)
+	assert_lt(game._facing.dot(facing), -0.9, "轉身")
+	there = journey.distance
+	_steer(1, 0, 1.0)
+	assert_lt(journey.distance, there, "轉身後前進就是往回走")
+	assert_eq(Preferences.read("keyboard", false), true)
+
+
+func test_right_key_turns_right():
+	hud.choose_control(true)
+	game.jump_to(500.0)
+	var right: Vector3 = game._facing.cross(Vector3.UP)
+	_steer(0, 1, 0.3)
+	assert_gt(game._facing.dot(right), 0.3)
+
+
+func test_holding_forward_stops_at_fork_then_follows_facing():
+	hud.choose_control(true)
+	game.jump_to(journey.place_distances()["front_fork"] - 3.0)
+	_steer(1, 0, 6.0)
+	assert_eq(journey.choosing, "front_fork", "按住不放不會穿過岔路")
+	_steer(0, 0, 0.1)
+	var side: Dictionary = journey.options().filter(func(o): return o["line"] == "front")[0]
+	var turns := 0
+	while game._facing.dot(journey.way_of(side)) < 0.95 and turns < 200:
+		_steer(0, 1, 0.05)
+		turns += 1
+	_steer(1, 0, 0.5)
+	assert_eq(journey.line, "front")
+	assert_eq(journey.heading, 1)
+
+
+func test_holding_forward_never_turns_back_by_itself():
+	hud.choose_control(true)
+	hud.set_pace(Journey.Pace.FAST)
+	var worst := INF
+	for heading: int in [1, -1]:
+		game.jump_to(5.0 if heading > 0 else journey.total_length - 5.0)
+		journey.heading = heading
+		game._facing = game._path_direction()
+		for i in 60000:
+			if not journey.choosing.is_empty() or journey.at_end():
+				game.steer(0, 0, 0.05)
+				if journey.at_end():
+					break
+			game.steer(1, 0, 0.05)
+			game.expedition.state = HikerState.new()
+			journey.advance(game.TIME_SCALE / 60.0 * 0.05)
+			game._locate()
+			game._facing = game._facing.slerp(game._way_ahead(), 1.0 - exp(-0.05 * 3.0)).normalized()
+			worst = minf(worst, game._facing.dot(game._path_direction()))
+			if journey.heading != heading or journey.line != "main":
+				break
+		assert_eq(journey.heading, heading)
+		assert_true(journey.at_end(), "走完整條主線,停在 %.0f" % journey.distance)
+	gut.p("面向與步道方向最大的落差(cos):%.2f" % worst)
+
+
+func test_card_needs_a_fresh_key_press():
+	hud.choose_control(true)
+	_steer(1, 0, 0.2)
+	hud.observe()
+	assert_true(hud.get_node("%Card").visible)
+	var there := journey.distance
+	_steer(1, 0, 0.5)
+	assert_true(hud.get_node("%Card").visible, "按住不放時描述還在")
+	assert_eq(journey.distance, there)
+	_steer(0, 0, 0.1)
+	_steer(1, 0, 0.5)
+	assert_false(hud.get_node("%Card").visible)
+	assert_gt(journey.distance, there)
+
+
+func test_drone_flies_only_from_summits():
+	var button: Button = hud.get_node("%DroneButton")
+	game.jump_to(journey.place_distances()["paiyun"])
+	hud.refresh(0.0)
+	assert_true(button.disabled)
+	assert_true(button.visible)
+	game.jump_to(journey.total_length)
+	hud.refresh(0.0)
+	assert_false(button.disabled)
+	game.expedition.weather.hours.fill(Weather.Kind.FOG)
+	button.pressed.emit()
+	assert_false(game.get_node("%Drone").flying)
+	assert_eq(hud.get_node("%Notice").text, "霧太濃,不能起飛")
+
+
+func test_drone_circles_every_summit_above_ground():
+	var drone: Drone = game.get_node("%Drone")
+	var camera: CameraRig = game.get_node("%Camera")
+	var terrain: TerrainData = game.get_node("%Terrain").data
+	for line: String in ["main", "front", "west", "north"]:
+		journey._follow(journey.route.line_plan(line))
+		game.jump_to(journey.total_length)
+		hud.refresh(0.0)
+		var normal := camera.transform
+		var hand_height: float = game.get_node("%Hiker").position.y
+		_key(KEY_F)
+		assert_true(drone.flying, line)
+		assert_between(drone.position.y - hand_height, 0.9, 1.9, "從手上起飛")
+		var headings := {}
+		var lowest := INF
+		var highest := 0.0
+		var jump := 0.0
+		var before := Vector3.INF
+		for i in 700:
+			game._fly(0.1)
+			game._update_view(0.0)
+			if not drone.flying:
+				break
+			lowest = minf(lowest, camera.position.y - terrain.height_at(camera.position.x, camera.position.z))
+			highest = maxf(highest, camera.position.y - hand_height)
+			if before != Vector3.INF:
+				jump = maxf(jump, camera.position.distance_to(before))
+			before = camera.position
+			if drone.phase == Drone.Phase.ORBIT:
+				headings[int(rad_to_deg(atan2(-camera.basis.z.x, -camera.basis.z.z)) + 180.0) / 30] = true
+				assert_lt(drone.view(normal).basis.z.y, 0.25)
+		assert_false(drone.flying, "自己飛回來")
+		assert_eq(headings.size(), 12, "看過四面八方")
+		assert_gt(highest, 25.0)
+		assert_gt(lowest, 0.6)
+		assert_lt(jump, 5.0, "鏡頭不跳動")
+		assert_lt(camera.position.distance_to(normal.origin), 0.1, "恢復原本的視角")
+
+
+func test_flight_holds_the_hiker_and_ends_early():
+	var drone: Drone = game.get_node("%Drone")
+	game.jump_to(journey.total_length)
+	journey.heading = -1
+	hud.refresh(0.0)
+	hud.call_drone()
+	hud.set_pace(Journey.Pace.NORMAL)
+	hud.turn_around()
+	assert_eq(journey.pace, Journey.Pace.STOP)
+	assert_eq(journey.heading, -1)
+	hud.keyboard = true
+	game.steer(1, 0, 0.1)
+	hud.keyboard = false
+	assert_eq(journey.pace, Journey.Pace.STOP)
+	for i in 120:
+		game._fly(0.1)
+	assert_eq(drone.phase, Drone.Phase.ORBIT)
+	assert_eq(hud.get_node("%DroneButton").text, "降落")
+	hud.get_node("%DroneButton").pressed.emit()
+	for i in 65:
+		game._fly(0.1)
+	assert_false(drone.flying)
+	hud.refresh(0.0)
+	hud.call_drone()
+	assert_true(drone.flying, "可以再放一次")
+	for i in 120:
+		game._fly(0.1)
+	assert_false(drone.returning())
+	game.expedition.weather.hours.fill(Weather.Kind.GALE)
+	game._fly(0.1)
+	assert_true(drone.returning())
+	assert_eq(hud.get_node("%Notice").text, "風太大,空拍機返回")
+
+
+func test_buttons_on_the_right_do_not_overlap():
+	var window := get_window().size
+	get_window().size = Vector2i(1280, 720)
+	_to_front_fork()
+	await wait_process_frames(3)
+	var screen: Vector2 = hud.get_node("%PeakNames").size
+	var groups: Rect2 = hud.get_node("%Groups").get_global_rect()
+	var ways: Rect2 = hud.get_node("%Ways").get_global_rect()
+	var bar: Rect2 = hud.get_node("Bottom/Rows/BarPanel").get_global_rect()
+	gut.p("畫面 %s 按鈕 %s 岔路 %s 路線條 %s" % [screen, groups, ways, bar])
+	get_window().size = window
+	assert_eq(screen, Vector2(1280, 720))
+	assert_gt(groups.position.x, screen.x * 0.8)
+	assert_true(Rect2(Vector2.ZERO, screen).encloses(groups))
+	assert_false(groups.intersects(bar))
+	assert_false(ways.intersects(groups))
+	assert_false(ways.intersects(bar))
+
+
+func _hold(code: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+## 由系統的按鍵事件一路走到移動,不直接呼叫 steer。
+func test_real_key_events_move_the_hiker():
+	_key(KEY_M)
+	assert_true(hud.keyboard)
+	for pair: Array in [[KEY_W, 1], [KEY_UP, 1], [KEY_S, -1], [KEY_DOWN, -1]]:
+		journey.heading = 1
+		game.jump_to(500.0)
+		_hold(pair[0], true)
+		for i in 10:
+			game._process(0.05)
+		_hold(pair[0], false)
+		game._process(0.05)
+		assert_gt((journey.distance - 500.0) * pair[1], 1.0, OS.get_keycode_string(pair[0]))
+		assert_eq(journey.pace, Journey.Pace.STOP, "放開就停")
+	for pair: Array in [[KEY_D, 1.0], [KEY_RIGHT, 1.0], [KEY_A, -1.0], [KEY_LEFT, -1.0]]:
+		journey.heading = 1
+		game.jump_to(500.0)
+		var right: Vector3 = game._facing.cross(Vector3.UP)
+		_hold(pair[0], true)
+		for i in 5:
+			game._process(0.05)
+		_hold(pair[0], false)
+		game._process(0.05)
+		assert_gt(game._facing.dot(right) * pair[1], 0.2, OS.get_keycode_string(pair[0]))
+		assert_eq(journey.distance, 500.0)

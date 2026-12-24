@@ -6,6 +6,8 @@ signal playable
 const TIME_SCALE := TrailCut.TIME_SCALE
 ## 略過一段路時,淡出與淡入各花的秒數。
 const FADE := 0.4
+## 鍵盤轉身的速度(弧度/秒)。
+const TURN_SPEED := 1.8
 const FOLDER := "res://data/yushan/"
 
 var expedition: Expedition
@@ -18,6 +20,14 @@ var _facing := Vector3.FORWARD
 var _cuts := {}           ## 線 id → TrailCut
 var _piece := 0
 var _at := 0.0            ## 畫面上的沿線位置
+## 鍵盤控制下正在走的方向:1 前進、-1 後退、0 停下。
+var _stepping := 0
+var _turning := false
+## 被岔路、描述卡等停下後,要放開按鍵才能再走。
+var _spent := false
+## 停在岔路後轉過身,代表要自己選方向。
+var _picking := false
+@onready var _drone: Drone = %Drone
 @onready var _camera: CameraRig = %Camera
 @onready var _hiker: Hiker = %Hiker
 
@@ -26,6 +36,10 @@ func _ready() -> void:
 	set_process(false)
 	%Hud.visible = false
 	%Hud.leave_confirmed.connect(_leave)
+	%Hud.turned.connect(_face_ahead)
+	%Hud.view_chosen.connect(%Camera.set_view)
+	%Hud.control_chosen.connect(_switch_control)
+	%Hud.drone_called.connect(_launch)
 	var route := RouteNetwork.load_file(FOLDER + "route.json")
 	var terrain := TerrainData.load_file(FOLDER + "terrain.bin")
 	if not TripSetup.gear:
@@ -34,7 +48,10 @@ func _ready() -> void:
 		%LoadingText.text = "找不到遊戲資料,請重新解壓縮遊戲"
 		return
 	journey = Journey.new(route, route.line_plan(RouteNetwork.MAIN))
-	expedition = Expedition.new(journey, TripSetup.weather, TripSetup.gear, TripSetup.seed_value)
+	var start := TripSetup.start
+	if not start.is_empty():
+		journey.start_at(start["line"], start["distance"])
+	expedition = Expedition.new(journey, TripSetup.weather, TripSetup.gear, TripSetup.seed_value, not start.is_empty())
 	await get_tree().process_frame
 	await %Terrain.build(terrain)
 	%Trail.build(journey, terrain, %Terrain.material)
@@ -53,13 +70,15 @@ func _ready() -> void:
 	%Crowd.build(%Trail, %Works)
 	_gather()
 	_camera.terrain = terrain
+	_camera.drone = _drone
+	_hiker.set_layer(CameraRig.BODY_LAYER)
 	_facing = _path_direction()
 	%Weather.environment = %Environment.environment
 	%Weather.sun = %Sun
 	%Weather.lamp = %Lamp
 	%Weather.ground = %Terrain.material
 	_apply_quality()
-	%Hud.setup(expedition, Sightings.new(Sightings.load_file(FOLDER + "sights.json"), TripSetup.seed_value), terrain)
+	%Hud.setup(expedition, Sightings.new(Sightings.load_file(FOLDER + "sights.json"), TripSetup.seed_value), terrain, _drone)
 	%Hud.visible = true
 	%Loading.visible = false
 	_update_view(0.0)
@@ -70,9 +89,84 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if %Hud.keyboard:
+		steer(_axis(KEY_W, KEY_UP) - _axis(KEY_S, KEY_DOWN), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
 	expedition.advance(delta * TIME_SCALE / 60.0)
+	if _drone.flying:
+		_fly(delta)
 	_update_view(delta)
 	%Hud.refresh(delta)
+
+
+static func _axis(key: Key, other: Key) -> int:
+	return int(Input.is_physical_key_pressed(key) or Input.is_physical_key_pressed(other))
+
+
+## 鍵盤控制的一幀:forward 為 1 前進、-1 後退;turn 為 1 右轉、-1 左轉。
+func steer(forward: int, turn: int, delta: float) -> void:
+	if _drone.flying or expedition.is_over():
+		forward = 0
+		turn = 0
+	if _stepping != 0 and journey.pace == Journey.Pace.STOP:
+		_spent = true
+	if forward == 0:
+		_spent = false
+	_turning = turn != 0
+	_picking = not journey.choosing.is_empty() and (_picking or _turning)
+	_facing = _facing.rotated(Vector3.UP, -turn * TURN_SPEED * delta)
+	if forward == 0 or _spent:
+		_stepping = 0
+		expedition.set_pace(Journey.Pace.STOP)
+		return
+	# 行進方向只在開始走或轉身時決定,髮夾彎才不會自己掉頭。
+	if forward != _stepping or _turning:
+		_aim(_facing * forward)
+	if _stepping == 0:
+		%Hud.hide_card()
+	_stepping = forward
+	expedition.set_pace(%Hud.speed())
+
+
+## 選最接近 way 的走法;在岔路轉過身時選岔路的方向,沒轉身就沿原路線走。
+func _aim(way: Vector3) -> void:
+	if _picking:
+		_picking = false
+		var options := journey.options()
+		options.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return journey.way_of(a).dot(way) > journey.way_of(b).dot(way))
+		expedition.choose(options[0])
+		return
+	var heading := 1 if way.dot(%Trail.direction_at(_at)) >= 0.0 else -1
+	if heading != journey.heading:
+		journey.turn_around()
+
+
+## 鍵盤與自動互換時停下,並讓行進方向和目前的面向一致。
+func _switch_control(_keyboard: bool) -> void:
+	_stepping = 0
+	_spent = false
+	if is_playable and journey.choosing.is_empty():
+		_aim(_facing)
+
+
+func _face_ahead() -> void:
+	if %Hud.keyboard:
+		_locate()
+		_facing = _path_direction()
+
+
+func _launch() -> void:
+	_hiker.stride(_at, false)
+	_hiker.hold(1.0)
+	_drone.launch(_hiker.hand(), _hiker.position, _facing, _camera.terrain)
+
+
+func _fly(delta: float) -> void:
+	var reason: String = %Hud.grounded_reason()
+	if not _drone.returning() and (expedition.is_over() or not reason.is_empty()):
+		_drone.recall()
+		if not reason.is_empty():
+			%Hud.notify_player(reason + ",空拍機返回")
+	_drone.advance(delta)
 
 
 func _apply_quality() -> void:
@@ -97,6 +191,11 @@ func jump_to(distance: float) -> void:
 
 func _path_direction() -> Vector3:
 	return %Trail.direction_at(_at) * journey.heading
+
+
+## 走路時身體該朝的方向;後退時和行進方向相反。
+func _way_ahead() -> Vector3:
+	return _path_direction() * (-1.0 if %Hud.keyboard and _stepping < 0 else 1.0)
 
 
 func _gather() -> void:
@@ -125,22 +224,28 @@ func _shade(delta: float, moved: float) -> void:
 func _update_view(delta: float) -> void:
 	var before := _at
 	if _locate():
-		_facing = _path_direction()
+		_facing = _way_ahead()
 		%Scenery.focus = journey.sample(_at)["position"]
 		%Scenery.grow(120)   # 趁全黑時補上附近的植物與登山客
 		_gather()
 	else:
 		_shade(delta, absf(_at - before))
-	_facing = _facing.slerp(_path_direction(), 1.0 - exp(-delta * 3.0)).normalized() \
-			if _facing.dot(_path_direction()) > -0.99 else _path_direction()
+	var way := _way_ahead()
+	if not %Hud.keyboard or _stepping != 0 and not _turning:   # 鍵盤控制下停著或轉身時,面向由玩家決定
+		_facing = _facing.slerp(way, 1.0 - exp(-delta * 3.0)).normalized() if _facing.dot(way) > -0.99 else way
 	var at: Vector3 = journey.sample(_at)["position"]
 	_hiker.position = at
 	_hiker.basis = Basis.looking_at(_facing)
 	_hiker.stride(_at, journey.pace != Journey.Pace.STOP)
 	_hiker.wear(expedition.gear.worn["raincoat"], expedition.gear.has("poles"))
+	_hiker.hold(_drone.held())
 	_camera.follow(at, _facing)
+	_camera.show_body(_drone.flying or _camera.view != CameraRig.View.POV)
+	if _drone.flying:
+		_camera.transform = _drone.view(_camera.transform)
+		_drone.hide_near(_camera.position)
 	%Crowd.move(%Trail.trails[journey.line], _at, journey.clock, expedition.current_weather(), _camera.position, delta)
-	%Scenery.focus = at
+	%Scenery.focus = _drone.position if _drone.flying else at
 	%Weather.show_weather(expedition.current_weather(), journey.clock, at, expedition.gear.has("headlamp"), delta)
 
 

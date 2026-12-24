@@ -132,3 +132,19 @@ func test_slowdown_stretches_time():
 	journey.slowdown = 1.5
 	journey.pace = Journey.Pace.NORMAL
 	assert_almost_eq(_arrival(journey, 1.0) - 480.0, 615.0, 1.0)
+
+
+func test_start_at_any_point_of_any_line():
+	var route := RouteNetwork.load_file("res://data/yushan/route.json")
+	var journey := Journey.new(route, route.line_plan("main"))
+	journey.start_at("north", 700.0)
+	assert_eq([journey.line, journey.distance, journey.heading, journey.choosing], ["north", 700.0, 1, ""])
+	journey.pace = Journey.Pace.NORMAL
+	journey.advance(5.0)
+	assert_gt(journey.distance, 700.0)
+	journey.start_at("main", 1e9)
+	assert_eq(journey.distance, journey.total_length)
+	assert_false(journey.at_end(), "面向回程,可以直接走")
+	journey.start_at("main", journey.place_distances()["front_fork"])
+	assert_eq(journey.choosing, "front_fork")
+	assert_eq(journey.options().size(), 3)
