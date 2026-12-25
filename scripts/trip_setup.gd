@@ -4,13 +4,13 @@ extends RefCounted
 
 const DEFAULT := {"raincoat": 1, "jacket": 1, "headlamp": 1, "water": 2, "food": 2}
 
-## 選的路線,跨次啟動保留。
+## 選的路線,跨次啟動保留;沒有任何路線時為空字串。
 static var mountain: String:
 	get:
 		if _mountain.is_empty():
 			_mountain = Preferences.read("mountain", Mountains.DEFAULT)
-			if not Mountains.ALL.has(_mountain):
-				_mountain = Mountains.DEFAULT
+		if not Mountains.has(_mountain):
+			_mountain = Mountains.fallback()
 		return _mountain
 	set(value):
 		_mountain = value

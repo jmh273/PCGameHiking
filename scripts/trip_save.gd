@@ -19,18 +19,20 @@ static func write(mountain: String, data: Dictionary, exploring := false) -> boo
 	if not file:
 		push_warning("暫存無法寫入:%s" % path)
 		return false
-	file.store_string(var_to_str(data.merged({"version": VERSION})))
+	file.store_string(var_to_str(data.merged({"version": VERSION, "shape": Mountains.shape(mountain)})))
 	file.close()
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
 
 
-## 沒有暫存、讀不懂或版本不同時為空的。
+## 沒有暫存、讀不懂、版本不同,或路線已換成路段不同的版本時為空的。
 static func read(mountain: String, exploring := false) -> Dictionary:
 	var path := _file(mountain, exploring)
 	if not FileAccess.file_exists(path):
 		return {}
 	var data: Variant = str_to_var(FileAccess.get_file_as_string(path))
-	return data if data is Dictionary and data.get("version") == VERSION else {}
+	if not data is Dictionary or data.get("version") != VERSION:
+		return {}
+	return data if exploring or data.get("shape", Mountains.shape(mountain)) == Mountains.shape(mountain) else {}
 
 
 static func erase(mountain: String) -> void:

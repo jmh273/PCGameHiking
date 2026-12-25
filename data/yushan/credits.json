@@ -1,0 +1,498 @@
+[
+  {
+    "name": "2026年版全臺灣20公尺網格數值地形模型DTM資料",
+    "author": "內政部,2026年",
+    "source": "https://data.gov.tw/dataset/178729",
+    "license": "政府資料開放授權條款-第1版(https://data.gov.tw/license)",
+    "files": [
+      "data/yushan/terrain.bin"
+    ]
+  },
+  {
+    "name": "步道與地標",
+    "author": "© OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0(https://www.openstreetmap.org/copyright)",
+    "files": [
+      "data/yushan/route.json",
+      "data/source/yushan-osm.json"
+    ]
+  },
+  {
+    "name": "里程與路段時間",
+    "author": "參考健行筆記",
+    "source": "https://hiking.biji.co/index.php?act=detail&id=2138",
+    "license": "僅引用事實數值",
+    "files": [
+      "data/source/yushan.json"
+    ]
+  },
+  {
+    "name": "鞍部的早晨:Tataka Saddle silhouetted against green mountains(已裁切)",
+    "author": "Wei-Te Wong",
+    "source": "https://commons.wikimedia.org/wiki/File:Tataka_Saddle_silhouetted_against_green_mountains.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/saddle_morning.jpg"
+    ]
+  },
+  {
+    "name": "山羌:Muntiacus reevesi micrurus 178169166(已裁切)",
+    "author": "葉子",
+    "source": "https://commons.wikimedia.org/wiki/File:Muntiacus_reevesi_micrurus_178169166.jpg",
+    "license": "CC0 1.0",
+    "files": [
+      "data/yushan/photos/muntjac.jpg"
+    ]
+  },
+  {
+    "name": "路旁的草花:Lilium formosanum 3(已裁切)",
+    "author": "Uleli",
+    "source": "https://commons.wikimedia.org/wiki/File:Lilium_formosanum_3.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/yushan/photos/trail_flowers.jpg"
+    ]
+  },
+  {
+    "name": "有編號的木棧橋:MiHu Trail Alishan(已裁切)",
+    "author": "Naplee12",
+    "source": "https://commons.wikimedia.org/wiki/File:MiHu_Trail_Alishan.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/yushan/photos/numbered_bridges.jpg"
+    ]
+  },
+  {
+    "name": "孟祿亭的名字:Monroe Pavilion in the morning on 29 April 2016(已裁切)",
+    "author": "Wei-Te Wong",
+    "source": "https://commons.wikimedia.org/wiki/File:Monroe_Pavilion_in_the_morning_on_29_April_2016.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/menglu_name.jpg"
+    ]
+  },
+  {
+    "name": "亭下的崩坍地:Yu Shan National Park ChuLuck09(已裁切)",
+    "author": "ChuLuck",
+    "source": "https://commons.wikimedia.org/wiki/File:Yu_Shan_National_Park_ChuLuck09.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/menglu_slide.jpg"
+    ]
+  },
+  {
+    "name": "金翼白眉:A Trochalopteron morrisonianum at Alishan 20201113(已裁切)",
+    "author": "bryan...",
+    "source": "https://commons.wikimedia.org/wiki/File:A_Trochalopteron_morrisonianum_at_Alishan_20201113.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/white_whiskered.jpg"
+    ]
+  },
+  {
+    "name": "水鹿:Rusa unicolor swinhoii 64310424(已裁切)",
+    "author": "呂一起(Lu i-chi)",
+    "source": "https://commons.wikimedia.org/wiki/File:Rusa_unicolor_swinhoii_64310424.jpg",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/yushan/photos/sambar.jpg"
+    ]
+  },
+  {
+    "name": "兩種森林的交界:View of Mount Jade Front Peak from the trail(已裁切)",
+    "author": "中岑 范姜",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Jade_Front_Peak_from_the_trail.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/forest_change.jpg"
+    ]
+  },
+  {
+    "name": "西峰的長稜:JadeMountainWesternPeak(已裁切)",
+    "author": "Peellden",
+    "source": "https://commons.wikimedia.org/wiki/File:JadeMountainWesternPeak.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/yushan/photos/west_ridge.jpg"
+    ]
+  },
+  {
+    "name": "森氏杜鵑:20260418 玉山杜鵑 合歡山小奇萊步道0.7K-1(已裁切)",
+    "author": "JSLin99",
+    "source": "https://commons.wikimedia.org/wiki/File:20260418_%E7%8E%89%E5%B1%B1%E6%9D%9C%E9%B5%91_%E5%90%88%E6%AD%A1%E5%B1%B1%E5%B0%8F%E5%A5%87%E8%90%8A%E6%AD%A5%E9%81%930.7K-1.jpg",
+    "license": "CC0 1.0",
+    "files": [
+      "data/yushan/photos/rhododendron.jpg"
+    ]
+  },
+  {
+    "name": "玉山薊:玉山薊(已裁切)",
+    "author": "P1340",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%8E%89%E5%B1%B1%E8%96%8A.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/thistle.jpg"
+    ]
+  },
+  {
+    "name": "鐵杉林:崑陽眺望山景 - panoramio(已裁切)",
+    "author": "Liu Dyson",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%B4%91%E9%99%BD%E7%9C%BA%E6%9C%9B%E5%B1%B1%E6%99%AF_-_panoramio.jpg",
+    "license": "CC BY 3.0",
+    "files": [
+      "data/yushan/photos/hemlock.jpg"
+    ]
+  },
+  {
+    "name": "迷霧森林:Abies kawakamii Juniperus morrisonicola(已裁切)",
+    "author": "HK James Ho on Flickr",
+    "source": "https://commons.wikimedia.org/wiki/File:Abies_kawakamii_Juniperus_morrisonicola.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/mist_forest.jpg"
+    ]
+  },
+  {
+    "name": "白木林:玉山前峰1-杏子雨(已裁切)",
+    "author": "杏子雨",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%8E%89%E5%B1%B1%E5%89%8D%E5%B3%B01-%E6%9D%8F%E5%AD%90%E9%9B%A8.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/white_forest.jpg"
+    ]
+  },
+  {
+    "name": "初見主峰:Yu Shan National Park ChuLuck02(已裁切)",
+    "author": "ChuLuck",
+    "source": "https://commons.wikimedia.org/wiki/File:Yu_Shan_National_Park_ChuLuck02.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/first_main_peak.jpg"
+    ]
+  },
+  {
+    "name": "彩色的石壁:Young female trekker walk along a landslide area on the Yushan Trail(已裁切)",
+    "author": "中岑 范姜",
+    "source": "https://commons.wikimedia.org/wiki/File:Young_female_trekker_walk_along_a_landslide_area_on_the_Yushan_Trail.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/painted_wall.jpg"
+    ]
+  },
+  {
+    "name": "裸露的樹根:Yu Shan National Park ChuLuck06(已裁切)",
+    "author": "ChuLuck",
+    "source": "https://commons.wikimedia.org/wiki/File:Yu_Shan_National_Park_ChuLuck06.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/old_roots.jpg"
+    ]
+  },
+  {
+    "name": "岩壁上的水波:Ripple Rock 1(已裁切)",
+    "author": "Fungus Guy",
+    "source": "https://commons.wikimedia.org/wiki/File:Ripple_Rock_1.JPG",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/yushan/photos/ripple_marks.jpg"
+    ]
+  },
+  {
+    "name": "帝雉:Mikado Pheasant 398(已裁切)",
+    "author": "Snowyowls (photographer) / Jako (uploader)",
+    "source": "https://commons.wikimedia.org/wiki/File:Mikado_Pheasant_398.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/yushan/photos/mikado_pheasant.jpg"
+    ]
+  },
+  {
+    "name": "碎石間的花:Sedum morrisonense in Hehuan Mount DSC 1703-1(已裁切)",
+    "author": "潘麗峰",
+    "source": "https://commons.wikimedia.org/wiki/File:Sedum_morrisonense_in_Hehuan_Mount_DSC_1703-1.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/cliff_garden.jpg"
+    ]
+  },
+  {
+    "name": "巒大花楸:Sorbus randaiensis 2(已裁切)",
+    "author": "石川 Shihchuan",
+    "source": "https://commons.wikimedia.org/wiki/File:Sorbus_randaiensis_2.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/rowan.jpg"
+    ]
+  },
+  {
+    "name": "森林的界線:Yushan Main Peak and Yushan Northern Peak seen from Dongpu Mountain in the afternoon on 28 January 2017(已裁切)",
+    "author": "Chi-Hung Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Yushan_Main_Peak_and_Yushan_Northern_Peak_seen_from_Dongpu_Mountain_in_the_afternoon_on_28_January_2017.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/tree_line.jpg"
+    ]
+  },
+  {
+    "name": "排雲的彩虹:Double rainbow over Tverrfjellet in Sulitjelma(已裁切)",
+    "author": "Frankemann",
+    "source": "https://commons.wikimedia.org/wiki/File:Double_rainbow_over_Tverrfjellet_in_Sulitjelma.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/rainbow.jpg"
+    ]
+  },
+  {
+    "name": "山莊的黃昏:Paiyun Lodge (Aerial Photography) 2025-03-24 original(已裁切)",
+    "author": "Yu-Chun Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Paiyun_Lodge_(Aerial_Photography)_2025-03-24_original.jpg",
+    "license": "CC0 1.0",
+    "files": [
+      "data/yushan/photos/lodge_dusk.jpg"
+    ]
+  },
+  {
+    "name": "酒紅朱雀:Taiwan Rosefinch(已裁切)",
+    "author": "Sinyu37",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_Rosefinch.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/rosefinch.jpg"
+    ]
+  },
+  {
+    "name": "滿天星斗:Cut the Starry sky-Hehuan Mountain-LIAO,KUN-SHENG-9287(已裁切)",
+    "author": "X917052x",
+    "source": "https://commons.wikimedia.org/wiki/File:Cut_the_Starry_sky-Hehuan_Mountain-LIAO,KUN-SHENG-9287.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/stars.jpg"
+    ]
+  },
+  {
+    "name": "遠處的頭燈:Dreamy Night Time River Crossing (9050611357)(已裁切)",
+    "author": "cogdogblog",
+    "source": "https://commons.wikimedia.org/wiki/File:Dreamy_Night_Time_River_Crossing_(9050611357).jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/yushan/photos/headlamps.jpg"
+    ]
+  },
+  {
+    "name": "天際的橘線:嘉明湖之日出-玉山國家公園(已裁切)",
+    "author": "Original Soymilk",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%98%89%E6%98%8E%E6%B9%96%E4%B9%8B%E6%97%A5%E5%87%BA-%E7%8E%89%E5%B1%B1%E5%9C%8B%E5%AE%B6%E5%85%AC%E5%9C%92.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/dawn_line.jpg"
+    ]
+  },
+  {
+    "name": "玉山圓柏:Juniperus morrisonicola(已裁切)",
+    "author": "HK James Ho on Flickr",
+    "source": "https://commons.wikimedia.org/wiki/File:Juniperus_morrisonicola.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/juniper.jpg"
+    ]
+  },
+  {
+    "name": "南邊的圓峰:South Yushan(已裁切)",
+    "author": "Mohyla103",
+    "source": "https://commons.wikimedia.org/wiki/File:South_Yushan.JPG",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/yuanfeng.jpg"
+    ]
+  },
+  {
+    "name": "步道上的霜:Porphyry, Slottsfjellet, Tønsberg, Vestfold, Norway. Hoarfrost on stones. November 2011(已裁切)",
+    "author": "Bochum1805",
+    "source": "https://commons.wikimedia.org/wiki/File:Porphyry,_Slottsfjellet,_T%C3%B8nsberg,_Vestfold,_Norway._Hoarfrost_on_stones._November_2011.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/frost.jpg"
+    ]
+  },
+  {
+    "name": "會說話的碎石坡:玉山北峰往玉山主北峰岔路口(已裁切)",
+    "author": "HighhandHung",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%8E%89%E5%B1%B1%E5%8C%97%E5%B3%B0%E5%BE%80%E7%8E%89%E5%B1%B1%E4%B8%BB%E5%8C%97%E5%B3%B0%E5%B2%94%E8%B7%AF%E5%8F%A3.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/scree.jpg"
+    ]
+  },
+  {
+    "name": "風口:Walking along misty Yushan Main Peak Trail(已裁切)",
+    "author": "Wei-Te Wong",
+    "source": "https://commons.wikimedia.org/wiki/File:Walking_along_misty_Yushan_Main_Peak_Trail.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/wind_gap.jpg"
+    ]
+  },
+  {
+    "name": "遠望氣象站:Deep blue sky over Yushan North Peak(已裁切)",
+    "author": "Moran Tsai",
+    "source": "https://commons.wikimedia.org/wiki/File:Deep_blue_sky_over_Yushan_North_Peak.jpg",
+    "license": "CC0 1.0",
+    "files": [
+      "data/yushan/photos/station_far.jpg"
+    ]
+  },
+  {
+    "name": "岩鷚:Prunella collaris ssp. fennelli(已裁切)",
+    "author": "潘立傑",
+    "source": "https://commons.wikimedia.org/wiki/File:Prunella_collaris_ssp._fennelli.jpg",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/yushan/photos/accentor.jpg"
+    ]
+  },
+  {
+    "name": "雲海:Looking north towards Yushan Northern Peak(已裁切)",
+    "author": "bangdoll",
+    "source": "https://commons.wikimedia.org/wiki/File:Looking_north_towards_Yushan_Northern_Peak.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/cloud_sea.jpg"
+    ]
+  },
+  {
+    "name": "主峰頂上:JadeMountainEasternPeak(已裁切)",
+    "author": "Peellden",
+    "source": "https://commons.wikimedia.org/wiki/File:JadeMountainEasternPeak.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/yushan/photos/summit_view.jpg"
+    ]
+  },
+  {
+    "name": "主峰日出:YushanSunrise3(已裁切)",
+    "author": "Prince Roy from Washington, DC",
+    "source": "https://commons.wikimedia.org/wiki/File:YushanSunrise3.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/yushan/photos/sunrise.jpg"
+    ]
+  },
+  {
+    "name": "玉山的影子:The shadow of Mt.Jade(已裁切)",
+    "author": "Wenhsuanlee",
+    "source": "https://commons.wikimedia.org/wiki/File:The_shadow_of_Mt.Jade.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/mountain_shadow.jpg"
+    ]
+  },
+  {
+    "name": "一片白牆:Yu-Shan National Park(WDPA-9030)-PeterWen-8(已裁切)",
+    "author": "温文佑",
+    "source": "https://commons.wikimedia.org/wiki/File:Yu-Shan_National_Park(WDPA-9030)-PeterWen-8.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/white_wall.jpg"
+    ]
+  },
+  {
+    "name": "石瀑:阿里山．玉山前峰中途石瀑 (51103060989)(已裁切)",
+    "author": "brian25_tw",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%98%BF%E9%87%8C%E5%B1%B1%EF%BC%8E%E7%8E%89%E5%B1%B1%E5%89%8D%E5%B3%B0%E4%B8%AD%E9%80%94%E7%9F%B3%E7%80%91_(51103060989).jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/stone_falls.jpg"
+    ]
+  },
+  {
+    "name": "前峰看主峰:Yushan Main Peak seen from Dongpu Mountain in the afternoon on 28 January 2017(已裁切)",
+    "author": "Chi-Hung Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Yushan_Main_Peak_seen_from_Dongpu_Mountain_in_the_afternoon_on_28_January_2017.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/front_view.jpg"
+    ]
+  },
+  {
+    "name": "冷杉與箭竹:Abies kawakamii Yushan 2(已裁切)",
+    "author": "Robbie Shade",
+    "source": "https://commons.wikimedia.org/wiki/File:Abies_kawakamii_Yushan_2.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/yushan/photos/fir_bamboo.jpg"
+    ]
+  },
+  {
+    "name": "草坡回望:Yu Shan National Park ChuLuck05(已裁切)",
+    "author": "ChuLuck",
+    "source": "https://commons.wikimedia.org/wiki/File:Yu_Shan_National_Park_ChuLuck05.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/west_look_back.jpg"
+    ]
+  },
+  {
+    "name": "午後的雲霧:Abies kawakamii Yushan 3(已裁切)",
+    "author": "Robbie Shade",
+    "source": "https://commons.wikimedia.org/wiki/File:Abies_kawakamii_Yushan_3.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/yushan/photos/west_mist.jpg"
+    ]
+  },
+  {
+    "name": "林中的山神祠:玉山西峰(已裁切)",
+    "author": "1972bruce",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%8E%89%E5%B1%B1%E8%A5%BF%E5%B3%B0.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/west_shrine.jpg"
+    ]
+  },
+  {
+    "name": "從前的西山祠:Seizan Shrine（2）(已裁切)",
+    "author": "不詳",
+    "source": "https://commons.wikimedia.org/wiki/File:Seizan_Shrine%EF%BC%882%EF%BC%89.jpg",
+    "license": "Public domain",
+    "files": [
+      "data/yushan/photos/shrine_past.jpg"
+    ]
+  },
+  {
+    "name": "風停的地方:Abies kawakamii forest(已裁切)",
+    "author": "HK James Ho on Flickr",
+    "source": "https://commons.wikimedia.org/wiki/File:Abies_kawakamii_forest.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/yushan/photos/windless_fir.jpg"
+    ]
+  },
+  {
+    "name": "染橘的主峰:Yushan main east peak+Huang Chung Yu黃中佑+9030(已裁切)",
+    "author": "Huang Chung Yu",
+    "source": "https://commons.wikimedia.org/wiki/File:Yushan_main_east_peak%2BHuang_Chung_Yu%E9%BB%83%E4%B8%AD%E4%BD%91%2B9030.png",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/north_glow.jpg"
+    ]
+  },
+  {
+    "name": "鈔票上的玉山:玉山主峰 04(已裁切)",
+    "author": "Dragons70c",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%8E%89%E5%B1%B1%E4%B8%BB%E5%B3%B0_04.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/banknote.jpg"
+    ]
+  },
+  {
+    "name": "北峰氣象站:玉山主峰 07(已裁切)",
+    "author": "Dragons70c",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%8E%89%E5%B1%B1%E4%B8%BB%E5%B3%B0_07.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/yushan/photos/weather_station.jpg"
+    ]
+  }
+]

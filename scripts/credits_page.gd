@@ -5,8 +5,8 @@ signal closed
 
 func _ready() -> void:
 	%BackButton.pressed.connect(closed.emit)
-	visibility_changed.connect(_focus_back)
-	show_entries(Credits.load_entries())
+	visibility_changed.connect(_shown)
+	show_entries(Credits.all_entries())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -25,6 +25,8 @@ func show_entries(entries: Array) -> void:
 		%List.add_child(label)
 
 
-func _focus_back() -> void:
+## 每次打開都重列,包含剛匯入的路線。
+func _shown() -> void:
 	if is_visible_in_tree():
+		show_entries(Credits.all_entries())
 		%BackButton.grab_focus()

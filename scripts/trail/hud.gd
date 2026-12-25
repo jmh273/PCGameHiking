@@ -238,7 +238,7 @@ func _show_sight(sight: Dictionary) -> void:
 	_sights.seen.append(sight["id"])
 	var first := Journal.see(sight["id"])
 	_found += int(first)
-	%CardPhoto.texture = Sights.photo(sight["id"])
+	%CardPhoto.texture = Sights.photo(journey.route.id, sight["id"])
 	%CardName.text = sight["name"]
 	%CardNew.visible = first
 	%CardText.text = sight["text"]

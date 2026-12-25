@@ -76,10 +76,13 @@ func _fill_sights() -> void:
 	%SightText.text = ""
 	var count := 0
 	var total := 0
-	for id: String in Mountains.ALL:
-		var sights := Sightings.load_file(Mountains.file(id, "sights.json"))
-		_add_label(%SightList, Mountains.ALL[id]).add_theme_font_size_override("font_size", 32)
-		count += _fill_mountain(sights, RouteNetwork.load_file(Mountains.file(id, "route.json")))
+	for id: String in Mountains.ids():
+		var sights := Mountains.sights(id)
+		var route := Mountains.route(id)
+		if not route:
+			continue
+		_add_label(%SightList, Mountains.title(id)).add_theme_font_size_override("font_size", 32)
+		count += _fill_mountain(sights, route)
 		total += sights.size()
 	%SightsTab.text = "風光 %d/%d" % [count, total]
 
@@ -102,17 +105,17 @@ func _fill_mountain(sights: Array, route: RouteNetwork) -> int:
 		button.button_group = _choice
 		button.theme_type_variation = "StepButton"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.pressed.connect(_open_sight.bind(sight, route.line_name(line)))
+		button.pressed.connect(_open_sight.bind(route.id, sight, route.line_name(line)))
 		%SightList.add_child(button)
 		if %SightName.text.is_empty():
 			button.set_pressed_no_signal(true)
-			_open_sight(sight, route.line_name(line))
+			_open_sight(route.id, sight, route.line_name(line))
 	return count
 
 
-func _open_sight(sight: Dictionary, line: String) -> void:
+func _open_sight(mountain: String, sight: Dictionary, line: String) -> void:
 	%SightName.text = sight["name"]
-	%SightPhoto.texture = Sights.photo(sight["id"])
+	%SightPhoto.texture = Sights.photo(mountain, sight["id"])
 	%SightWhere.text = "%s  %s  %s  看過 %d 次" % [sight["kind"], line, Sightings.hint(sight), Journal.times_seen(sight["id"])]
 	%SightText.text = sight["text"]
 

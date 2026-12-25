@@ -13,9 +13,9 @@ func before_each() -> void:
 func _open(mountain: String) -> void:
 	if route and route.id == mountain:
 		return
-	route = RouteNetwork.load_file(Mountains.file(mountain, "route.json"))
-	terrain = TerrainData.load_file(Mountains.file(mountain, "terrain.bin"))
-	sights = Sightings.load_file(Mountains.file(mountain, "sights.json"))
+	route = Mountains.route(mountain)
+	terrain = Mountains.terrain(mountain)
+	sights = Mountains.sights(mountain)
 
 
 func _ids(trip: Sightings, line: String, km: float, hour: float, weather: int) -> Array:
@@ -28,7 +28,7 @@ func _names_from(line: String, km: float) -> Array:
 	return PeakFinder.visible_from(terrain, eye, route.peaks).map(func(p: Dictionary) -> String: return p["name"])
 
 
-func test_every_sight_is_complete_and_on_its_line(mountain: String = use_parameters(Mountains.ALL.keys())):
+func test_every_sight_is_complete_and_on_its_line(mountain: String = use_parameters(Mountains.ids())):
 	_open(mountain)
 	assert_gt(sights.size(), {"yushan": 40, "qilai": 18, "daba": 20}[mountain])
 	var ids := {}
@@ -49,20 +49,20 @@ func test_every_sight_is_complete_and_on_its_line(mountain: String = use_paramet
 
 func test_ids_are_unique_across_routes():
 	var ids := {}
-	for mountain: String in Mountains.ALL:
-		for sight: Dictionary in Sightings.load_file(Mountains.file(mountain, "sights.json")):
+	for mountain: String in Mountains.ids():
+		for sight: Dictionary in Mountains.sights(mountain):
 			assert_false(ids.has(sight["id"]), "日誌以 id 記錄,不可重複:" + sight["id"])
 			ids[sight["id"]] = true
 
 
-func test_every_line_has_sights(mountain: String = use_parameters(Mountains.ALL.keys())):
+func test_every_line_has_sights(mountain: String = use_parameters(Mountains.ids())):
 	_open(mountain)
 	for line: Dictionary in route.lines:
 		assert_gt(sights.filter(func(s: Dictionary) -> bool: return s["line"] == line["id"]).size(), 1, line["id"])
 
 
 ## 描述說看得到的山頭,在範圍的起點、中間與終點至少兩處真的看得到。
-func test_described_peaks_are_really_visible(mountain: String = use_parameters(Mountains.ALL.keys())):
+func test_described_peaks_are_really_visible(mountain: String = use_parameters(Mountains.ids())):
 	_open(mountain)
 	var checked := 0
 	for sight: Dictionary in sights:
@@ -109,11 +109,11 @@ func test_hint():
 	assert_eq(Sightings.hint({"from": 1.0, "to": 2.0}), "1.0K–2.0K")
 
 
-func test_every_sight_has_a_photo(mountain: String = use_parameters(Mountains.ALL.keys())):
+func test_every_sight_has_a_photo(mountain: String = use_parameters(Mountains.ids())):
 	_open(mountain)
 	for sight: Dictionary in sights:
-		var photo := Sights.photo(sight["id"])
+		var photo := Sights.photo(mountain, sight["id"])
 		assert_not_null(photo, sight["id"])
 		if photo:
 			assert_eq(photo.get_size(), Vector2(712, 400), sight["id"])
-	assert_null(Sights.photo("no_such_sight"))
+	assert_null(Sights.photo(mountain, "no_such_sight"))

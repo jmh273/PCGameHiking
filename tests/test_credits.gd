@@ -2,14 +2,16 @@ extends GutTest
 
 ## 自製、不需登記的檔案。
 const OWN_FILES := ["assets/credits.json", "assets/theme.tres", "assets/icon/icon.svg", "data/gear.json", "assets/hiker/hiker.glb",
-		"assets/menu.jpg", "data/yushan/sights.json", "data/qilai/sights.json", "data/daba/sights.json"]
+		"assets/menu.jpg"]
+## 每條路線自製的檔案。
+const OWN_NAMES := ["pack.json", "sights.json", "credits.json", ".gdignore"]
 
 
 func _asset_files(dir: String) -> Array:
 	var found := []
 	for file in DirAccess.get_files_at("res://" + dir):
 		var path := dir.path_join(file)
-		if file.get_extension() not in ["import", "uid"] and path not in OWN_FILES:
+		if file.get_extension() not in ["import", "uid"] and path not in OWN_FILES and not (dir.begins_with("data/") and file in OWN_NAMES):
 			found.append(path)
 	for sub in DirAccess.get_directories_at("res://" + dir):
 		found.append_array(_asset_files(dir.path_join(sub)))
@@ -18,9 +20,12 @@ func _asset_files(dir: String) -> Array:
 
 func test_all_shipped_assets_are_registered():
 	var files := _asset_files("assets") + _asset_files("data")
-	for known in ["assets/fonts/NotoSansTC.ttf", "data/yushan/route.json"]:
+	var entries := Credits.load_entries()
+	for id: String in Mountains.ids():
+		entries.append_array(Mountains.pack(id).credits())
+	for known in ["assets/fonts/NotoSansTC.ttf", "data/yushan/route.json", "data/daba/photos/macaque.jpg"]:
 		assert_has(files, known, "掃描必須看得到已知存在的檔案")
-	assert_eq(Credits.find_problems(Credits.load_entries(), files), [] as Array[String])
+	assert_eq(Credits.find_problems(entries, files), [] as Array[String])
 
 
 func test_unregistered_file_is_named():

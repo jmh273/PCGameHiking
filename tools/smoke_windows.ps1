@@ -13,7 +13,7 @@ $app = "$root\app"; $work = "$root\work"
 New-Item -ItemType Directory $app, $work | Out-Null
 try {
     Expand-Archive $Zip $app
-    foreach ($file in 'PCGameHiking.exe', 'README.txt', 'update.bat', 'update.ps1', 'licenses\Godot-LICENSES.txt', 'licenses\NotoSansTC-OFL.txt', 'licenses\Watch-LICENSES.txt', 'watch\watch_link.exe') {
+    foreach ($file in 'PCGameHiking.exe', 'README.txt', 'update.bat', 'update.ps1', 'licenses\Godot-LICENSES.txt', 'licenses\NotoSansTC-OFL.txt', 'licenses\Watch-LICENSES.txt', 'watch\watch_link.exe', 'routes\yushan.zip', 'routes\qilai.zip', 'routes\daba.zip') {
         if (-not (Test-Path "$app\$file")) { Stop-Smoke 'FILES' "missing $file" }
     }
     $before = Get-Listing
@@ -45,11 +45,16 @@ try {
     if ($r.font -notlike 'Noto Sans TC*' -or $r.missing_glyphs) { Stop-Smoke 'FONT' "font '$($r.font)', missing '$($r.missing_glyphs)'" }
     if ($r.user_dir.Replace('/', '\') -ne "$env:APPDATA\PCGameHiking") { Stop-Smoke 'USERDIR' $r.user_dir }
     if (-not ($r.files -like 'res://scenes/main_menu.tscn*')) { Stop-Smoke 'CONTENTS' 'file list does not contain the main menu, so it proves nothing' }
-    foreach ($name in 'route.json', 'terrain.bin', 'sights.json') {
-        foreach ($mountain in 'yushan', 'qilai', 'daba') { if ($r.files -notcontains "res://data/$mountain/$name") { Stop-Smoke 'CONTENTS' "missing data/$mountain/$name in the exe" } }
-    }
+    if ($r.files -notcontains 'res://data/gear.json') { Stop-Smoke 'CONTENTS' 'missing data/gear.json in the exe' }
+    $inside = @($r.files | Where-Object { $_ -match '^res://data/[^/]+/' })
+    if ($inside) { Stop-Smoke 'CONTENTS' "route data in the exe: $($inside[0])" }
+    if (($r.routes.ids -join ',') -ne 'yushan,qilai,daba') { Stop-Smoke 'ROUTES' "installed: $($r.routes.ids -join ',')" }
+    if (-not $r.routes.photo -or $r.routes.imported -ne 'smoke_route' -or $r.routes.error -or -not $r.routes.removed) { Stop-Smoke 'ROUTES' "photo: $($r.routes.photo), imported '$($r.routes.imported)', error '$($r.routes.error)', removed: $($r.routes.removed)" }
     $forbidden = @($r.files | Where-Object { $_ -match '^res://(addons|tests|tools|openspec|docs|build|data/source|\.git|\.claude)/|README|gutconfig|\.(pfx|p12|pem|env)$' })
     if ($forbidden) { Stop-Smoke 'CONTENTS' ("development files in the exe: " + ($forbidden[0..4] -join ', ')) }
     if ((Get-Listing) -ne $before) { Stop-Smoke 'WRITES' 'the app folder changed after running' }
     Write-Host "Smoke OK: v$($r.version), trail $([math]::Round($r.trail.km, 1))K, renderer $($r.renderer), $($r.files.Count) packed files, bluetooth $($r.watch.bluetooth)"
+    # Shown only: GitHub being down must not stop a release.
+    [Console]::OutputEncoding = [Text.Encoding]::UTF8
+    Write-Host "Route list from GitHub: $(if ($r.routes.online) { $r.routes.online } else { 'OK' })"
 } finally { Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue }

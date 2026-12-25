@@ -10,6 +10,7 @@ signal closed
 static var _loaded := ""
 static var _route: RouteNetwork
 static var _terrain: TerrainData
+static var _changes := -1
 
 ## 在途中打開:只回報選到的地點,不換場景。
 var inside := false
@@ -29,13 +30,17 @@ func _ready() -> void:
 
 
 func _open() -> void:
-	if _loaded != TripSetup.mountain or not _route or not _terrain:
+	if _changes != Mountains.changes or _loaded != TripSetup.mountain or not _route or not _terrain:
+		_changes = Mountains.changes
 		_loaded = TripSetup.mountain
-		_route = RouteNetwork.load_file(Mountains.file(_loaded, "route.json"))
-		_terrain = TerrainData.load_file(Mountains.file(_loaded, "terrain.bin"))
+		_route = Mountains.route(_loaded)
+		_terrain = Mountains.terrain(_loaded)
 	%GoButton.disabled = false
 	if not _route or not _terrain:
-		%PlaceName.text = "找不到遊戲資料,請重新解壓縮遊戲"
+		%Map.clear()
+		%PlaceName.text = "" if _loaded.is_empty() else "讀不到這條路線,請重新匯入或重新解壓縮遊戲"
+		%Km.text = ""
+		%Elevation.text = ""
 		%GoButton.disabled = true
 		return
 	%Map.setup(_route, _terrain)

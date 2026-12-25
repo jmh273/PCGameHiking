@@ -22,11 +22,6 @@ var seen: Array[String] = []
 var _absent := {}
 
 
-static func load_file(path: String) -> Array:
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return data if data is Array else []
-
-
 ## seed_value 決定這一趟遇得到哪些不一定會出現的動物。
 func _init(sights: Array, seed_value: int) -> void:
 	all = sights

@@ -13,8 +13,12 @@ var fine_heights: PackedFloat32Array
 
 
 static func load_file(path: String) -> TerrainData:
-	var bytes := FileAccess.get_file_as_bytes(path)
-	if bytes.size() < 24:
+	return from_bytes(FileAccess.get_file_as_bytes(path))
+
+
+## 大小與檔頭對不上時為 null。
+static func from_bytes(bytes: PackedByteArray) -> TerrainData:
+	if bytes.size() < 24 or not _is_whole(bytes):
 		return null
 	var data := TerrainData.new()
 	data.columns = bytes.decode_s32(0)
@@ -33,6 +37,17 @@ static func load_file(path: String) -> TerrainData:
 	offset += fine_count * 4
 	data.fine_heights = _read(bytes, offset, fine_count * per_cell, scale)
 	return data
+
+
+static func _is_whole(bytes: PackedByteArray) -> bool:
+	var wide := bytes.decode_s32(0)
+	var tall := bytes.decode_s32(4)
+	var parts := bytes.decode_s32(12)
+	var fine := bytes.decode_s32(16)
+	if wide < 2 or wide > 10000 or tall < 2 or tall > 10000 or bytes.decode_s32(8) < 1 or parts < 1 or parts > 100 \
+			or fine < 0 or fine > wide * tall or bytes.decode_s32(20) < 1:
+		return false
+	return bytes.size() == 24 + wide * tall * 2 + fine * (4 + (parts + 1) * (parts + 1) * 2)
 
 
 static func _read(bytes: PackedByteArray, offset: int, count: int, scale: float) -> PackedFloat32Array:

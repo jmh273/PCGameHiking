@@ -124,7 +124,7 @@ func test_credits_page_lists_every_entry_and_warning():
 	var page := _add(CREDITS)
 	var text := Glyphs.texts_in(page)
 	assert_string_contains(text, "不可作為實際登山導航")
-	for entry: Dictionary in Credits.load_entries():
+	for entry: Dictionary in Credits.all_entries():
 		for key in ["name", "author", "license"]:
 			assert_string_contains(text, entry[key])
 
@@ -132,7 +132,7 @@ func test_credits_page_lists_every_entry_and_warning():
 func test_new_entry_appears_on_page():
 	var page := _add(CREDITS)
 	var before: int = page.get_node("%List").get_child_count()
-	var entries := Credits.load_entries()
+	var entries := Credits.all_entries()
 	entries.append({"name": "山屋模型", "author": "某人", "source": "x", "license": "CC0", "files": []})
 	page.show_entries(entries)
 	assert_eq(page.get_node("%List").get_child_count(), before + 1)

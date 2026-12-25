@@ -147,8 +147,8 @@ func test_buildings_do_not_block_the_trail():
 
 
 ## 橋面是兩端之間的直線:步道要沿著橋走,不能偏到橋外。
-func test_suspension_bridges_follow_the_trail(mountain: String = use_parameters(Mountains.ALL.keys())):
-	var other := RouteNetwork.load_file(Mountains.file(mountain, "route.json"))
+func test_suspension_bridges_follow_the_trail(mountain: String = use_parameters(Mountains.ids())):
+	var other := Mountains.route(mountain)
 	for span: Dictionary in other.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "suspension"):
 		var trail := Journey.new(other, other.line_plan(span["line"]))
 		var a: Vector3 = trail.sample(trail._distance_of_km(span["from"]))["position"]

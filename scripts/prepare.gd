@@ -92,6 +92,7 @@ func _refresh() -> void:
 func _show_saved() -> void:
 	_saved = TripSave.read(TripSetup.mountain)
 	%Saved.visible = not _saved.is_empty()
+	%GoButton.disabled = TripSetup.mountain.is_empty() or not TripSetup.gear
 	%Buttons.visible = true
 	%Replace.visible = false
 	if not _saved.is_empty():

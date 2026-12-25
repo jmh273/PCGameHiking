@@ -24,7 +24,7 @@ const FAR_FROM_HOME := 420.0
 
 
 static func run_all(count: int, mountain := Mountains.DEFAULT) -> Dictionary:
-	var route := RouteNetwork.load_file(Mountains.file(mountain, "route.json"))
+	var route := Mountains.route(mountain)
 	var results := {}
 	for name: String in ALL:
 		results[name] = []

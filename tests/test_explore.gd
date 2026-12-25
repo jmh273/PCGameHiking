@@ -51,13 +51,13 @@ func test_switching_route_changes_the_map():
 	map.choose("north", 700.0)
 	page.prepare()
 	var picture := map._picture
-	page.get_node("%RoutePicker").get_node("qilai").pressed.emit()
+	page.get_node("%RoutePicker").button("qilai").pressed.emit()
 	assert_eq(map.route.id, "qilai")
 	assert_ne(map._picture, picture)
 	assert_eq(page.get_node("%PlaceName").text, "雲天宮登山口", "不沿用在玉山選的位置")
 	map.choose("guangbei", 1e9)
 	assert_eq(page.get_node("%PlaceName").text, "光被八表")
-	page.get_node("%RoutePicker").get_node("yushan").pressed.emit()
+	page.get_node("%RoutePicker").button("yushan").pressed.emit()
 	assert_eq(map._trails.keys(), ["main", "front", "west", "north", "shrine"])
 	assert_eq(map.chosen["line"], "north", "回到玉山上次的位置")
 	assert_almost_eq(map.chosen["distance"], 700.0, 0.01)
@@ -69,7 +69,10 @@ func test_route_is_locked_during_a_trip():
 	var inside: Control = load("res://scenes/explore.tscn").instantiate()
 	inside.inside = true
 	add_child_autofree(inside)
-	assert_true(inside.get_node("%RoutePicker").get_children().all(func(b: Button) -> bool: return b.disabled))
+	var picker: RoutePicker = inside.get_node("%RoutePicker")
+	assert_eq(picker.titles().size(), 3)
+	assert_true(picker._buttons.values().all(func(b: Button) -> bool: return b.disabled))
+	assert_true(picker.get_node("Import").disabled)
 
 
 func test_go_passes_the_start_with_clear_weather():

@@ -2,12 +2,25 @@ class_name Credits
 ## 素材登記檔(assets/credits.json)的讀取與檢查。資料來源頁只以這份資料產生。
 
 const PATH := "res://assets/credits.json"
-const REQUIRED := ["name", "author", "source", "license"]
+const REQUIRED := RoutePack.CREDIT
 
 
 static func load_entries(path := PATH) -> Array:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return data if data is Array else []
+
+
+## 主程式與所有已安裝路線的來源,相同的只列一次。
+static func all_entries() -> Array:
+	var entries := load_entries()
+	for id: String in Mountains.ids():
+		entries.append_array(Mountains.pack(id).credits())
+	var listed := {}
+	return entries.filter(func(entry: Dictionary) -> bool:
+		var key := "%s\n%s" % [entry["name"], entry["source"]]
+		var fresh := not listed.has(key)
+		listed[key] = true
+		return fresh)
 
 
 ## 回傳問題清單;files 是 實際存在、需要登記的檔案(相對於專案根目錄)。

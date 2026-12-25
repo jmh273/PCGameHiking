@@ -97,6 +97,7 @@ public class Old { public static void Main() { System.Threading.Thread.Sleep(600
     if (-not (Test-Path "$app\my note.txt")) { throw '[UPDATE] a file of the player was removed' }
     Invoke-Update 'second run has nothing to do' 0 'Already up to date' $version
     if (-not (Test-Path "$app\watch\watch_link.exe")) { throw '[UPDATE] the watch link was not installed' }
+    if (-not (Test-Path "$app\routes\yushan.zip")) { throw '[UPDATE] the route packs were not installed' }
     Write-Host "Update OK: 0.0.1 -> $version"
 } finally {
     if ($running -and -not $running.HasExited) { $running.Kill() }

@@ -1,0 +1,93 @@
+# 路線發行:推送 route-<id>-v<版本> 觸發。檢查並打包該路線,建立 Release,最後才更新 main 的 routes.json。
+# 中途失敗可以直接重跑:Release 已存在時沿用已上傳的檔案,清單的雜湊才會相符。
+name: Route Release
+
+on:
+  push:
+    tags: ['route-*']
+
+permissions:
+  contents: write
+
+# 每個 tag 自成一組。好幾條同時發行時,推送清單撞在一起會重新抓 main 再試,不會互相蓋掉。
+concurrency:
+  group: route-release-${{ github.ref_name }}
+
+defaults:
+  run:
+    shell: powershell
+
+jobs:
+  route:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUTF8: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      # 版本要和 main 上最新的清單比,不是 tag 當時的。
+      - name: Check tag against pack.json and the published list
+        run: |
+          $ErrorActionPreference = 'Continue'   # git 把進度寫到 stderr
+          git fetch origin main
+          if ($LASTEXITCODE -ne 0) { throw 'git fetch failed.' }
+          git checkout FETCH_HEAD -- routes.json
+          if ($LASTEXITCODE -ne 0) { throw 'routes.json is not on main.' }
+          $id = python tools/route_catalog.py check $env:TAG
+          if ($LASTEXITCODE -ne 0 -or -not $id) { throw 'The tag was refused.' }
+          "ROUTE=$id" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Cache Godot
+        uses: actions/cache@v6
+        with:
+          path: |
+            C:\tools\godot
+            ~\AppData\Roaming\Godot\export_templates
+          key: godot-windows-${{ hashFiles('tools/godot-version.json', 'tools/setup_godot.ps1') }}
+
+      - name: Install Godot
+        run: tools\setup_godot.ps1
+
+      - name: Unit tests
+        run: tools\test.ps1
+
+      - name: Pack
+        run: tools\pack_route.ps1 -Id $env:ROUTE -Out "build\PCGameHiking-$env:TAG.zip"
+
+      - name: Create Release
+        run: |
+          $file = "build\PCGameHiking-$env:TAG.zip"
+          $ErrorActionPreference = 'Continue'
+          gh release view $env:TAG 2>$null | Out-Null
+          $exists = $LASTEXITCODE -eq 0
+          $ErrorActionPreference = 'Stop'
+          if ($exists) {
+            gh release download $env:TAG --pattern "PCGameHiking-$env:TAG.zip" --dir build --clobber
+          } else {
+            gh release create $env:TAG $file --verify-tag --title $env:TAG --latest=false --notes 'Route pack. Import it in the game, or use the update button there.'
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'The release could not be created or read.' }
+
+      - name: Update routes.json on main
+        run: |
+          $file = (Resolve-Path "build\PCGameHiking-$env:TAG.zip").Path
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # git 把進度寫到 stderr,不能因此中止
+          $ErrorActionPreference = 'Continue'
+          for ($try = 1; $try -le 5; $try++) {
+            git fetch origin main
+            git checkout --force --detach FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'main could not be checked out.' }
+            python tools/route_catalog.py update $env:TAG $file
+            if ($LASTEXITCODE -ne 0) { throw 'routes.json was not updated.' }
+            git commit -m "chore: 路線清單 $env:TAG" -- routes.json
+            if ($LASTEXITCODE -ne 0) { throw 'Nothing was committed.' }
+            git push origin HEAD:main
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep 5
+          }
+          throw 'routes.json could not be pushed.'

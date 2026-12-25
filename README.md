@@ -1,6 +1,6 @@
 # 行山
 
-3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。目前有三條路線:
+3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。隨附三條路線,也可以匯入其他路線:
 
 - **玉山主峰線**:從塔塔加走到主峰並下山,有前峰、西峰(含山神祠)與北峰支線。
 - **奇萊南華**:屯原舊線已崩塌封閉,由雲天宮登山口進入,經天池山莊到奇萊南峰,有南華山與光被八表支線。
@@ -40,7 +40,7 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 
 ## 操作
 
-- 路線在行前準備或探索地圖上選,會記住上次的選擇。
+- 路線在行前準備或探索地圖上選,會記住上次的選擇。按「匯入路線」選路線檔(zip),或把檔案拖進視窗,就能加入新路線;匯入的路線可以移除,暫存與日誌會保留。按「檢查更新」會連上 GitHub,列出可以更新或下載的路線。
 - 主選單的「登山模式」從登山口出發,要顧裝備、狀態與天氣;「探索模式」在地圖上點軌跡的任何一點出發,只看風景,不消耗狀態也不計分;途中點下方的路線條,或按「地圖」(G)改到別的地點。離開後各路線會記住位置。
 - 登山模式回主選單或關閉遊戲時會自動暫存,每條路線各一份;在行前準備選該路線,按「繼續」接著走。
 - 右側按鈕有掉頭、撤退、視角、看風景、穿脫外套與雨衣。
@@ -104,13 +104,37 @@ uv run tools\build_mountain_data.py daba
 
 ## 沿途風光
 
-描述在 `data/<路線>/sights.json`,出處在 `docs/<路線>-sights.md`。新增一處時寫明 `refs`;文中說看得到某座山,就列進 `sees`,測試會依地形檢查是否真的看得到。
+描述在 `data/<路線>/sights.json`,照片在同資料夾的 `photos/`,出處在 `docs/<路線>-sights.md`。新增一處時寫明 `refs`;文中說看得到某座山,就列進 `sees`,測試會依地形檢查是否真的看得到。
 
-## 加入新路線
+## 路線包
+
+路線與主程式分開:每條路線是一個只含資料的 zip。隨附的在遊戲資料夾的 `routes\`,玩家匯入的在 `%APPDATA%\PCGameHiking\routes`;同一條路線取版本較新的。
+
+加入新路線:
 
 1. 寫 `data/source/<id>.json` 與 `<id>-osm.json`,產生 `data/<id>/`。
-2. 在 `rules/mountains.gd` 加一行,並在 `export_presets.cfg` 的 `include_filter` 加入 `data/<id>/*`。
-3. 新的建物外觀加在 `scripts/trail/trail_works.gd`。
+2. 在 `data/<id>/` 加上:
+   - `pack.json`:`format`(目前為 1)、`id`(小寫英文、數字、底線)、`name`(與 `route.json` 相同)、`version`、`order`(清單中的順序)。
+   - `sights.json` 與 `photos/<風光 id>.jpg`(712×400);風光 id 不可與其他路線重複。
+   - `credits.json`:這條路線的資料與照片來源。
+   - 空的 `.gdignore`,Godot 才不會把照片匯入執行檔。
+3. 打包並檢查,產生 `build\<id>.zip`,匯入遊戲就能走,不需要改程式:
+
+```powershell
+tools\pack_route.ps1 -Id myroute
+```
+
+放在 `data/` 裡的路線,下次遊戲發版時也會隨附。
+
+### 發行與更新路線
+
+1. 把 `data/<id>/pack.json` 的 `version` 加一(新路線從 1 開始),提交並推送。
+2. 推送 tag `route-<id>-v<版本>`,例如 `route-yushan-v2`。
+3. 檢查通過後會建立 Release,並自動在 main 提交新的 `routes.json`;之後本機要先 `git pull`。
+
+遊戲的「檢查更新」讀的就是 main 上的 `routes.json`,發行後約五分鐘內會看到。這個檔由發行流程維護,不要手改。
+
+需要新的建物外觀或設施時,加在 `scripts/trail/trail_works.gd` 與 `rules/route_pack.gd` 的清單並重發主程式;舊版遊戲匯入這種路線時,會請玩家先更新。
 
 ## 重新產生植物與登山者
 
@@ -131,8 +155,8 @@ blender -b --python tools\build_hiker.py
 
 已用過的 tag 不重用;有問題就發下一個修正版。
 
-壓縮檔內附 `update.bat`:玩家執行後會下載最新的 Release、比對雜湊並換掉舊檔。專案維持私人時,那台電腦要有 `gh auth login` 或 `GH_TOKEN`。v0.2.0 以前的資料夾沒有這個檔,把新版壓縮檔裡的 `update.bat` 與 `update.ps1` 放進去即可使用。
+壓縮檔內附 `update.bat`:玩家執行後會下載最新的 Release、比對雜湊並換掉舊檔。v0.2.0 以前的資料夾沒有這個檔,把新版壓縮檔裡的 `update.bat` 與 `update.ps1` 放進去即可使用。
 
 ## 加入素材
 
-放進 `assets/` 或 `data/` 的第三方檔案都要登記在 `assets/credits.json`(名稱、作者、來源網址、授權、檔案),否則單元測試會失敗。登記後會自動出現在「資料來源」頁。
+放進 `assets/` 的第三方檔案登記在 `assets/credits.json`,`data/` 的登記在該路線的 `data/<id>/credits.json`(名稱、作者、來源網址、授權、檔案),否則單元測試會失敗。登記後會自動出現在「資料來源」頁。

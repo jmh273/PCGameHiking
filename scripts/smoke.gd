@@ -24,7 +24,8 @@ func _run(output: String, shots: String) -> void:
 	Journal.use("user://smoke_journal.json", "user://smoke_photos")
 	Quality.path = "user://smoke_settings.cfg"   # 不受玩家選的控制方式影響
 	TripSave.folder = "user://smoke_saves"
-	for id: String in Mountains.ALL:
+	Mountains.imported = "user://smoke_routes"
+	for id: String in Mountains.ids():
 		TripSave.erase(id)
 	DirAccess.remove_absolute(Journal.path)
 	TripSetup.mountain = Mountains.DEFAULT
@@ -43,6 +44,8 @@ func _run(output: String, shots: String) -> void:
 	var missing := Glyphs.missing(font, Glyphs.texts_in(menu))
 	page.closed.emit()
 	var watch := await _watch(menu, shots)
+	var routes := await _routes(menu, shots)
+	menu = get_tree().current_scene
 	var trail := await _walk(menu, shots)
 	menu = get_tree().current_scene
 	var journal := await _journal(menu, shots)
@@ -54,11 +57,12 @@ func _run(output: String, shots: String) -> void:
 		"credits_visible": credits_visible,
 		"credits_count": credits_count,
 		"font": font.get_font_name(),
-		"missing_glyphs": missing + watch["missing_glyphs"] + trail["missing_glyphs"] + journal["missing_glyphs"] + explore["missing_glyphs"],
+		"missing_glyphs": missing + watch["missing_glyphs"] + routes["missing_glyphs"] + trail["missing_glyphs"] + journal["missing_glyphs"] + explore["missing_glyphs"],
 		"journal": journal,
 		"trail": trail,
 		"watch": watch,
 		"explore": explore,
+		"routes": routes,
 		"user_dir": OS.get_user_data_dir(),
 		"files": _files("res://"),
 		"renderer": RenderingServer.get_current_rendering_method(),
@@ -87,6 +91,50 @@ func _watch(menu: Node, shots: String) -> Dictionary:
 	while WatchLink.running() and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 	result["closed"] = not WatchLink.running()
+	return result
+
+
+## 把玉山改個 id 另做成路線包,在探索地圖匯入再移除。
+func _routes(menu: Node, shots: String) -> Dictionary:
+	var result := {"ids": Mountains.ids(), "photo": Sights.photo("yushan", "sunrise") != null, "imported": "", "error": "", "removed": false, "online": "", "missing_glyphs": ""}
+	var from := Mountains.pack(Mountains.DEFAULT)
+	if not from:
+		return result
+	var route: Dictionary = JSON.parse_string(from.read("route.json").get_string_from_utf8())
+	route.merge({"id": "smoke_route", "name": "測試路線"}, true)
+	var made := "user://smoke_route.zip"
+	RoutePack.write(made, {"format": RoutePack.FORMAT, "id": "smoke_route", "name": "測試路線", "version": 1},
+			{"route.json": JSON.stringify(route).to_utf8_buffer(), "terrain.bin": from.read("terrain.bin"),
+			"sights.json": "[]".to_utf8_buffer(), "credits.json": from.read("credits.json")})
+	var menu_path := menu.scene_file_path
+	menu.get_node("%ExploreButton").pressed.emit()
+	await get_tree().scene_changed
+	await _settle()
+	var page := get_tree().current_scene
+	var picker: RoutePicker = page.get_node("%RoutePicker")
+	picker.import_files([made])
+	await _settle()
+	await _shot(shots, "routes")
+	result["missing_glyphs"] = Glyphs.missing(ThemeDB.get_project_theme().default_font, Glyphs.texts_in(page))
+	if picker.dialog:
+		result["error"] = picker.dialog.find_child("Text", true, false).text
+	else:
+		result["imported"] = page.get_node("%Map").route.id
+		RouteUpdates.found = [{"id": "qilai", "name": "奇萊南華", "version": 1000}, {"id": "smoke_new", "name": "新路線", "version": 1}]
+		picker._fill()
+		await _settle()
+		await _shot(shots, "updates")
+		result["missing_glyphs"] += Glyphs.missing(ThemeDB.get_project_theme().default_font, Glyphs.texts_in(page))
+		result["online"] = await picker._updates.check()   # 真的連一次 GitHub
+		RouteUpdates.found = null
+		picker._ask_remove("smoke_route")
+		await _settle()
+		await _shot(shots, "remove")
+		picker.dialog.close(true)
+		result["removed"] = not Mountains.has("smoke_route") and TripSetup.mountain == Mountains.DEFAULT
+	DirAccess.remove_absolute(made)
+	get_tree().change_scene_to_file(menu_path)
+	await get_tree().scene_changed
 	return result
 
 

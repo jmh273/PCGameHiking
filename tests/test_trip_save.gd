@@ -5,12 +5,12 @@ const SEED := 12
 
 
 func after_each() -> void:
-	for id: String in Mountains.ALL:
+	for id: String in Mountains.ids():
 		TripSave.erase(id)
 
 
 func _trip(mountain: String) -> Expedition:
-	var route := RouteNetwork.load_file(Mountains.file(mountain, "route.json"))
+	var route := Mountains.route(mountain)
 	var gear := Gear.load_file()
 	for id: String in TripSetup.DEFAULT:
 		gear.change(id, TripSetup.DEFAULT[id])
@@ -46,7 +46,7 @@ func _through_file(mountain: String, trip: Expedition) -> Expedition:
 	return again
 
 
-func test_resumed_trip_goes_on_exactly_the_same(mountain: String = use_parameters(Mountains.ALL.keys())):
+func test_resumed_trip_goes_on_exactly_the_same(mountain: String = use_parameters(Mountains.ids())):
 	var trip := _trip(mountain)
 	trip.wear("jacket", true)
 	_walk(trip, 170)

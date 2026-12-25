@@ -19,6 +19,7 @@ var route: RouteNetwork
 var chosen := {}
 
 static var _pictures := {}   ## 路線 id → 地形陰影,只算一次
+static var _changes := -1
 var _picture: ImageTexture
 var _extent: Vector2      ## 整張地形的大小(公尺)
 var _bounds: Rect2        ## 所有軌跡的範圍(公尺)
@@ -30,6 +31,9 @@ var _trails := {}         ## 線 id → 走完整條線的行程
 func setup(network: RouteNetwork, terrain: TerrainData) -> void:
 	route = network
 	_extent = terrain.size()
+	if _changes != Mountains.changes:   # 路線可能換了版本
+		_changes = Mountains.changes
+		_pictures = {}
 	if not _pictures.has(route.id):
 		_pictures[route.id] = _shade(terrain)
 	_picture = _pictures[route.id]
@@ -54,6 +58,15 @@ func setup(network: RouteNetwork, terrain: TerrainData) -> void:
 		_bounds = _bounds.expand(spot["at"])
 	_bounds = _bounds.grow(BORDER)
 	choose(RouteNetwork.MAIN, 0.0)
+
+
+## 沒有路線可以顯示。
+func clear() -> void:
+	_picture = null
+	_spots.clear()
+	_places.clear()
+	_trails.clear()
+	queue_redraw()
 
 
 func _spot(line: String, distance: float) -> Dictionary:

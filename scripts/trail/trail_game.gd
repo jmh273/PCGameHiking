@@ -73,8 +73,8 @@ func _ready() -> void:
 	%Hud.place_picked.connect(move_to)
 	%Hud.guide_toggled.connect(_show_guide)
 	_steps.link_changed.connect(_link_changed)
-	var route := RouteNetwork.load_file(Mountains.file(TripSetup.mountain, "route.json"))
-	var terrain := TerrainData.load_file(Mountains.file(TripSetup.mountain, "terrain.bin"))
+	var route := Mountains.route(TripSetup.mountain)
+	var terrain := Mountains.terrain(TripSetup.mountain)
 	if not TripSetup.gear:
 		TripSetup.renew(0)
 	if not route or not terrain or not TripSetup.gear:
@@ -127,7 +127,7 @@ func _ready() -> void:
 	%Weather.ground = %Terrain.material
 	_apply_quality()
 	%Hud.steps = _steps
-	%Hud.setup(expedition, Sightings.new(Sightings.load_file(Mountains.file(TripSetup.mountain, "sights.json")), TripSetup.seed_value), terrain, _drone, _rest)
+	%Hud.setup(expedition, Sightings.new(Mountains.sights(TripSetup.mountain), TripSetup.seed_value), terrain, _drone, _rest)
 	if not TripSetup.saved.is_empty():
 		%Hud.restore(TripSetup.saved["hud"])
 	%Hud.visible = true

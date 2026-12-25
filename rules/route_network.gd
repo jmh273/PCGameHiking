@@ -65,6 +65,11 @@ static func from_data(data: Dictionary) -> RouteNetwork:
 	return route
 
 
+## 路段結構的摘要,只看路段的順序與兩端。
+func shape() -> int:
+	return hash("|".join(segments.map(func(s: Dictionary) -> String: return "%s %s %s" % [line_of(s), s["from"], s["to"]])))
+
+
 func place(place_id: String) -> Dictionary:
 	return _place_by_id.get(place_id, {})
 
