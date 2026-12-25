@@ -1,4 +1,14 @@
 {
   "format": 1,
-  "routes": []
+  "routes": [
+    {
+      "id": "yushan",
+      "name": "玉山主峰線",
+      "version": 1,
+      "needs": 1,
+      "size": 4882035,
+      "sha256": "a98ee8180d333067bce3630030b2c4983dfdab8830e82eee93f241fb8be29cd6",
+      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-yushan-v1/PCGameHiking-route-yushan-v1.zip"
+    }
+  ]
 }
