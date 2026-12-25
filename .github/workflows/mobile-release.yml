@@ -247,6 +247,7 @@ jobs:
       # 這一步 MUST 排在所有驗證之後:沒驗過的 APK 不該出現在使用者的取用位置。
       # --verify-tag:tag 不在遠端就中止,不會因為 tag 打錯而建出指向別處的 Release。
       # 建立失敗讓整個發版失敗(set -e)。dry_run 時整步跳過,不建立任何 Release。
+      # --latest=false:repo 首頁的 Latest 留給遊戲本體,手機版不搶。
       - name: Create GitHub Release with the verified APK
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v')
         env:
@@ -261,4 +262,4 @@ jobs:
             echo "Expected APK file $APK_PATH not found; no Release was created."
             exit 1
           fi
-          gh release create "$TAG_NAME" "$APK_PATH" --verify-tag --title "$TAG_NAME" --generate-notes
+          gh release create "$TAG_NAME" "$APK_PATH" --verify-tag --latest=false --title "$TAG_NAME" --generate-notes

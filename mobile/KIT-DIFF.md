@@ -11,5 +11,6 @@
 | 5 | 同上 | `compileOptions` 只有 encoding | Java 與 Kotlin 目標都是 17 | 要一致 |
 | 6 | 同上 | Capacitor 相依 | 只有 JUnit | 不需要其他函式庫 |
 | 7 | workflow 的建置步驟 | 只有 `assembleRelease` | 先跑 `testDebugUnitTest` | 發版前確認計步與封包格式 |
+| 8 | workflow 的建立 Release 步驟 | 沒有 `--latest` | 加 `--latest=false` | Latest 留給遊戲本體 |
 
 簽章與 Drive 腳本、`verify-apk.sh`、各道閘門都沒有改。
