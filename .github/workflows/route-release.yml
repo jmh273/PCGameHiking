@@ -84,7 +84,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'main could not be checked out.' }
             python tools/route_catalog.py update $env:TAG $file
             if ($LASTEXITCODE -ne 0) { throw 'routes.json was not updated.' }
-            git commit -m "chore: 路線清單 $env:TAG" -- routes.json
+            git commit -m "chore: publish $env:TAG" -- routes.json   # ASCII: PowerShell 5.1 garbles anything else
             if ($LASTEXITCODE -ne 0) { throw 'Nothing was committed.' }
             git push origin HEAD:main
             if ($LASTEXITCODE -eq 0) { exit 0 }
