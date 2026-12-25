@@ -20,6 +20,15 @@
       "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-qilai-v1/PCGameHiking-route-qilai-v1.zip"
     },
     {
+      "id": "qilai_north",
+      "name": "奇萊主北",
+      "version": 1,
+      "needs": 3,
+      "size": 2668647,
+      "sha256": "82db44aabb861fd117fa69c8d1bef96a242c9c2283a8f7172a01e11b914cf8fc",
+      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-qilai_north-v1/PCGameHiking-route-qilai_north-v1.zip"
+    },
+    {
       "id": "yushan",
       "name": "玉山主峰線",
       "version": 1,
