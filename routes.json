@@ -38,6 +38,15 @@
       "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-jiaming-v1/PCGameHiking-route-jiaming-v1.zip"
     },
     {
+      "id": "nanheng",
+      "name": "南橫三星",
+      "version": 1,
+      "needs": 4,
+      "size": 3847605,
+      "sha256": "1129bac355d15a3f2bb77e0f0d329097c55944a000c308bf2d48dec2a161f393",
+      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-nanheng-v1/PCGameHiking-route-nanheng-v1.zip"
+    },
+    {
       "id": "qilai",
       "name": "奇萊南華",
       "version": 1,
