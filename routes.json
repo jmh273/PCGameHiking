@@ -4,11 +4,11 @@
     {
       "id": "daba",
       "name": "大霸群峰",
-      "version": 1,
-      "needs": 1,
-      "size": 4027094,
-      "sha256": "822a0380024ae423d346e207e229ca523a5b118fb719aac73f222763032892e3",
-      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-daba-v1/PCGameHiking-route-daba-v1.zip"
+      "version": 2,
+      "needs": 2,
+      "size": 4112142,
+      "sha256": "10342987bf60322ba49d677837f410b6bc7c9370a3b6e8a26eb657c741a8aa95",
+      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-daba-v2/PCGameHiking-route-daba-v2.zip"
     },
     {
       "id": "qilai",
