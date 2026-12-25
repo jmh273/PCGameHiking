@@ -11,6 +11,15 @@
       "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-daba-v2/PCGameHiking-route-daba-v2.zip"
     },
     {
+      "id": "hehuan_nw",
+      "name": "合歡北西峰",
+      "version": 1,
+      "needs": 4,
+      "size": 2679397,
+      "sha256": "38d764b159a558fb044b68b0fa956d5691bbc8a4bb0e1c2d92cb87ca8dea6bf0",
+      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-hehuan_nw-v1/PCGameHiking-route-hehuan_nw-v1.zip"
+    },
+    {
       "id": "jiaming",
       "name": "嘉明湖",
       "version": 1,
