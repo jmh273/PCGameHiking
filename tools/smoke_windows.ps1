@@ -13,7 +13,7 @@ $app = "$root\app"; $work = "$root\work"
 New-Item -ItemType Directory $app, $work | Out-Null
 try {
     Expand-Archive $Zip $app
-    foreach ($file in 'PCGameHiking.exe', 'README.txt', 'update.bat', 'update.ps1', 'licenses\Godot-LICENSES.txt', 'licenses\NotoSansTC-OFL.txt', 'licenses\Watch-LICENSES.txt', 'watch\watch_link.exe', 'routes\yushan.zip', 'routes\qilai.zip', 'routes\daba.zip') {
+    foreach ($file in 'PCGameHiking.exe', 'README.txt', 'update.bat', 'update.ps1', 'licenses\Godot-LICENSES.txt', 'licenses\NotoSansTC-OFL.txt', 'licenses\Watch-LICENSES.txt', 'watch\watch_link.exe', 'routes\yushan.zip', 'routes\qilai.zip', 'routes\qilai_north.zip', 'routes\daba.zip') {
         if (-not (Test-Path "$app\$file")) { Stop-Smoke 'FILES' "missing $file" }
     }
     $before = Get-Listing
@@ -38,7 +38,7 @@ try {
     if ($r.trail.scene -ne 'res://scenes/trail_game.tscn' -or $r.trail.km -lt 1.7 -or $r.trail.elevation -lt 2700 -or $r.trail.stamina -ge 100 -or $r.trail.gear_kg -le 0) { Stop-Smoke 'TRAIL' "trail did not load or progress (scene '$($r.trail.scene)'); after 90 minutes: $($r.trail.km)K, stamina $($r.trail.stamina), gear $($r.trail.gear_kg) kg, $($r.trail.elevation) m" }
     if (-not $r.trail.retreat.shown -or $r.trail.retreat.score -ne 40 -or $r.trail.retreat.events -lt 3) { Stop-Smoke 'SUMMARY' "retreat did not end the trip (shown: $($r.trail.retreat.shown), score $($r.trail.retreat.score), events $($r.trail.retreat.events))" }
     $sights = 0
-    foreach ($mountain in 'yushan', 'qilai', 'daba') { $sights += [regex]::Matches((Get-Content -Raw -Encoding UTF8 "$PSScriptRoot\..\data\$mountain\sights.json"), '"id":').Count }
+    foreach ($mountain in 'yushan', 'qilai', 'qilai_north', 'daba') { $sights += [regex]::Matches((Get-Content -Raw -Encoding UTF8 "$PSScriptRoot\..\data\$mountain\sights.json"), '"id":').Count }
     if ($r.journal.tab -notmatch " 1/$sights`$" -or $r.journal.trips -ne 1) { Stop-Smoke 'JOURNAL' "journal shows '$($r.journal.tab)', trips $($r.journal.trips)" }
     if (-not $r.watch.searched -or -not $r.watch.closed) { Stop-Smoke 'WATCH' "searched for a watch: $($r.watch.searched), closed afterwards: $($r.watch.closed), button '$($r.watch.text)'" }
     if ($r.explore.line -ne 'summit' -or $r.explore.height -lt 25 -or -not $r.explore.landed) { Stop-Smoke 'EXPLORE' "started at '$($r.explore.line)', drone reached $($r.explore.height) m, landed: $($r.explore.landed)" }
@@ -48,7 +48,7 @@ try {
     if ($r.files -notcontains 'res://data/gear.json') { Stop-Smoke 'CONTENTS' 'missing data/gear.json in the exe' }
     $inside = @($r.files | Where-Object { $_ -match '^res://data/[^/]+/' })
     if ($inside) { Stop-Smoke 'CONTENTS' "route data in the exe: $($inside[0])" }
-    if (($r.routes.ids -join ',') -ne 'yushan,qilai,daba') { Stop-Smoke 'ROUTES' "installed: $($r.routes.ids -join ',')" }
+    if (($r.routes.ids -join ',') -ne 'yushan,qilai,qilai_north,daba') { Stop-Smoke 'ROUTES' "installed: $($r.routes.ids -join ',')" }
     if (-not $r.routes.photo -or $r.routes.imported -ne 'smoke_route' -or $r.routes.error -or -not $r.routes.removed) { Stop-Smoke 'ROUTES' "photo: $($r.routes.photo), imported '$($r.routes.imported)', error '$($r.routes.error)', removed: $($r.routes.removed)" }
     $forbidden = @($r.files | Where-Object { $_ -match '^res://(addons|tests|tools|openspec|docs|build|data/source|\.git|\.claude)/|README|gutconfig|\.(pfx|p12|pem|env)$' })
     if ($forbidden) { Stop-Smoke 'CONTENTS' ("development files in the exe: " + ($forbidden[0..4] -join ', ')) }

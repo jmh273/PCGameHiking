@@ -9,6 +9,8 @@ const SWEAT_ABOVE := 33.0
 const DOWNHILL := 0.6
 ## 每分鐘的基本變化量。
 const DRAIN := 0.19
+## 拉繩攀爬時體力消耗的倍率。
+const ROPED := 1.3
 const REST := 0.25
 ## 坐在涼亭裡休息時,體力恢復的倍率。
 const SEATED := 1.6
@@ -94,7 +96,9 @@ func _update_temperature(around: Dictionary, moving: bool, slope: float, gear: G
 func _update_stamina(around: Dictionary, moving: bool, effort: float, gear: Gear) -> void:
 	if moving:
 		var drain := DRAIN * effort
-		if gear.has("poles"):
+		if around.get("roped", false):   # 手腳並用,登山杖收起來
+			drain *= ROPED
+		elif gear.has("poles"):
 			drain *= 0.88
 		if water < LOW_WATER:
 			drain *= 1.6

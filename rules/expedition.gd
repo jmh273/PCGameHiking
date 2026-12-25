@@ -23,7 +23,15 @@ const PEAK_SCORE := 10
 
 var journey: Journey
 ## 可以過夜的山莊。
-var hut: String
+## 可以過夜的山屋;有好幾間時為離目前位置最近的。
+var hut: String:
+	get:
+		var at := journey.place_distances()
+		var best := ""
+		for place: Dictionary in journey.route.places_with("hut"):
+			if best.is_empty() or absf(at.get(place["id"], INF) - journey.distance) < absf(at.get(best, INF) - journey.distance):
+				best = place["id"]
+		return best
 var state := HikerState.new()
 var weather: Weather
 var gear: Gear
@@ -43,7 +51,6 @@ var _next_tick: float
 func _init(trip: Journey, sky: Weather, pack: Gear, seed_value: int, explore := false) -> void:
 	exploring = explore
 	journey = trip
-	hut = trip.route.first_with("hut")
 	weather = sky
 	gear = pack
 	var random := RandomNumberGenerator.new()
@@ -159,7 +166,7 @@ func _reached(place_id: String) -> void:
 	if (place.get("goal", false) or place.get("peak", false)) and place_id not in peaks:
 		peaks.append(place_id)
 		log.add(journey.clock, ("抵達%s" if place.get("foot", false) else "登上%s") % place["name"])
-	elif place_id == hut and not log.entries.any(func(e: Dictionary) -> bool: return e["text"] == "抵達" + place["name"]):
+	elif place.get("hut", false) and not log.entries.any(func(e: Dictionary) -> bool: return e["text"] == "抵達" + place["name"]):
 		log.add(journey.clock, "抵達" + place["name"])
 
 
@@ -276,6 +283,7 @@ func surroundings() -> Dictionary:
 		"rain": kind == Weather.Kind.RAIN and not resting,
 		"resting": resting,
 		"fog": kind == Weather.Kind.FOG,
+		"roped": journey.route.roped(journey.line, here["km"]),
 	}
 
 
@@ -301,10 +309,10 @@ func _update_slowdown(around: Dictionary) -> void:
 		return
 	var factor := state.slowdown() * (1.0 + 0.02 * gear.weight())
 	if around["rain"]:
-		factor *= 1.1
+		factor *= 1.35 if around["roped"] else 1.1   # 岩面濕滑
 	factor *= 1.0 + maxf(0.0, around["wind"] - 8.0) * 0.02
 	if Weather.is_dark(journey.clock):
 		factor *= 1.1 if gear.has("headlamp") else 1.8
-	if gear.has("poles") and not around["climbing"]:
+	if gear.has("poles") and not around["climbing"] and not around["roped"]:
 		factor *= 0.93
 	journey.slowdown = factor

@@ -1,9 +1,10 @@
 # 行山
 
-3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。隨附三條路線,也可以匯入其他路線:
+3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。隨附四條路線,也可以匯入其他路線:
 
 - **玉山主峰線**:從塔塔加走到主峰並下山,有前峰、西峰(含山神祠)與北峰支線。
 - **奇萊南華**:屯原舊線已崩塌封閉,由雲天宮登山口進入,經天池山莊到奇萊南峰,有南華山與光被八表支線。
+- **奇萊主北**:由滑雪山莊旁的登山口經小奇萊、黑水塘、成功山屋上稜線,到奇萊主峰與北峰。北峰最後一段與崩溝要拉著繩子攀爬。
 - **大霸群峰**:由觀霧走大鹿林道東線到馬達拉溪登山口,經九九山莊到大霸尖山霸基,有加利山、伊澤山與小霸尖山支線,共四座百岳。大霸霸頂禁止攀登,遊戲中也上不去。
 
 途中要顧體力、體溫、水分、熱量與高山症,也會遇到天氣變化;沿途的風光會附照片自動出現並收進登山日誌。
@@ -35,7 +36,7 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 
 ```powershell
 & C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd
-& C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd -- 25 qilai   # 奇萊南華,每種走法 25 局;大霸群峰改 daba
+& C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd -- 25 qilai   # 奇萊南華,每種走法 25 局;奇萊主北改 qilai_north,大霸群峰改 daba
 ```
 
 ## 操作
@@ -90,7 +91,7 @@ cd mobile/android && ./gradlew testDebugUnitTest assembleDebug lintDebug
 
 ## 重新產生山區資料
 
-`data/yushan/`、`data/qilai/` 與 `data/daba/` 由 `data/source/` 與內政部 DTM 產生,已放進 repo;只有修改路線、支線、路況、建物或修路面的參數時才需要重跑。需要 [uv](https://docs.astral.sh/uv/)。
+`data/yushan/`、`data/qilai/`、`data/qilai_north/` 與 `data/daba/` 由 `data/source/` 與內政部 DTM 產生,已放進 repo;只有修改路線、支線、路況、建物或修路面的參數時才需要重跑。需要 [uv](https://docs.astral.sh/uv/)。
 
 ```powershell
 uv run tools\build_mountain_data.py yushan

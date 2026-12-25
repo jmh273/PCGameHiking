@@ -118,6 +118,12 @@ func _place(walker: Dictionary) -> void:
 	node.position = TrailView.beside(trail, walker["at"], SIDE * walker["way"])
 	node.basis = Basis.looking_at(TrailView.direction(trail, walker["at"]) * walker["way"])
 	node.stride(walker["at"] * walker["way"], true)
+	var climbing := _view.climbing(trail, walker["at"])
+	if climbing > 0.0:
+		if climbing > 0.5:
+			var way := TrailView.direction(trail, walker["at"])
+			node.basis = Basis.looking_at(way if trail.sample(walker["at"] + 1.5)["position"].y > node.position.y else -way)
+		node.climb(climbing, node.position.y)
 
 
 func _rest(at: Transform3D) -> void:

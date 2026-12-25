@@ -7,6 +7,8 @@ const RED := Color(0.30, 0.04, 0.045)
 const LOG_WOOD := Color(0.55, 0.47, 0.38)
 const STEEL := Color(0.20, 0.24, 0.24)
 ## 岩石貼圖偏棕,以偏藍的色調還原成灰色板岩。
+## 拉繩段的繩子離地的高度。
+const ROPE_HIGH := 0.6
 const SLATE := Color(0.46, 0.55, 0.68)
 ## 崩壁新露出的板岩,比風化的岩壁深。
 const FRESH_SLATE := Color(0.36, 0.43, 0.53)
@@ -28,6 +30,9 @@ const SEAT_PATHS := {
 }
 
 var terrain: TerrainData
+## 繩子各段與排字石頭的位置。合併繪製後沒有畫面時讀不回來,另外記著供測試核對。
+var rope_spots := PackedVector3Array()
+var stone_spots := PackedVector3Array()
 
 var _view: TrailView
 var _random := RandomNumberGenerator.new()
@@ -55,6 +60,7 @@ func build(view: TrailView) -> void:
 			"suspension": _build_suspension(trail, from, to, feature.get("red", false))
 			"cliff": _build_cliff(trail, from, to)
 			"tower": _build_tower(feature)
+			"rope": _build_rope(trail, from, to, feature)
 			"stones": _build_stones(feature)
 			"chain": _build_chain(trail, from, to)
 			"shelter": _build_shelter(trail, from, to)
@@ -73,6 +79,11 @@ func build(view: TrailView) -> void:
 		node.transform = Transform3D(Basis.looking_at(facing), Vector3(building["x"], building["y"], building["z"]))
 		match building["kind"]:
 			"pavilion": _pavilion(node)
+			"stone_gate": _stone_gate(node)
+			"heishuitang": _heishuitang(node)
+			"pond": _pond(node)
+			"chenggong": _chenggong(node)
+			"qilai_lodge": _qilai_lodge(node)
 			"pavilion_deck": _pavilion_deck(node)
 			"lodge": _lodge(node)
 			"station": _station(node)
@@ -174,7 +185,7 @@ func _build_steps(trail: Journey) -> void:
 		var here := trail.sample(at)
 		var grade := absf(trail.sample(at + 1.0)["position"].y - trail.sample(at - 1.0)["position"].y) / 2.0
 		var surface := _view.journey.route.surface_at(trail.line, here["km"])
-		if surface == "road" or grade < (0.30 if surface == "forest" else 0.2) or _on_bridge(trail, here["km"]):
+		if _view.climbing(trail, at) > 0.0 or surface == "road" or grade < (0.30 if surface == "forest" else 0.2) or _on_bridge(trail, here["km"]):
 			at += 1.0
 			continue
 		var turn := _random.randf_range(-0.25, 0.25)
@@ -550,6 +561,108 @@ func _build_wall(trail: Journey, from: float, to: float, side: float) -> void:
 	add_child(node)
 
 
+## 拉繩攀爬的陡坡:一階階斜層的板岩岩壁,米白色粗繩掛在彎頭鋼樁上,有的地方兩條並行。
+func _build_rope(trail: Journey, from: float, to: float, feature: Dictionary) -> void:
+	var side: float = feature["side"]
+	var walls: Array = _view._walls[trail.line].filter(func(w: Vector2) -> bool: return w.x >= from - 0.1 and w.y <= to + 0.1)
+	for wall: Vector2 in walls:
+		_build_rock_step(trail, wall)
+	# 岩壁上的繩子就在攀爬的人手邊,兩階之間沿路旁拉著。
+	var pegs := [Vector2(from, 0.75)]   ## (沿線距離, 橫向)
+	for wall: Vector2 in walls:
+		pegs.append(Vector2(wall.x - 0.9, 0.14))
+		pegs.append(Vector2(wall.y + 0.9, 0.14))
+		if wall.y + 9.0 < to:
+			pegs.append(Vector2(wall.y + 6.0, 0.75))
+	pegs.append(Vector2(to, 0.75))
+	for i in pegs.size():
+		var foot := TrailView.beside(trail, pegs[i].x, pegs[i].y * side)
+		var top := foot + Vector3.UP * ROPE_HIGH
+		_beam(foot - Vector3.UP * 0.5, top, 0.016, "metal")   # 彎頭鋼樁
+		_beam(top, top - TrailView.direction(trail, pegs[i].x) * 0.09 - Vector3.UP * 0.05, 0.016, "metal")
+		if i > 0:
+			var steep := _view.climbing(trail, (pegs[i - 1].x + pegs[i].x) / 2.0) > 0.5
+			_rope(trail, pegs[i - 1], pegs[i], side, 0.0, 0.0 if steep else 0.2)
+			if steep:   # 岩壁上有兩條
+				_rope(trail, pegs[i - 1], pegs[i], side, 0.09, 0.03)
+	var tail := TrailView.beside(trail, to, 0.75 * side) + Vector3.UP * ROPE_HIGH
+	_beam(tail, tail + Vector3(0.1, -0.5, 0.05), 0.015, "rope")   # 垂下的繩尾
+
+
+## 沿著步道拉的一段繩子,apart 為離主繩的距離,sag 為中間下垂。
+func _rope(trail: Journey, from: Vector2, to: Vector2, side: float, apart: float, sag: float) -> void:
+	var parts := maxi(3, ceili((to.x - from.x) / 0.8))
+	var previous := Vector3.ZERO
+	for i in parts + 1:
+		var t := i / float(parts)
+		var here := from.lerp(to, t)
+		var at := TrailView.beside(trail, here.x, (here.y + apart) * side) + Vector3.UP * (ROPE_HIGH - sag * 4.0 * t * (1.0 - t))
+		if i > 0:
+			_beam(previous, at, 0.015, "rope")
+			rope_spots.append((previous + at) / 2.0)
+		previous = at
+
+
+## 橫過步道的一階岩壁,兩側漸漸沒入山坡。
+func _build_rock_step(trail: Journey, wall: Vector2) -> void:
+	const HALF := 8.4
+	const ACROSS := 0.6
+	const ALONG := 0.22
+	const LEAD := 1.6
+	var noise := FastNoiseLite.new()
+	noise.seed = 31
+	noise.frequency = 0.22
+	noise.fractal_octaves = 3
+	var middle := (wall.x + wall.y) / 2.0
+	var center: Vector3 = trail.sample(middle)["position"]
+	var way := TrailView.direction(trail, middle)
+	var right := way.cross(Vector3.UP)
+	var rows := ceili((wall.y - wall.x + LEAD * 2.0) / ALONG)
+	var count := ceili(HALF * 2.0 / ACROSS)
+	var grid := []
+	for k in rows + 1:
+		var distance := wall.x - LEAD + k * ALONG
+		var spine: Vector3 = trail.sample(distance)["position"]
+		var row := []
+		for i in count + 1:
+			var x := -HALF + i * ACROSS
+			var off := smoothstep(0.35, 1.3, absf(x))
+			# 層理斜斜地切過岩壁,一片片前後錯開。
+			var bed := spine.y * 1.9 + x * 1.1
+			var plate := (fposmod(bed, 1.0) - 0.5) * 0.3
+			var shift := (plate + noise.get_noise_2d(x * 3.0 + middle, spine.y * 3.0) * 0.6) * off
+			var y: float = trail.sample(clampf(distance + shift, wall.x - LEAD, wall.y + LEAD))["position"].y
+			var at := spine + right * x + way * shift * 0.5
+			# 崖腳、崖頂與兩側都順著山坡接回去。
+			var inside := smoothstep(wall.x - 0.3, wall.x + 0.9, distance) * (1.0 - smoothstep(wall.y - 0.2, wall.y + LEAD, distance))
+			var edge := maxf(smoothstep(HALF * 0.45 + noise.get_noise_1d(spine.y * 6.0) * 3.0, HALF, absf(x)), (1.0 - inside) * smoothstep(0.7, 1.8, absf(x)))
+			at.y = lerpf(y + 0.03 + absf(noise.get_noise_2d(x * 5.0, spine.y * 5.0)) * 0.22 * off, terrain.height_at(at.x, at.z) - 0.25, edge)
+			if k == 0 or k == rows:   # 上下兩端埋進地面
+				at.y -= 0.35
+			row.append(at)
+		grid.append(row)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)
+	for k in rows:
+		for i in count:
+			for point: Vector3 in [grid[k][i], grid[k + 1][i + 1], grid[k][i + 1], grid[k][i], grid[k + 1][i], grid[k + 1][i + 1]]:
+				tool.add_vertex(point)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = _materials["schist"]
+	node.visibility_range_end = SEE
+	node.add_to_group("rock_steps")
+	add_child(node)
+	# 崖頂與崖腳散著大塊板岩。
+	for i in 7:
+		var spot := TrailView.beside(trail, _random.randf_range(wall.x - 4.0, wall.x - 1.0) if i % 2 else _random.randf_range(wall.y + 1.0, wall.y + 4.0), _random.randf_range(1.6, 4.5) * (1.0 if i % 3 else -1.0))
+		spot.y = terrain.height_at(spot.x, spot.z)
+		var block := shard(40 + i, _random.randf_range(0.5, 1.1), _random.randf_range(0.14, 0.3), _random.randf_range(1.0, 2.2))
+		_mesh(self, block, Transform3D(Basis(Vector3.UP, _random.randf() * TAU).rotated(right, _random.randf_range(0.1, 0.5)), spot), "schist", SEE)
+
+
 ## 山友在大小霸之間用石頭排的字:上排「大霸 ♥」,下排是今天的日期。
 func _build_stones(feature: Dictionary) -> void:
 	var up := Vector3(feature["up"][0], 0, feature["up"][1])
@@ -569,6 +682,7 @@ func _build_stones(feature: Dictionary) -> void:
 			at.y = terrain.height_at(at.x, at.z) + 0.05
 			var along := (right * (b - a).x + up * (b - a).y).normalized().rotated(Vector3.UP, random.randf_range(-0.25, 0.25))
 			var size := Vector3(random.randf_range(0.8, 1.25), random.randf_range(0.8, 1.3), length / count / 0.24 * random.randf_range(0.85, 1.05))
+			stone_spots.append(at)
 			places.append(Transform3D(Basis.looking_at(along).scaled_local(size), at))
 	_multi(shard(5, 0.09, 0.08, 0.24), places, _materials["sandstone"], 160.0)
 	get_child(-1).add_to_group("stone_writing")
@@ -938,6 +1052,114 @@ func _zhongba(node: Node3D) -> void:
 	_box(node, Vector3(1.8, 0.1, 0.4), Vector3(1.6, 0.68, -1.2), "log")
 
 
+## 奇萊登山口的老石牆:中間嵌著石碑,兩側是砌石,前面有解說牌與長椅。
+func _stone_gate(node: Node3D) -> void:
+	_box(node, Vector3(5.6, 3.0, 0.8), Vector3(0, 1.1, 2.6), "masonry")
+	_box(node, Vector3(1.0, 2.7, 0.2), Vector3(0, 1.3, 2.15), "granite")
+	for side: float in [-1.0, 1.0]:
+		for i in 4:
+			_box(node, Vector3(0.7, 3.0 - i * 0.55, 1.0), Vector3(side * (2.9 + i * 0.18), 1.0 - i * 0.27, 2.2 - i * 0.85), "masonry")
+	_box(node, Vector3(0.95, 1.15, 0.05), Vector3(2.5, 1.5, -1.6), "sheet")
+	for x: float in [2.08, 2.92]:
+		_box(node, Vector3(0.06, 2.1, 0.06), Vector3(x, 1.0, -1.6), "steel")
+	_plate(node, "奇萊登山口", Vector3(2.5, 1.8, -1.64), 24, Color(0.1, 0.1, 0.1))
+	_box(node, Vector3(1.7, 0.09, 0.45), Vector3(-2.3, 0.45, -1.2), "wood")
+	for x: float in [-2.95, -1.65]:
+		_box(node, Vector3(0.1, 0.45, 0.4), Vector3(x, 0.2, -1.2), "log")
+
+
+## 黑水塘山屋:帶鏽痕的銀灰鐵皮長屋,低斜頂,門外有金屬長椅。
+func _heishuitang(node: Node3D) -> void:
+	_box(node, Vector3(6.4, 2.5, 3.0), Vector3(0, 1.0, 0.8), "zinc")
+	for i in 16:
+		_box(node, Vector3(0.05, 2.4, 0.03), Vector3(-3.1 + i * 0.413, 1.05, -0.71), "steel")
+	for x: float in [-2.2, 0.4, 2.7]:
+		_box(node, Vector3(0.5, 0.35, 0.012), Vector3(x, 0.2, -0.735), "rust")
+	var roof := BoxMesh.new()
+	roof.size = Vector3(6.9, 0.1, 3.7)
+	_mesh(node, roof, Transform3D(Basis(Vector3.RIGHT, 0.10), Vector3(0, 2.38, 0.75)), "metal")
+	_box(node, Vector3(1.0, 1.85, 0.05), Vector3(1.6, 1.0, -0.75), "hut_door")
+	_box(node, Vector3(1.8, 0.06, 0.4), Vector3(-1.4, 0.45, -1.15), "steel")
+	for x: float in [-2.1, -0.7]:
+		_box(node, Vector3(0.05, 0.45, 0.36), Vector3(x, 0.2, -1.15), "steel")
+	_plate(node, "黑水塘山屋", Vector3(-1.2, 1.75, -0.78), 40, Color(0.12, 0.14, 0.13))
+
+
+## 黑水塘:箭竹間一片咖啡色的淺水。
+func _pond(node: Node3D) -> void:
+	var water := CylinderMesh.new()
+	water.top_radius = 1.0
+	water.bottom_radius = 1.0
+	water.height = 0.04
+	water.radial_segments = 20
+	_mesh(node, water, Transform3D(Basis().scaled(Vector3(8.0, 1.0, 5.4)), Vector3(0, 0.02, 0)), "pond")
+
+
+## 成功山屋:米灰橫板牆,暗紅邊的大片單斜屋頂往外挑,架高在木邊階梯上。
+func _chenggong(node: Node3D) -> void:
+	_box(node, Vector3(11.0, 1.2, 6.2), Vector3(0, 0.0, 1.0), "granite")
+	_box(node, Vector3(10.4, 2.9, 5.4), Vector3(0, 2.0, 1.2), "plaster")
+	for i in 10:
+		_box(node, Vector3(10.42, 0.025, 0.02), Vector3(0, 0.75 + i * 0.28, -1.51), "granite")
+	var tilt := Basis(Vector3.RIGHT, -0.16)
+	var roof := BoxMesh.new()
+	roof.size = Vector3(12.4, 0.14, 8.4)
+	_mesh(node, roof, Transform3D(tilt, Vector3(0, 3.95, 0.6)), "metal")
+	var trim := BoxMesh.new()
+	trim.size = Vector3(12.6, 0.26, 0.14)
+	_mesh(node, trim, Transform3D(tilt, Vector3(0, 3.95, 0.6) + tilt * Vector3(0, 0, -4.2)), "redwood")
+	for x: float in [-4.8, 0.0, 4.8]:
+		_mesh_beam(node, Vector3(x, 1.6, -1.5), Vector3(x, 4.0, -2.9), 0.05, "steel")
+	for x: float in [-3.2, 3.2]:
+		_box(node, Vector3(1.3, 0.9, 0.05), Vector3(x, 2.3, -1.52), "glass")
+	_box(node, Vector3(1.1, 2.0, 0.06), Vector3(0, 1.62, -1.53), "wood")
+	_plate(node, "成功山屋", Vector3(0, 2.95, -1.6), 60, Color(0.20, 0.08, 0.05))
+	for i in 3:
+		_box(node, Vector3(2.4, 0.2, 0.4), Vector3(0, 0.5 - i * 0.2, -2.3 - i * 0.4), "log")
+
+
+## 2026 年啟用的奇萊山屋:原木色直板牆、灰色浪板雙斜頂,旁邊有成排不鏽鋼水塔、小風機與太陽能板。
+func _qilai_lodge(node: Node3D) -> void:
+	_box(node, Vector3(12.6, 0.9, 6.6), Vector3(0, -0.1, 0.8), "granite")
+	_box(node, Vector3(12.0, 2.8, 5.8), Vector3(0, 1.75, 0.9), "plank")
+	for i in 40:
+		_box(node, Vector3(0.03, 2.75, 0.02), Vector3(-5.85 + i * 0.3, 1.77, -2.01), "hut_door")
+	for side: float in [-1.0, 1.0]:
+		var slope := BoxMesh.new()
+		slope.size = Vector3(13.2, 0.12, 4.1)
+		_mesh(node, slope, Transform3D(Basis(Vector3.RIGHT, side * 0.42), Vector3(0, 3.95, 0.9 + side * 1.75)), "roof_gray")
+	var gable := PrismMesh.new()
+	gable.size = Vector3(5.8, 1.45, 11.9)
+	_mesh(node, gable, Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0, 3.85, 0.9)), "plank")
+	for x: float in [-4.2, -1.9, 3.6]:
+		_box(node, Vector3(1.2, 0.8, 0.05), Vector3(x, 1.95, -2.03), "glass")
+	_box(node, Vector3(1.1, 2.0, 0.07), Vector3(1.0, 1.35, -2.04), "hut_door")
+	_box(node, Vector3(1.9, 0.5, 0.06), Vector3(1.0, 2.75, -2.06), "sign_green")
+	_plate(node, "奇萊山屋", Vector3(1.0, 2.75, -2.11), 50)
+	for i in 4:
+		var tank := CylinderMesh.new()
+		tank.top_radius = 0.62
+		tank.bottom_radius = 0.62
+		tank.height = 1.9
+		_mesh(node, tank, Transform3D(Basis.IDENTITY, Vector3(7.4, 0.9, -1.3 + i * 1.45)), "zinc")
+	_mesh_beam(node, Vector3(-7.0, 0, 3.0), Vector3(-7.0, 5.4, 3.0), 0.045, "white")
+	for i in 3:
+		var turn := TAU * i / 3.0
+		_mesh_beam(node, Vector3(-7.0, 5.4, 2.9), Vector3(-7.0 + cos(turn) * 0.7, 5.4 + sin(turn) * 0.7, 2.9), 0.03, "white")
+	var panel := BoxMesh.new()
+	panel.size = Vector3(3.4, 0.05, 1.5)
+	_mesh(node, panel, Transform3D(Basis(Vector3.RIGHT, -0.42), Vector3(-2.6, 4.12, -0.85)), "solar")
+
+
+func _mesh_beam(node: Node3D, from: Vector3, to: Vector3, radius: float, material: String) -> void:
+	var bar := CylinderMesh.new()
+	bar.top_radius = radius
+	bar.bottom_radius = radius
+	bar.height = from.distance_to(to)
+	bar.radial_segments = 6
+	_mesh(node, bar, Transform3D(Basis(Quaternion(Vector3.UP, (to - from).normalized())), (from + to) / 2.0), material, 300.0)
+
+
 ## 伊澤山頂的設備架:鐵網圍著的箱子,上面斜放太陽能板。
 func _summit_rack(node: Node3D) -> void:
 	for x: float in [-0.6, 0.6]:
@@ -1279,6 +1501,12 @@ static func shard(random_seed: int, width: float, height: float, depth: float) -
 
 func _prepare_materials() -> void:
 	_materials["slate"] = stone_material(SLATE, 0.9)
+	_materials["schist"] = stone_material(SLATE * 0.85, 0.45)
+	_materials["rope"] = _plain(Color(0.40, 0.37, 0.30), 0.95)
+	_materials["pond"] = _plain(Color(0.10, 0.065, 0.035), 0.12)
+	_materials["plaster"] = _plain(Color(0.47, 0.45, 0.39), 0.9)
+	_materials["plank"] = _plain(Color(0.46, 0.32, 0.19), 0.85)
+	_materials["roof_gray"] = _plain(Color(0.30, 0.32, 0.33), 0.55)
 	_materials["sandstone"] = stone_material(Color(0.92, 0.72, 0.52) * 1.05, 1.6)
 	_materials["cliff"] = stone_material(SLATE * 0.92, 0.42)
 	_materials["cutting"] = stone_material(SLATE * 0.95, 0.3)

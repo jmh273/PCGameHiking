@@ -28,6 +28,8 @@ var material: ShaderMaterial
 var _bumps := FastNoiseLite.new()
 ## 線 id → 吊橋的範圍 [Vector2(起, 迄)]。
 var _spans := {}
+## 線 id → 要拉繩的岩壁 [Vector2(起, 迄)]。
+var _walls := {}
 
 
 ## ground:與地形共用的材質,路面邊緣才能和兩側交融。
@@ -41,6 +43,11 @@ func build(trip: Journey, data: TerrainData, ground: Material) -> void:
 		var trail: Journey = trails[line["id"]]
 		_spans[trail.line] = journey.route.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "suspension" and f["line"] == trail.line) \
 				.map(func(f: Dictionary) -> Vector2: return Vector2(trail._distance_of_km(f["from"]), trail._distance_of_km(f["to"])))
+		_walls[trail.line] = []
+		for feature: Dictionary in journey.route.features:
+			if feature["kind"] == "rope" and feature["line"] == trail.line:
+				for wall: Array in feature["walls"]:
+					_walls[trail.line].append(Vector2(trail._distance_of_km(wall[0]), trail._distance_of_km(wall[1])))
 		_build_path(trail, ground)
 	for place: Dictionary in journey.route.places:
 		var trail: Journey = trails[RouteNetwork.line_of(place)]
@@ -98,10 +105,24 @@ func direction_at(distance: float) -> Vector3:
 	return direction(journey, distance)
 
 
+## 往高處走的水平方向。
+func uphill_at(distance: float) -> Vector3:
+	var way := direction_at(distance)
+	return way if journey.sample(distance + 1.5)["position"].y >= journey.sample(distance - 1.5)["position"].y else -way
+
+
 static func direction(trail: Journey, distance: float) -> Vector3:
 	var a: Vector3 = trail.sample(distance - 1.5)["position"]
 	var b: Vector3 = trail.sample(distance + 1.5)["position"]
 	return (b - a).slide(Vector3.UP).normalized()
+
+
+## 拉繩攀爬的程度:岩壁上為 1,岩壁前後漸變為 0。
+func climbing(trail: Journey, distance: float) -> float:
+	var best := 0.0
+	for wall: Vector2 in _walls.get(trail.line, []):
+		best = maxf(best, 1.0 - smoothstep(0.0, 1.1, maxf(wall.x - distance, distance - wall.y)))
+	return best
 
 
 ## 標示的位置,供植被避開。
@@ -135,6 +156,7 @@ func _build_path(trail: Journey, ground: Material) -> void:
 				point = _ground(point)
 			else:
 				point.y += _bumps.get_noise_2d(point.x * 3.0, point.z * 3.0) * lerpf(0.05, 0.12, minf(rough, 1.0) if rough < 1.5 else 0.3) - 0.02
+			point.y -= 0.6 * climbing(trail, distance)   # 岩壁有自己的岩面
 			row.append(point)
 		if i > 0 and not _on_suspension(trail, distance):   # 吊橋下是空的
 			for k in last:
@@ -212,6 +234,9 @@ func _build_peak(place: Dictionary, trail: Journey) -> void:
 	if place.get("trig", false):
 		_build_trig(place, Basis.looking_at(way), base - way * 0.3)
 		return
+	if place.has("english"):
+		_build_name_frame(place, Basis.looking_at(way), base + way * 0.6)
+		return
 	if place.get("boulder", false):
 		_build_boulder(place, Basis.looking_at(way), base + way * 0.9 - Vector3.UP * 0.15)
 		return
@@ -225,6 +250,29 @@ func _build_peak(place: Dictionary, trail: Journey) -> void:
 	label.modulate = Color(0.62, 0.08, 0.05)
 	label.outline_size = 0
 	label.transform = Transform3D(Basis.looking_at(way), base + Vector3.UP * 0.78 - way * 0.16)
+	label.add_to_group("peaks")
+	add_child(label)
+
+
+## 奇萊主峰與北峰:深色木架上的白牌,寫中英文山名與標高,旁邊是矮方柱基石。
+func _build_name_frame(place: Dictionary, facing: Basis, base: Vector3) -> void:
+	base.y = terrain.height_at(base.x, base.z)
+	var wood := Color(0.10, 0.075, 0.06)
+	for part: Array in [[Vector3(0.12, 1.25, 0.12), Vector3(-0.72, 0.45, 0)], [Vector3(0.12, 1.25, 0.12), Vector3(0.72, 0.45, 0)],
+			[Vector3(1.75, 0.13, 0.17), Vector3(0, 1.02, 0)], [Vector3(1.6, 0.09, 0.10), Vector3(0, 0.30, 0)]]:
+		var beam := BoxMesh.new()
+		beam.size = part[0]
+		_add_mesh(beam, wood, Transform3D(facing, base + facing * part[1]))
+	var board := BoxMesh.new()
+	board.size = Vector3(1.22, 0.60, 0.03)
+	_add_mesh(board, Color(0.80, 0.80, 0.78), Transform3D(facing, base + facing * Vector3(0, 0.66, 0.05)))
+	var stone := BoxMesh.new()
+	stone.size = Vector3(0.18, 0.62, 0.18)
+	_add_mesh(stone, Color(0.55, 0.54, 0.50), Transform3D(facing, base + facing * Vector3(1.35, 0.1, 0.1)))
+	var label := _label("%s\n%s\n%dM" % [place["name"], place["english"], place["height"]], 34, 0.0046)
+	label.modulate = Color(0.04, 0.04, 0.04)
+	label.outline_size = 0
+	label.transform = Transform3D(facing, base + facing * Vector3(0, 0.66, 0.075))
 	label.add_to_group("peaks")
 	add_child(label)
 

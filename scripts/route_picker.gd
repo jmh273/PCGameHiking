@@ -1,6 +1,7 @@
 class_name RoutePicker
 extends VBoxContainer
-## 選要走的路線:每條一顆按鈕,選中的反白;也在這裡匯入、更新與移除。選擇存在 TripSetup.mountain。
+## 選要走的路線:每條一顆按鈕,選中的反白;也在這裡匯入、更新與移除。
+## 匯入與檢查更新的小按鈕放在頁面右上角的 %RouteTools。選擇存在 TripSetup.mountain。
 
 signal changed
 
@@ -33,13 +34,15 @@ func _ready() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
 	_scroll.add_child(_list)
-	add_child(HSeparator.new())   # 和路線分開,才不會看成其中一條
+	var tools: Node = owner.get_node("%RouteTools")
+	for made: Button in [_import, _check]:
+		made.custom_minimum_size = Vector2(84, 28)
+		made.add_theme_font_size_override("font_size", 15)
+		tools.add_child(made)
 	_import.name = "Import"
 	_import.pressed.connect(_choose_files)
-	add_child(_import)
 	_check.name = "Check"
 	_check.pressed.connect(check_updates)
-	add_child(_check)
 	add_child(_updates)
 	get_window().files_dropped.connect(import_files)
 	_fill()

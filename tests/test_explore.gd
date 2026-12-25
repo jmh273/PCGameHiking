@@ -70,9 +70,9 @@ func test_route_is_locked_during_a_trip():
 	inside.inside = true
 	add_child_autofree(inside)
 	var picker: RoutePicker = inside.get_node("%RoutePicker")
-	assert_eq(picker.titles().size(), 3)
+	assert_eq(picker.titles().size(), 4)
 	assert_true(picker._buttons.values().all(func(b: Button) -> bool: return b.disabled))
-	assert_true(picker.get_node("Import").disabled)
+	assert_true(picker.owner.get_node("%RouteTools/Import").disabled)
 
 
 func test_go_passes_the_start_with_clear_weather():

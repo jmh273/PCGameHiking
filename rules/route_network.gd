@@ -112,6 +112,11 @@ func surface_at(line: String, km: float) -> String:
 	return ""
 
 
+## 這裡是要拉繩攀爬的路段。
+func roped(line: String, km: float) -> bool:
+	return features.any(func(f: Dictionary) -> bool: return f["kind"] == "rope" and f["line"] == line and km >= f["from"] and km <= f["to"])
+
+
 ## 走完整條線的行程,依資料順序。
 func line_plan(line: String) -> Array:
 	var plan := []

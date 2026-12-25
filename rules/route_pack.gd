@@ -2,17 +2,17 @@ class_name RoutePack
 extends RefCounted
 ## 一條路線的所有資料:zip 路線包,或開發時的 data/<id>/ 資料夾。只含資料,不含程式。
 
-## 這版遊戲讀得懂的最新格式。2:岩塔(tower)、石頭排字(stones)與只到山腳的目標(foot)。
-const FORMAT := 2
+## 這版遊戲讀得懂的最新格式。2:岩塔(tower)、石頭排字(stones)與只到山腳的目標(foot)。3:拉繩攀爬(rope)。
+const FORMAT := 3
 const ID := "^[a-z][a-z0-9_]{0,31}$"
 const MOST_BYTES := 200 * 1024 * 1024
 const LONGEST_NAME := 16
 const FILES := ["route.json", "terrain.bin", "sights.json", "credits.json"]
 const CREDIT := ["name", "author", "source", "license"]
 ## 這版遊戲做得出來的設施、建物與路面。
-const FEATURES := ["bridge", "suspension", "cliff", "chain", "shelter", "poles", "railing", "guardrail", "waterfall", "slide", "unbroken", "tower", "stones"]
+const FEATURES := ["bridge", "suspension", "cliff", "chain", "shelter", "poles", "railing", "guardrail", "waterfall", "slide", "unbroken", "tower", "stones", "rope"]
 const BUILDINGS := ["pavilion", "pavilion_deck", "lodge", "station", "shrine", "temple", "plaza", "jiujiu", "zhongba", "rack", "panels",
-		"depot", "tianchi", "monument"]
+		"depot", "tianchi", "monument", "stone_gate", "heishuitang", "pond", "chenggong", "qilai_lodge"]
 const SURFACES := ["road", "forest", "grass", "rubble", "scree", "rock"]
 
 const NOT_A_PACK := "這不是路線檔"
@@ -267,6 +267,8 @@ static func _route_problem(data: Dictionary) -> String:
 			return NEEDS_UPDATE
 		if feature["kind"] == "slide" and not (_is_number(feature.get("up")) and _is_number(feature.get("down"))):
 			return "features 的 slide"
+		if feature["kind"] == "rope" and not (feature.get("side") is float and feature.get("walls") is Array and feature["walls"].all(_are_numbers.bind(2))):
+			return "features 的 rope"
 		if feature["kind"] == "stones" and not (_are_numbers(feature.get("at"), 2) and _are_numbers(feature.get("up"), 2) and _is_number(feature.get("radius"))):
 			return "features 的 stones"
 		if feature["kind"] == "tower" and not (feature.get("ring") is Array and feature["ring"].size() >= 12 and feature["ring"].all(_are_numbers.bind(3)) \

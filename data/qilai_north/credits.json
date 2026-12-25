@@ -1,0 +1,228 @@
+[
+  {
+    "name": "2026年版全臺灣20公尺網格數值地形模型DTM資料",
+    "author": "內政部,2026年",
+    "source": "https://data.gov.tw/dataset/178729",
+    "license": "政府資料開放授權條款-第1版(https://data.gov.tw/license)",
+    "files": [
+      "data/qilai_north/terrain.bin"
+    ]
+  },
+  {
+    "name": "步道與地標",
+    "author": "© OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0(https://www.openstreetmap.org/copyright)",
+    "files": [
+      "data/qilai_north/route.json",
+      "data/source/qilai_north-osm.json"
+    ]
+  },
+  {
+    "name": "奇萊主北里程與路段時間",
+    "author": "參考鯊小、健行筆記等公開紀錄",
+    "source": "https://www.samejantravel.tw/trails/329644c1a89b805bbc55f8082fdd3afe",
+    "license": "僅引用事實數值",
+    "files": [
+      "data/source/qilai_north.json"
+    ]
+  },
+  {
+    "name": "步道旁的玉山杜鵑:20260418 玉山杜鵑 合歡山小奇萊步道0.7K-3(已裁切)",
+    "author": "JSLin99",
+    "source": "https://commons.wikimedia.org/wiki/File:20260418_%E7%8E%89%E5%B1%B1%E6%9D%9C%E9%B5%91_%E5%90%88%E6%AD%A1%E5%B1%B1%E5%B0%8F%E5%A5%87%E8%90%8A%E6%AD%A5%E9%81%930.7K-3.jpg",
+    "license": "CC0",
+    "files": [
+      "data/qilai_north/photos/qb_rhododendron.jpg"
+    ]
+  },
+  {
+    "name": "小奇萊草原:紅毛杜鵑遠眺奇萊北峰(已裁切)",
+    "author": "KundeLin",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%B4%85%E6%AF%9B%E6%9D%9C%E9%B5%91%E9%81%A0%E7%9C%BA%E5%A5%87%E8%90%8A%E5%8C%97%E5%B3%B0.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_meadow.jpg"
+    ]
+  },
+  {
+    "name": "黑色奇萊:Taiwan Central Cross Island Highway 46(已裁切)",
+    "author": "Zairon",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_Central_Cross_Island_Highway_46.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_black.jpg"
+    ]
+  },
+  {
+    "name": "帝雉:Syrmaticus mikado at Qilai Mountain Trail, Toroko National Park by David Sung(已裁切)",
+    "author": "Alpinetrout1984",
+    "source": "https://commons.wikimedia.org/wiki/File:Syrmaticus_mikado_at_Qilai_Mountain_Trail,_Toroko_National_Park_by_David_Sung.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_mikado.jpg"
+    ]
+  },
+  {
+    "name": "黑水塘:TianChih,Southen Cross,YuShan National Park(Chih-To Chang張之拓) 02(已裁切)",
+    "author": "Chih-To Chang",
+    "source": "https://commons.wikimedia.org/wiki/File:TianChih,Southen_Cross,YuShan_National_Park(Chih-To_Chang%E5%BC%B5%E4%B9%8B%E6%8B%93)_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_heishuitang.jpg"
+    ]
+  },
+  {
+    "name": "撐傘的鐵杉:On the stage (Tsuga chinensis at Nanhu Mountain area) Gen-Chang HSU 019(已裁切)",
+    "author": "Gen Chang HSU",
+    "source": "https://commons.wikimedia.org/wiki/File:On_the_stage_(Tsuga_chinensis_at_Nanhu_Mountain_area)_Gen-Chang_HSU_019.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_hemlock.jpg"
+    ]
+  },
+  {
+    "name": "成功山屋:Chenggong Lodge retouched(已裁切)",
+    "author": "gstung23",
+    "source": "https://commons.wikimedia.org/wiki/File:Chenggong_Lodge_retouched.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/qilai_north/photos/qb_chenggong.jpg"
+    ]
+  },
+  {
+    "name": "三座成功堡:Jiujiu Cabins (Aerial Photography 01) 2021-08-17(已裁切)",
+    "author": "Yu-Chun Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Jiujiu_Cabins_(Aerial_Photography_01)_2021-08-17.jpg",
+    "license": "CC0",
+    "files": [
+      "data/qilai_north/photos/qb_forts.jpg"
+    ]
+  },
+  {
+    "name": "兩道崩溝:Yu Shan National Park ChuLuck10(已裁切)",
+    "author": "ChuLuck",
+    "source": "https://commons.wikimedia.org/wiki/File:Yu_Shan_National_Park_ChuLuck10.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_gullies.jpg"
+    ]
+  },
+  {
+    "name": "會呼吸的山屋:奇萊稜線(已裁切)",
+    "author": "Alan66625",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%A5%87%E8%90%8A%E7%A8%9C%E7%B7%9A.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_new_hut.jpg"
+    ]
+  },
+  {
+    "name": "帳篷外的水鹿:Rusa unicolor swinhoii 64310424(已裁切)",
+    "author": "呂一起(Lu i-chi)",
+    "source": "https://commons.wikimedia.org/wiki/File:Rusa_unicolor_swinhoii_64310424.jpg",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_sambar.jpg"
+    ]
+  },
+  {
+    "name": "金色奇萊:MountainChiLai(已裁切)",
+    "author": "Peellden",
+    "source": "https://commons.wikimedia.org/wiki/File:MountainChiLai.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/qilai_north/photos/qb_golden.jpg"
+    ]
+  },
+  {
+    "name": "一座山的兩面:Taroko National Park Chilai North Peak, Northern Peak of Chilai Mountain+Playpony71+9287(已裁切)",
+    "author": "Playpony71",
+    "source": "https://commons.wikimedia.org/wiki/File:Taroko_National_Park_Chilai_North_Peak,_Northern_Peak_of_Chilai_Mountain%2BPlaypony71%2B9287.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_two_sides.jpg"
+    ]
+  },
+  {
+    "name": "石頭換了一種:Chilai Main Peak Chien Tzu Hao 03(已裁切)",
+    "author": "A22605728",
+    "source": "https://commons.wikimedia.org/wiki/File:Chilai_Main_Peak_Chien_Tzu_Hao_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_other_planet.jpg"
+    ]
+  },
+  {
+    "name": "帶路的岩鷚:Prunella collaris 234140777(已裁切)",
+    "author": "yijie",
+    "source": "https://commons.wikimedia.org/wiki/File:Prunella_collaris_234140777.jpg",
+    "license": "CC0",
+    "files": [
+      "data/qilai_north/photos/qb_accentor.jpg"
+    ]
+  },
+  {
+    "name": "奇萊主山頂上:Chilai Main Peak Chien Tzu Hao 06(已裁切)",
+    "author": "A22605728",
+    "source": "https://commons.wikimedia.org/wiki/File:Chilai_Main_Peak_Chien_Tzu_Hao_06.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_main_top.jpg"
+    ]
+  },
+  {
+    "name": "瞇著眼睛看的山:Chilai Main Peak - Chien Tzu Hao - 01(已裁切)",
+    "author": "A22605728",
+    "source": "https://commons.wikimedia.org/wiki/File:Chilai_Main_Peak_-_Chien_Tzu_Hao_-_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_name.jpg"
+    ]
+  },
+  {
+    "name": "稜線東邊的雲海:日出奇萊(已裁切)",
+    "author": "Chiaso5213",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%97%A5%E5%87%BA%E5%A5%87%E8%90%8A.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_cloud_sea.jpg"
+    ]
+  },
+  {
+    "name": "玉山圓柏:Juniperus morrisonicola in Hehuan Mount DSC 5819-1(已裁切)",
+    "author": "潘麗峰",
+    "source": "https://commons.wikimedia.org/wiki/File:Juniperus_morrisonicola_in_Hehuan_Mount_DSC_5819-1.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_juniper.jpg"
+    ]
+  },
+  {
+    "name": "玉山薄雪草:Leontopodium microphyllum, 台灣南投縣 imported from iNaturalist photo 74283249(已裁切)",
+    "author": "leaf0605",
+    "source": "https://commons.wikimedia.org/wiki/File:Leontopodium_microphyllum,_%E5%8F%B0%E7%81%A3%E5%8D%97%E6%8A%95%E7%B8%A3_imported_from_iNaturalist_photo_74283249.jpg",
+    "license": "CC0",
+    "files": [
+      "data/qilai_north/photos/qb_edelweiss.jpg"
+    ]
+  },
+  {
+    "name": "拉著繩子上北峰:奇萊北峰南面(已裁切)",
+    "author": "Alan66625",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%A5%87%E8%90%8A%E5%8C%97%E5%B3%B0%E5%8D%97%E9%9D%A2.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/qilai_north/photos/qb_ropes.jpg"
+    ]
+  },
+  {
+    "name": "奇萊北峰頂上:View south towards Qilai Main Peak in the morning on 8 July 2013(已裁切)",
+    "author": "陳姿宇 MEGU CHEN",
+    "source": "https://commons.wikimedia.org/wiki/File:View_south_towards_Qilai_Main_Peak_in_the_morning_on_8_July_2013.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/qilai_north/photos/qb_north_top.jpg"
+    ]
+  }
+]

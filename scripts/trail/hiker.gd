@@ -13,6 +13,8 @@ const HIP := Vector3(0.095, 0.90, 0)
 const SHOULDER := Vector3(0.20, 1.39, 0)
 ## 走一步(左右各一)的距離,公尺。
 const STRIDE := 1.5
+## 拉繩時雙手各抓一次上升的高度,公尺。
+const PULL := 0.9
 
 var _body := Node3D.new()
 var _joints := {}
@@ -65,6 +67,25 @@ func stride(distance: float, moving: bool) -> void:
 		_joints["pole%d" % side].rotation.x = -0.93 + swing * 0.2
 	_body.position.y = absf(cos(phase)) * 0.025 * amount - 0.015
 	_body.rotation = Vector3(-0.09 * amount - 0.03, sin(phase) * 0.05 * amount, 0)
+
+
+## 拉繩攀爬,amount 為 0 到 1,height 為目前高度。雙手輪流往上抓繩,腳交替踩岩面;登山杖收起來。
+## 每次 stride 與 wear 之後呼叫。
+func climb(amount: float, height: float) -> void:
+	if amount <= 0.0:
+		return
+	var phase := height / PULL * TAU
+	for side: int in [-1, 1]:
+		var reach := sin(phase) * side * 0.5 + 0.5          # 1 為往上伸到最高
+		var step := sin(phase + PI) * side * 0.5 + 0.5      # 手腳交錯
+		var arm: Vector3 = _joints["arm%d" % side].rotation
+		_joints["arm%d" % side].rotation = arm.lerp(Vector3(lerpf(1.0, 2.15, reach), 0, side * -0.16), amount)
+		_joints["forearm%d" % side].rotation.x = lerpf(_joints["forearm%d" % side].rotation.x, lerpf(1.25, 0.45, reach), amount)
+		_joints["thigh%d" % side].rotation.x = lerpf(_joints["thigh%d" % side].rotation.x, lerpf(0.15, 1.15, step), amount)
+		_joints["shin%d" % side].rotation.x = lerpf(_joints["shin%d" % side].rotation.x, lerpf(-0.15, -1.2, step), amount)
+		_joints["pole%d" % side].visible = false
+	_body.rotation = _body.rotation.lerp(Vector3(0.10, sin(phase) * 0.07, sin(phase) * 0.03), amount)
+	_body.position.y = lerpf(_body.position.y, 0.0, amount)
 
 
 ## 伸手托住空拍機,amount 為 0 到 1。每次 stride 與 wear 之後呼叫。

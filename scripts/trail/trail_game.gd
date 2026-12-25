@@ -447,14 +447,21 @@ func _update_view(delta: float) -> void:
 		at = _rest.position + Vector3.DOWN * SEAT_DROP * _rest.sitting
 		facing = _rest.facing
 	_hiker.position = at
+	var climbing: float = 0.0 if _rest.active else %Trail.climbing(%Trail.trails[journey.line], _at)
+	if climbing > 0.0:   # 上下都面向岩壁
+		var wall: Vector3 = %Trail.uphill_at(_at)
+		facing = wall if climbing >= 1.0 or facing.dot(wall) < -0.99 else facing.slerp(wall, climbing).normalized()
 	_hiker.basis = Basis.looking_at(facing)
 	if _rest.active:
 		_hiker.stride(_rest.walked, _rest.moving)
 	else:
 		_hiker.stride(_at, journey.pace != Journey.Pace.STOP)
 	_hiker.wear(expedition.gear.worn["raincoat"], expedition.gear.has("poles"))
+	_hiker.climb(climbing, at.y)
 	_hiker.hold(_drone.held())
 	_hiker.sit(_rest.sitting if _rest.active else 0.0)
+	if climbing > 0.0:
+		facing = _facing
 	_rest_look = move_toward(_rest_look, 1.0 if _rest.active else 0.0, delta / 2.0) if delta > 0.0 else float(_rest.active)
 	if _camera.view != CameraRig.View.POV:
 		facing = _facing.rotated(Vector3.UP, _facing.signed_angle_to(-_rest_front, Vector3.UP) * smoothstep(0.0, 1.0, _rest_look))

@@ -14,6 +14,8 @@ const ALL := {
 			"altitude_medicine": 1}, "sleep": true, "turn_back": true, "peaks": ["west_peak"]},
 	"四峰全走": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "poles": 1, "headlamp": 1, "sleeping_bag": 1, "water": 2, "food": 3,
 			"altitude_medicine": 1}, "sleep": true, "turn_back": true, "peaks": ["front_peak", "west_peak", "north_peak"]},
+	"主北兩峰": {"gear": {"raincoat": 1, "jacket": 1, "hat_gloves": 1, "poles": 1, "headlamp": 1, "sleeping_bag": 1, "water": 2, "food": 3,
+			"altitude_medicine": 1}, "sleep": true, "turn_back": true, "peaks": ["north_peak"]},
 	"只走前峰": {"gear": {"raincoat": 1, "jacket": 1, "poles": 1, "water": 1, "food": 1}, "sleep": false,
 			"peaks": ["front_peak"], "skip_goal": true},
 	"不帶雨具": {"gear": {"jacket": 1, "headlamp": 1, "poles": 1, "water": 2, "food": 2}, "sleep": true},

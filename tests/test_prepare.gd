@@ -60,7 +60,7 @@ func test_route_choice_is_remembered():
 	var settings := Quality.path
 	Quality.path = "user://test_prepare_settings.cfg"
 	var picker: RoutePicker = page.get_node("%RoutePicker")
-	assert_eq(picker.titles(), ["玉山主峰線", "奇萊南華", "大霸群峰"])
+	assert_eq(picker.titles(), ["玉山主峰線", "奇萊南華", "奇萊主北", "大霸群峰"])
 	assert_true(picker.button("yushan").button_pressed)
 	picker.button("qilai").button_pressed = true
 	picker.button("qilai").pressed.emit()

@@ -73,8 +73,9 @@ func test_stones_spell_todays_date():
 		var at: Vector3 = trail.sample(i)["position"]
 		path.append(Vector2(at.x, at.z))
 	var closest := INF
-	for i in multi.instance_count:
-		var at: Vector3 = writing[0].position + multi.get_instance_transform(i).origin
+	var spots: PackedVector3Array = game.get_node("%Works").stone_spots
+	assert_eq(spots.size(), multi.instance_count)
+	for at in spots:
 		for point in path:
 			closest = minf(closest, point.distance_to(Vector2(at.x, at.z)))
 	assert_between(closest, 1.2, 5.0)

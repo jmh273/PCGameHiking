@@ -142,7 +142,7 @@ func test_nothing_new():
 	_list([_publish("qilai", 1)])
 	await picker.check_updates()
 	assert_eq(RouteUpdates.waiting(), {})
-	assert_eq(picker.get_node("Check").text, "已是最新")
+	assert_eq(picker.owner.get_node("%RouteTools/Check").text, "已是最新")
 
 
 func test_nothing_is_asked_before_pressing():
@@ -163,7 +163,7 @@ func test_list_that_cannot_be_read():
 	RouteUpdates.list_url = port + "routes.json"
 	await picker.check_updates()
 	assert_eq(_said(), RouteUpdates.OFFLINE)
-	assert_false(picker.get_node("Check").disabled, "可以再試")
+	assert_false(picker.owner.get_node("%RouteTools/Check").disabled, "可以再試")
 
 
 func test_bad_downloads_change_nothing():
