@@ -2,6 +2,15 @@
   "format": 1,
   "routes": [
     {
+      "id": "qilai",
+      "name": "奇萊南華",
+      "version": 1,
+      "needs": 1,
+      "size": 3130247,
+      "sha256": "d7529c4506be7a9f4e222ddcc2a48c02df10eb54932f69e55af39fdcce9fbf73",
+      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-qilai-v1/PCGameHiking-route-qilai-v1.zip"
+    },
+    {
       "id": "yushan",
       "name": "玉山主峰線",
       "version": 1,
