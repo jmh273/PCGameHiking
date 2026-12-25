@@ -320,6 +320,8 @@ func _make_plants(key: Vector2i, parent: Node3D) -> void:
 ## 路面上的板岩碎石,密度依路面種類。
 func _scatter_shards(found: Dictionary, random: RandomNumberGenerator, path: Vector4, x: float, z: float) -> void:
 	var rough: float = roughness.get(Vector2i(floori(path.x / 4.0), floori(path.z / 4.0)), 0.3)
+	if rough <= 0.0:   # 柏油與水泥路面有人維護,沒有落石
+		return
 	var kind := "debris" if bare_rock(x, z) > 0.5 else "shard"
 	for i in ceili((2.0 + rough * 5.0) * (1.0 if _high else 1.6)):
 		if random.randf() > 0.35 + rough:

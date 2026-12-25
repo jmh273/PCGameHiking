@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\common.ps1"
 $godot = Get-Godot
 Invoke-Godot $godot @('--headless', '--import') 300 | Out-Null
-$log = Invoke-Godot $godot (@('--headless', '-s', 'res://addons/gut/gut_cmdln.gd') + $args) 300
+$log = Invoke-Godot $godot (@('--headless', '-s', 'res://addons/gut/gut_cmdln.gd') + $args) 600
 $log = $log -replace "\x1b\[[0-9;]*m", ''
 $log | Write-Host
 $text = $log -join "`n"

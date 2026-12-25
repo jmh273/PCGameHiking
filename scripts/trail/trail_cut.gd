@@ -45,7 +45,7 @@ func _init(trail: Journey, exact := -1.0) -> void:
 static func _whole(trail: Journey, stops: Array) -> Array[Vector2]:
 	var parts: Array[Vector2] = []
 	for feature: Dictionary in trail.route.features:
-		if feature["line"] == trail.line:
+		if feature["line"] == trail.line and feature["kind"] != "tunnel":   # 隧道裡沒有變化,只走兩端
 			parts.append(Vector2(trail._distance_of_km(feature["from"]), trail._distance_of_km(feature["to"])))
 	parts.sort()
 	var result: Array[Vector2] = []

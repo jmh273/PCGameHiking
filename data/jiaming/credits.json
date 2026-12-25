@@ -1,0 +1,354 @@
+[
+  {
+    "name": "2026年版全臺灣20公尺網格數值地形模型DTM資料",
+    "author": "內政部,2026年",
+    "source": "https://data.gov.tw/dataset/178729",
+    "license": "政府資料開放授權條款-第1版(https://data.gov.tw/license)",
+    "files": [
+      "data/jiaming/terrain.bin"
+    ]
+  },
+  {
+    "name": "步道與地標",
+    "author": "© OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0(https://www.openstreetmap.org/copyright)",
+    "files": [
+      "data/jiaming/route.json",
+      "data/source/jiaming-osm.json"
+    ]
+  },
+  {
+    "name": "嘉明湖里程與路段時間",
+    "author": "參考台灣山林悠遊網與公開登山紀錄",
+    "source": "https://recreation.forest.gov.tw/Trail/RT?tr_id=139",
+    "license": "僅引用事實數值",
+    "files": [
+      "data/source/jiaming.json"
+    ]
+  },
+  {
+    "name": "一人一公斤:Siangyang National Forest Recreation Area(已裁切)",
+    "author": "Eric Deng",
+    "source": "https://commons.wikimedia.org/wiki/File:Siangyang_National_Forest_Recreation_Area.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/jiaming/photos/jm_kilo.jpg"
+    ]
+  },
+  {
+    "name": "松針鋪的路:Pinus taiwanensis, Yakou, Taitung, Taiwan 02(已裁切)",
+    "author": "naturalist61835",
+    "source": "https://commons.wikimedia.org/wiki/File:Pinus_taiwanensis,_Yakou,_Taitung,_Taiwan_02.jpg",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/jiaming/photos/jm_pines.jpg"
+    ]
+  },
+  {
+    "name": "關山大崩壁:Summit of Guan Mountain(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Summit_of_Guan_Mountain.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_guanshan_wall.jpg"
+    ]
+  },
+  {
+    "name": "步道這裡才開始:向陽 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%90%91%E9%99%BD_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/jiaming/photos/jm_narrow.jpg"
+    ]
+  },
+  {
+    "name": "枝頭的山雀:iNaturalist 觀察紀錄 364487526(已裁切)",
+    "author": "Dario Taraborelli",
+    "source": "https://www.inaturalist.org/observations/364487526",
+    "license": "CC0 1.0",
+    "files": [
+      "data/jiaming/photos/jm_tits.jpg"
+    ]
+  },
+  {
+    "name": "向陽山屋:Xiangyang Lodge from above(已裁切)",
+    "author": "Taiwan_Mountain",
+    "source": "https://commons.wikimedia.org/wiki/File:Xiangyang_Lodge_from_above.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/jiaming/photos/jm_xiangyang_hut.jpg"
+    ]
+  },
+  {
+    "name": "鐵杉林:iNaturalist 觀察紀錄 65189156(已裁切)",
+    "author": "Jacy Chen",
+    "source": "https://www.inaturalist.org/observations/65189156",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/jiaming/photos/jm_hemlock.jpg"
+    ]
+  },
+  {
+    "name": "一塊塊疊出的石階:路徑 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E8%B7%AF%E5%BE%91_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/jiaming/photos/jm_steps.jpg"
+    ]
+  },
+  {
+    "name": "向陽名樹:Xiangyang Famous Tree under clear sky on 19 July 2018(已裁切)",
+    "author": "中岑 范姜",
+    "source": "https://commons.wikimedia.org/wiki/File:Xiangyang_Famous_Tree_under_clear_sky_on_19_July_2018.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_famous_tree.jpg"
+    ]
+  },
+  {
+    "name": "稜線上的杜鵑:iNaturalist 觀察紀錄 155438197(已裁切)",
+    "author": "Cheng-Te Hsu",
+    "source": "https://www.inaturalist.org/observations/155438197",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/jiaming/photos/jm_rhododendron.jpg"
+    ]
+  },
+  {
+    "name": "向陽大崩壁:View south from Xiangyang Cliff(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:View_south_from_Xiangyang_Cliff.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_great_cliff.jpg"
+    ]
+  },
+  {
+    "name": "崩壁上的第一道光:Sunningdale Hill(已裁切)",
+    "author": "大欣 Dryden",
+    "source": "https://commons.wikimedia.org/wiki/File:Sunningdale_Hill.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_cliff_sunrise.jpg"
+    ]
+  },
+  {
+    "name": "向陽哭坡:Xiangyang Cliff Edge(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Xiangyang_Cliff_Edge.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_crying_slope.jpg"
+    ]
+  },
+  {
+    "name": "阿里山龍膽:iNaturalist 觀察紀錄 413743160(已裁切)",
+    "author": "葉子",
+    "source": "https://www.inaturalist.org/observations/413743160",
+    "license": "CC0 1.0",
+    "files": [
+      "data/jiaming/photos/jm_gentian.jpg"
+    ]
+  },
+  {
+    "name": "跳跳石:Male trekker standing at the edge of Xiangyang Collapse on 26 June 2014(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Male_trekker_standing_at_the_edge_of_Xiangyang_Collapse_on_26_June_2014.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_jumping_rock.jpg"
+    ]
+  },
+  {
+    "name": "紅屋頂的山屋:Jiaming Lake Shelter from above(已裁切)",
+    "author": "大欣 Dryden",
+    "source": "https://commons.wikimedia.org/wiki/File:Jiaming_Lake_Shelter_from_above.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_red_roof.jpg"
+    ]
+  },
+  {
+    "name": "山屋旁的水鹿:iNaturalist 觀察紀錄 205900972(已裁切)",
+    "author": "Yu-Chang Chen",
+    "source": "https://www.inaturalist.org/observations/205900972",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/jiaming/photos/jm_sambar.jpg"
+    ]
+  },
+  {
+    "name": "稜線上的星空:圈谷銀河(已裁切)",
+    "author": "李順發",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%9C%88%E8%B0%B7%E9%8A%80%E6%B2%B3.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/jiaming/photos/jm_stars.jpg"
+    ]
+  },
+  {
+    "name": "眺望玉山:Xiangyang Mountain Panorama(已裁切)",
+    "author": "Po-Wei CHU",
+    "source": "https://commons.wikimedia.org/wiki/File:Xiangyang_Mountain_Panorama.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/jiaming/photos/jm_yushan_view.jpg"
+    ]
+  },
+  {
+    "name": "迎賓樹:Sancha Mountain in the far distance(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Sancha_Mountain_in_the_far_distance.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_welcome.jpg"
+    ]
+  },
+  {
+    "name": "鋪滿箭竹的山:Looking Toward Sancha Mountain(已裁切)",
+    "author": "大欣 Dryden",
+    "source": "https://commons.wikimedia.org/wiki/File:Looking_Toward_Sancha_Mountain.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_bamboo.jpg"
+    ]
+  },
+  {
+    "name": "嘉明兩個字:Jiaming lake(已裁切)",
+    "author": "大欣 Dryden",
+    "source": "https://commons.wikimedia.org/wiki/File:Jiaming_lake.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_name.jpg"
+    ]
+  },
+  {
+    "name": "天使的眼淚:嘉明湖 (cropped)(已裁切)",
+    "author": "CHU WayNe",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%98%89%E6%98%8E%E6%B9%96_(cropped).jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/jiaming/photos/jm_first_sight.jpg"
+    ]
+  },
+  {
+    "name": "隕石還是冰河:JiamingLake jdtien 03(已裁切)",
+    "author": "Tienjd101",
+    "source": "https://commons.wikimedia.org/wiki/File:JiamingLake_jdtien_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/jiaming/photos/jm_origin.jpg"
+    ]
+  },
+  {
+    "name": "繞湖一圈:Breeze on the water's edge of Chiaming Lake(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Breeze_on_the_water%27s_edge_of_Chiaming_Lake.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_around.jpg"
+    ]
+  },
+  {
+    "name": "月亮的鏡子:Mountain reflections on Chiaming Lake(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Mountain_reflections_on_Chiaming_Lake.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_moon_mirror.jpg"
+    ]
+  },
+  {
+    "name": "來喝水的水鹿:iNaturalist 觀察紀錄 308623130(已裁切)",
+    "author": "Yu-Chang Chen",
+    "source": "https://www.inaturalist.org/observations/308623130",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/jiaming/photos/jm_pond_deer.jpg"
+    ]
+  },
+  {
+    "name": "亂石堆上的山頂路:Mount Xiangyang Crumbling Cliffs(已裁切)",
+    "author": "Zhong Shao wen",
+    "source": "https://commons.wikimedia.org/wiki/File:Mount_Xiangyang_Crumbling_Cliffs.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/jiaming/photos/jm_boulders.jpg"
+    ]
+  },
+  {
+    "name": "向陽山頂上:Xiangyang Mountain(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Xiangyang_Mountain.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_xiangyang_top.jpg"
+    ]
+  },
+  {
+    "name": "向陽山日出:YushanSunrise1(已裁切)",
+    "author": "James Ho",
+    "source": "https://commons.wikimedia.org/wiki/File:YushanSunrise1.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_xiangyang_sunrise.jpg"
+    ]
+  },
+  {
+    "name": "哈音沙山:Xiangyang North Peak looking northeast towards Sancha Mountain on 18 July 2018(已裁切)",
+    "author": "中岑 范姜",
+    "source": "https://commons.wikimedia.org/wiki/File:Xiangyang_North_Peak_looking_northeast_towards_Sancha_Mountain_on_18_July_2018.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_old_name.jpg"
+    ]
+  },
+  {
+    "name": "1945 年的三叉山:B-24M-20-CO USAAF(已裁切)",
+    "author": "USAAF",
+    "source": "https://commons.wikimedia.org/wiki/File:B-24M-20-CO_USAAF.jpg",
+    "license": "Public domain",
+    "files": [
+      "data/jiaming/photos/jm_crash_1945.jpg"
+    ]
+  },
+  {
+    "name": "三叉山頂上:Sancha Mountain high definition(已裁切)",
+    "author": "Po-Wei CHU",
+    "source": "https://commons.wikimedia.org/wiki/File:Sancha_Mountain_high_definition.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/jiaming/photos/jm_sancha_top.jpg"
+    ]
+  },
+  {
+    "name": "躲在草坡後面的湖:Chiaming Lake surrounded by mountains(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Chiaming_Lake_surrounded_by_mountains.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_hidden_lake.jpg"
+    ]
+  },
+  {
+    "name": "擋不住的風:Clouds over Chiaming Lake surrounded by mountains(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Clouds_over_Chiaming_Lake_surrounded_by_mountains.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/jiaming/photos/jm_wind.jpg"
+    ]
+  },
+  {
+    "name": "黑水塘:TianChih,Southen Cross,YuShan National Park(Chih-To Chang張之拓) 02(已裁切)",
+    "author": "Chih-To Chang",
+    "source": "https://commons.wikimedia.org/wiki/File:TianChih,Southen_Cross,YuShan_National_Park(Chih-To_Chang%E5%BC%B5%E4%B9%8B%E6%8B%93)_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/jiaming/photos/jm_black_pond.jpg"
+    ]
+  }
+]

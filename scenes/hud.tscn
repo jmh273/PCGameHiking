@@ -531,6 +531,18 @@ theme_type_variation = &"StepButton"
 toggle_mode = true
 text = "雨衣"
 
+[node name="Exit" type="PanelContainer" parent="Tools/Groups"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("group")
+
+[node name="ExitButton" type="Button" parent="Tools/Groups/Exit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "儲存離開"
+
 [node name="PausePanel" type="Panel" parent="."]
 unique_name_in_owner = true
 visible = false

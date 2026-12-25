@@ -23,6 +23,15 @@ uniform float wetness = 0.0;
 uniform float treeline = 3330.0;
 // 1:岩壁是近水平的厚層砂岩,一層層疊上去(大霸);0:不分層。
 uniform float strata = 0.0;
+// 高山湖的乾湖岸:xz 為湖心,y 為水面高程,w 為範圍的半徑;0 代表沒有。
+uniform vec4 lake = vec4(0.0);
+
+// 穿過山體的隧道兩端(路面高程);半寬為 0 時沒有隧道。尺寸見 TerrainData。
+uniform vec3 tunnel_from = vec3(0.0);
+uniform vec3 tunnel_to = vec3(0.0);
+uniform float tunnel_half = 0.0;
+uniform float tunnel_crown = 0.0;
+uniform float tunnel_mouth = 0.0;
 
 varying vec3 world;
 varying vec3 smooth_normal;
@@ -42,6 +51,15 @@ void fragment() {
 	vec3 base = normalize(texture(slope_map, (flat_at / 20.0 + 0.5) / map_size).xyz * 2.0 - 1.0);
 	// 路肩與擋土側牆用實際的面法線,材質才不會被拉長。
 	float across = abs(UV.x - 10.0);
+	if (tunnel_half > 0.0 && across > 5.0) {   // 隧道口:裁掉擋在洞裡的山坡
+		vec2 way = tunnel_to.xz - tunnel_from.xz;
+		float along = dot(flat_at - tunnel_from.xz, way) / dot(way, way);
+		float off = length(flat_at - tunnel_from.xz - way * along);
+		float beyond = max(-along, along - 1.0) * length(way);
+		if (beyond < tunnel_mouth && off < tunnel_half && world.y < mix(tunnel_from.y, tunnel_to.y, along) + tunnel_crown) {
+			discard;
+		}
+	}
 	vec3 face = cross(dFdx(world), dFdy(world));
 	face = face / max(length(face), 1e-9);
 	face *= face.y < 0.0 ? -1.0 : 1.0;
@@ -120,6 +138,15 @@ void fragment() {
 	color = mix(color, slate, slide);
 	detail = mix(detail, mix(texture(scree_normal, flat_at / 1.3).xy * 2.0 - 1.0, rock_bump, bedrock) * 1.2, slide);
 
+	// 湖岸:水退後露出的淺色碎石與細沙,靠水的一圈是濕的。
+	float shore = step(1.0, lake.w) * (1.0 - smoothstep(lake.w * 0.92, lake.w, distance(flat_at, lake.xz)));
+	float above = world.y - lake.y;
+	shore *= 1.0 - smoothstep(1.05, 1.75, above + (small - 0.5) * 1.1);
+	vec3 sand = mix(gray(mix(texture(scree_map, flat_at / 2.1).rgb, texture(scree_map, flat_at.yx / 7.3).rgb, 0.6), 0.6) * vec3(0.92, 0.86, 0.76), vec3(0.50, 0.45, 0.37), 0.45 + 0.3 * (small - 0.5));
+	sand *= mix(0.45, 1.0, smoothstep(0.0, 0.22, above));
+	color = mix(color, sand, shore);
+	detail = mix(detail, texture(scree_normal, flat_at / 2.1).xy * 2.0 - 1.0, shore);
+
 	// 路面:邊緣以雜訊打散,和兩側地面交融。
 	float ragged = texture(noise_map, flat_at / 11.0).r + texture(noise_map, flat_at / 2.3).r - 1.0;
 	float edge = across + ragged * 0.8;
@@ -132,9 +159,15 @@ void fragment() {
 	path = mix(path, mix(rubble, path, small) * 0.95, road);
 	path = mix(path, grass * 0.9, road * (1.0 - smoothstep(0.05, 0.16, across + ragged * 0.10)) * smoothstep(0.35, 0.55, middle));
 	path = mix(path, debris * 1.35, slide * 0.9 * (1.0 - road));   // 崩壁上的路是踩平的碎屑
-	color = mix(color, path, trodden);
+	// 公路 highway(UV.y 為 3):深灰路面鋪滿到兩側的白線,路面平整沒有車轍。
+	float asphalt = smoothstep(2.4, 2.7, UV.y) * step(across, 5.0);
+	vec3 tar = vec3(0.105, 0.107, 0.110) * (0.80 + 0.45 * small) * (0.92 + 0.16 * texture(scree_map, flat_at / 0.9).r);
+	tar = mix(tar, vec3(0.62), smoothstep(0.455, 0.465, across) * (1.0 - smoothstep(0.495, 0.505, across)) * mix(0.45, 1.0, smoothstep(0.20, 0.45, small)));
+	path = mix(path, tar, asphalt);
+	trodden = mix(trodden, 1.0 - smoothstep(0.56, 0.60, across + ragged * 0.02), asphalt);
+	color = mix(color, path, trodden * (1.0 - shore * 0.85));
 	vec2 path_bump = mix(texture(path_normal, flat_at / 2.4).xy, texture(scree_normal, flat_at / 1.7).xy, clamp(UV.y, 0.0, 1.0));
-	detail = mix(detail, (path_bump * 2.0 - 1.0) * 1.3, trodden);
+	detail = mix(detail, (path_bump * 2.0 - 1.0) * mix(1.3, 0.12, asphalt), trodden);
 
 	normal = normalize(normal + vec3(detail.x, 0.0, -detail.y) * (1.0 - smoothstep(30.0, 140.0, away)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);

@@ -133,7 +133,7 @@ func test_new_route_is_scrolled_into_view():
 	picker._scroll.scroll_vertical = 0
 	await picker.check_updates()
 	await wait_process_frames(2)
-	assert_gt(picker._scroll.scroll_vertical, 0, "裝了四條,新的排第五,要捲動才看得到")
+	assert_gt(picker._scroll.scroll_vertical, 0, "裝了八條,新的排最後,要捲動才看得到")
 	var first: Control = picker._list.find_child("Update", true, false)
 	assert_true(picker._scroll.get_global_rect().encloses(first.get_global_rect()))
 

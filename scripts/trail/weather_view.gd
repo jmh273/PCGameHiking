@@ -21,6 +21,8 @@ var sun: DirectionalLight3D
 var lamp: SpotLight3D
 ## 濕地面用的地表材質。
 var ground: ShaderMaterial
+## 在隧道裡:沒有雨和風,有頭燈就點亮。
+var covered := false
 
 var _fog := FOG[Weather.Kind.CLEAR] as Vector2
 var _cloud := 0.0
@@ -69,9 +71,9 @@ func show_weather(kind: int, clock: float, focus: Vector3, has_lamp: bool, delta
 	sun.light_color = warm
 	sun.light_energy = 2.2 * light * lerpf(1.0, 0.18, _cloud)
 	sun.visible = light > 0.01
-	lamp.visible = has_lamp and light < 0.35
-	_rain.emitting = kind == Weather.Kind.RAIN
-	_gale.emitting = kind == Weather.Kind.GALE
+	lamp.visible = has_lamp and (light < 0.35 or covered)
+	_rain.emitting = kind == Weather.Kind.RAIN and not covered
+	_gale.emitting = kind == Weather.Kind.GALE and not covered
 	_rain.global_position = focus + Vector3.UP * 7.0
 	_gale.global_position = focus + Vector3(-9, 2, 0)
 

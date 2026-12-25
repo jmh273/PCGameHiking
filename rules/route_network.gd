@@ -23,6 +23,8 @@ var buildings: Array
 var cuts: Array
 ## 辨識山頭用:[{name, x, y, z}]。
 var peaks: Array
+## 測繪到的崩壁範圍,只供地表著色:[{ring: [[x, z]], pale}]。
+var screes: Array
 ## 林線的高程(公尺);以上只有草坡、灌木與岩石。
 var treeline := TREELINE
 var strata := false   ## 岩壁是水平岩層
@@ -51,6 +53,7 @@ static func from_data(data: Dictionary) -> RouteNetwork:
 	route.buildings = data.get("buildings", [])
 	route.cuts = data.get("cuts", [])
 	route.peaks = data.get("peaks", [])
+	route.screes = data.get("screes", [])
 	route.treeline = data.get("treeline", TREELINE)
 	route.strata = data.get("strata", false)
 	for item: Dictionary in route.places:

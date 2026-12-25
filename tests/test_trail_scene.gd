@@ -345,13 +345,30 @@ func test_route_bar_hover_shows_name():
 
 
 func test_pause_and_leave():
-	assert_eq(hud.get_node("%LeaveButton").text, "暫存並回主選單")
+	assert_eq(hud.get_node("%LeaveButton").text, "儲存並回主選單")
 	_key(KEY_ESCAPE)
 	assert_true(get_tree().paused)
 	assert_true(hud.get_node("%PauseRows").visible)
 	hud.get_node("%ResumeButton").pressed.emit()
 	assert_false(get_tree().paused)
 	assert_false(hud.get_node("%PausePanel").visible)
+
+
+## 不必知道 Esc,畫面上就有儲存並離開的按鈕;存檔能接著走。
+func test_save_and_leave_button_is_on_screen():
+	var button: Button = hud.get_node("%ExitButton")
+	assert_true(button.is_visible_in_tree())
+	assert_eq(button.text, "儲存離開")
+	assert_true(hud.get_viewport().get_visible_rect().encloses(button.get_global_rect()))
+	assert_false(button.get_global_rect().intersects(hud.get_node("%RouteBar").get_global_rect()), "不壓到下方的路線條")
+	hud.leave_confirmed.disconnect(game._leave)
+	hud.leave_confirmed.connect(game.save_trip)
+	journey.distance = 1234.0
+	button.pressed.emit()
+	assert_almost_eq(TripSave.read("yushan")["trip"]["journey"]["distance"], 1234.0, 0.01)
+	TripSave.erase("yushan")
+	hud.leave_confirmed.disconnect(game.save_trip)
+	hud.leave_confirmed.connect(game._leave)
 
 
 func test_condition_hidden_until_tab_or_danger():

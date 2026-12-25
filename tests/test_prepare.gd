@@ -56,11 +56,23 @@ func test_saved_trip_is_offered_per_route():
 	TripSave.erase("yushan")
 
 
+## 路線比清單顯示的多時,開頁就看得到上次選的那一條。
+func test_chosen_route_is_in_view():
+	var last: String = Mountains.ids()[-1]
+	TripSetup._mountain = last
+	var other: Control = load("res://scenes/prepare.tscn").instantiate()
+	add_child_autofree(other)
+	await wait_process_frames(4)
+	var picker: RoutePicker = other.get_node("%RoutePicker")
+	assert_true(picker._scroll.get_global_rect().encloses(picker.button(last).get_global_rect()))
+	TripSetup._mountain = "yushan"
+
+
 func test_route_choice_is_remembered():
 	var settings := Quality.path
 	Quality.path = "user://test_prepare_settings.cfg"
 	var picker: RoutePicker = page.get_node("%RoutePicker")
-	assert_eq(picker.titles(), ["玉山主峰線", "奇萊南華", "奇萊主北", "大霸群峰"])
+	assert_eq(picker.titles(), ["玉山主峰線", "奇萊南華", "奇萊主北", "大霸群峰", "合歡群峰", "合歡北西峰", "嘉明湖", "南橫三星"])
 	assert_true(picker.button("yushan").button_pressed)
 	picker.button("qilai").button_pressed = true
 	picker.button("qilai").pressed.emit()

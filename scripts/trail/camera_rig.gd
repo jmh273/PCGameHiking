@@ -63,21 +63,24 @@ func follow(target: Vector3, facing: Vector3) -> void:
 	var ahead := facing.rotated(Vector3.UP, yaw)
 	if view == View.POV:
 		position = target + EYES
-		position.y = maxf(position.y, terrain.height_at(position.x, position.z) + CLEARANCE)
+		position.y = maxf(position.y, terrain.ground_below(position) + CLEARANCE)
 		var down := pitch + _fall(target, ahead * SLOPE_REACH) * SLOPE_LOOK
 		basis = Basis.looking_at(ahead * cos(down) - Vector3.UP * sin(down))
 		return
 	var focus := target + HEAD
 	var tilt := pitch
-	if view == View.FOLLOW:
+	var seen: View = View.FOLLOW if terrain.in_tunnel(target) else view   # 隧道裡沒有高處可看
+	if seen != view:
+		tilt = clampf(tilt, 0.0, PITCH[View.FOLLOW])
+	if view == View.FOLLOW and not terrain.in_tunnel(target, 8.0):
 		tilt = minf(pitch + _rise(target, -ahead * SLOPE_REACH) * SLOPE_LIFT, PITCH_LIMITS[view].y)
 	var offset := -ahead * cos(tilt) + Vector3.UP * sin(tilt)
-	var distance: float = DISTANCE[view]
+	var distance: float = DISTANCE[seen]
 	# 往外逐步檢查,遇到地形就抬高,角色才不會被山坡擋住。
 	var lift := 0.0
 	for i in range(1, 11):
 		var t := i / 10.0
 		var point := focus + offset * distance * t
-		lift = maxf(lift, (terrain.height_at(point.x, point.z) + CLEARANCE * t - point.y) / t)
+		lift = maxf(lift, (terrain.ground_below(point) + CLEARANCE * t - point.y) / t)
 	position = focus + offset * distance + Vector3.UP * lift
 	look_at(focus)

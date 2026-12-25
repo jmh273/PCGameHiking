@@ -1,11 +1,15 @@
 # 行山
 
-3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。隨附四條路線,也可以匯入其他路線:
+3D 台灣登山決策遊戲(Godot 4.7.2,Windows)。隨附八條路線,也可以匯入其他路線:
 
 - **玉山主峰線**:從塔塔加走到主峰並下山,有前峰、西峰(含山神祠)與北峰支線。
 - **奇萊南華**:屯原舊線已崩塌封閉,由雲天宮登山口進入,經天池山莊到奇萊南峰,有南華山與光被八表支線。
 - **奇萊主北**:由滑雪山莊旁的登山口經小奇萊、黑水塘、成功山屋上稜線,到奇萊主峰與北峰。北峰最後一段與崩溝要拉著繩子攀爬。
 - **大霸群峰**:由觀霧走大鹿林道東線到馬達拉溪登山口,經九九山莊到大霸尖山霸基,有加利山、伊澤山與小霸尖山支線,共四座百岳。大霸霸頂禁止攀登,遊戲中也上不去。
+- **合歡群峰**:沿台 14 甲串起合歡山主峰、東峰、石門山與南峰。
+- **合歡北西峰**:由台 14 甲旁的登山口上合歡北峰,經反射板與連續起伏的稜線到合歡西峰。
+- **嘉明湖**:由向陽森林遊樂區經向陽山屋、向陽大崩壁與避難山屋到嘉明湖,順登向陽山與三叉山。
+- **南橫三星**:沿台 20 線串起庫哈諾辛山、塔關山與關山嶺山。
 
 途中要顧體力、體溫、水分、熱量與高山症,也會遇到天氣變化;沿途的風光會附照片自動出現並收進登山日誌。
 
@@ -36,14 +40,14 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 
 ```powershell
 & C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd
-& C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd -- 25 qilai   # 奇萊南華,每種走法 25 局;奇萊主北改 qilai_north,大霸群峰改 daba
+& C:\tools\godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path . -s res://tools/simulate.gd -- 25 qilai   # 奇萊南華,每種走法 25 局;其他路線改成 data/ 底下的資料夾名稱
 ```
 
 ## 操作
 
 - 路線在行前準備或探索地圖上選,會記住上次的選擇。按「匯入路線」選路線檔(zip),或把檔案拖進視窗,就能加入新路線;匯入的路線可以移除,暫存與日誌會保留。按「檢查更新」會連上 GitHub,列出可以更新或下載的路線。
 - 主選單的「登山模式」從登山口出發,要顧裝備、狀態與天氣;「探索模式」在地圖上點軌跡的任何一點出發,只看風景,不消耗狀態也不計分;途中點下方的路線條,或按「地圖」(G)改到別的地點。離開後各路線會記住位置。
-- 登山模式回主選單或關閉遊戲時會自動暫存,每條路線各一份;在行前準備選該路線,按「繼續」接著走。
+- 登山模式走到一半可以按「儲存離開」回主選單,關閉遊戲時也會自動存檔,每條路線各一份;在行前準備選該路線,按「繼續」接著走。
 - 右側按鈕有掉頭、撤退、視角、看風景、穿脫外套與雨衣。
 - W/S 或上下鍵前進後退,A/D 或左右鍵轉身,放開就停下。有節奏地點前進鍵時,每一下算一步,點得越快走得越快(步頻顯示在左上角),接著按住就維持那個步頻。按住前進滿 5 秒後會自動前進,放開也繼續走,再按任一方向鍵就接手。
 - 「路線」(L)在場景中標出接下來要走的路,被山擋住的部分以淡色顯示。
@@ -91,15 +95,15 @@ cd mobile/android && ./gradlew testDebugUnitTest assembleDebug lintDebug
 
 ## 重新產生山區資料
 
-`data/yushan/`、`data/qilai/`、`data/qilai_north/` 與 `data/daba/` 由 `data/source/` 與內政部 DTM 產生,已放進 repo;只有修改路線、支線、路況、建物或修路面的參數時才需要重跑。需要 [uv](https://docs.astral.sh/uv/)。
+`data/` 底下的各路線由 `data/source/` 與內政部 DTM 產生,已放進 repo;只有修改路線、支線、路況、建物或修路面的參數時才需要重跑。需要 [uv](https://docs.astral.sh/uv/)。
 
 ```powershell
 uv run tools\build_mountain_data.py yushan
 uv run tools\build_mountain_data.py qilai
-uv run tools\build_mountain_data.py daba
+uv run tools\build_mountain_data.py daba        # 其他路線改用 data\ 底下的資料夾名稱
 ```
 
-第一次會下載南投縣 DTM(約 63 MB)到 `build\dtm` 並比對雜湊;奇萊南華另需花蓮縣 DTM(約 69 MB),大霸群峰用全台的不分幅檔(約 263 MB),以及補缺口用的 Copernicus DEM(約 37 MB)。`route.json` 含 OpenStreetMap 衍生資料(ODbL),把執行檔交給別人之前,要備妥這份資料的提供方式。
+第一次會下載南投縣 DTM(約 63 MB)到 `build\dtm` 並比對雜湊;奇萊南華另需花蓮縣 DTM(約 69 MB),其餘路線用全台的不分幅檔(約 263 MB),大霸群峰還有補缺口用的 Copernicus DEM(約 37 MB)。`route.json` 含 OpenStreetMap 衍生資料(ODbL),把執行檔交給別人之前,要備妥這份資料的提供方式。
 
 高程與公開 GPS 軌跡的比對在 `docs/<路線>-gps-check.md`。地形或景物有明顯變化的路段在 `data/source/<路線>.json` 標為 `unbroken`,走到時不略過。
 

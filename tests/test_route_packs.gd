@@ -48,7 +48,7 @@ func _make(change := Callable(), version := 1) -> String:
 	return path
 
 
-func test_every_route_can_be_packed(id: String = use_parameters(["yushan", "qilai", "daba", "qilai_north"])):
+func test_every_route_can_be_packed(id: String = use_parameters(["yushan", "qilai", "qilai_north", "daba", "hehuan", "hehuan_nw", "jiaming", "nanheng"])):
 	var path := folder.path_join(id + ".zip")
 	assert_eq(PACKER.pack("res://data/" + id, path), "")
 	var pack := RoutePack.open(path)
@@ -67,12 +67,12 @@ func test_imported_route_is_listed_and_removed():
 	assert_eq(found["error"], "")
 	assert_null(found["old"])
 	assert_true(Mountains.install(found["pack"]))
-	assert_eq(Mountains.ids(), ["yushan", "qilai", "qilai_north", "daba", "test_route"])
+	assert_eq(Mountains.ids(), ["yushan", "qilai", "qilai_north", "daba", "hehuan", "hehuan_nw", "jiaming", "nanheng", "test_route"])
 	assert_eq(Mountains.route("test_route").name, "測試路線")
 	assert_not_null(Mountains.terrain("test_route"))
 	assert_false(Mountains.remove("yushan"), "隨附的不能移除")
 	assert_true(Mountains.remove("test_route"))
-	assert_eq(Mountains.ids(), ["yushan", "qilai", "qilai_north", "daba"])
+	assert_eq(Mountains.ids(), ["yushan", "qilai", "qilai_north", "daba", "hehuan", "hehuan_nw", "jiaming", "nanheng"])
 
 
 func test_newer_import_replaces_bundled_and_older_does_not():
@@ -224,7 +224,7 @@ func test_pages_without_any_route():
 		assert_false(page.get_node("%RouteTools/Import").disabled)
 	_page("journal_page")
 	Mountains.refresh()
-	assert_eq(Mountains.ids().size(), 4)
+	assert_eq(Mountains.ids().size(), 8)
 
 
 func test_credits_include_imported_route():

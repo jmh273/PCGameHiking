@@ -30,7 +30,7 @@ func _names_from(line: String, km: float) -> Array:
 
 func test_every_sight_is_complete_and_on_its_line(mountain: String = use_parameters(Mountains.ids())):
 	_open(mountain)
-	assert_gt(sights.size(), {"yushan": 40, "qilai": 18, "daba": 20, "qilai_north": 18}[mountain])
+	assert_gt(sights.size(), {"yushan": 40, "qilai": 18, "daba": 20}.get(mountain, 18))
 	var ids := {}
 	var length := {}
 	for line: Dictionary in route.lines:
@@ -72,7 +72,7 @@ func test_described_peaks_are_really_visible(mountain: String = use_parameters(M
 				count += int(peak in _names_from(sight["line"], lerpf(sight["from"], sight["to"], t)))
 			assert_gt(count, 1, "%s 看不到 %s" % [sight["id"], peak])
 			checked += 1
-	assert_gt(checked, {"yushan": 8, "qilai": 0, "daba": 8, "qilai_north": 0}[mountain])
+	assert_gt(checked, {"yushan": 8, "qilai": 0, "daba": 8}.get(mountain, 0))
 
 
 func test_ridges_block_peaks():

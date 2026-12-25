@@ -91,6 +91,11 @@ func _ready() -> void:
 		expedition.restore(TripSetup.saved["trip"])
 	expedition.finished.connect(TripSave.erase.bind(route.id))
 	await get_tree().process_frame
+	for feature: Dictionary in route.features:
+		if feature["kind"] == "tunnel":
+			var bored := Journey.new(route, route.line_plan(feature["line"]))
+			for km: float in [feature["from"], feature["to"]]:
+				terrain.tunnel.append(bored.sample(bored._distance_of_km(km))["position"])
 	await %Terrain.build(terrain)
 	%Trail.build(journey, terrain, %Terrain.material)
 	await get_tree().process_frame
@@ -473,6 +478,9 @@ func _update_view(delta: float) -> void:
 	%Crowd.move(%Trail.trails[journey.line], _at, journey.clock, expedition.current_weather(), _camera.position, delta)
 	%Scenery.focus = _drone.position if _drone.flying else at
 	%Guide.follow(journey, _at)
+	%Weather.covered = _camera.terrain.in_tunnel(at) and not _drone.flying
+	if %Works.nanheng.cloud:
+		%Works.nanheng.cloud.visible = expedition.current_weather() == Weather.Kind.CLEAR
 	%Weather.show_weather(expedition.current_weather(), journey.clock, at, expedition.gear.has("headlamp"), delta)
 
 

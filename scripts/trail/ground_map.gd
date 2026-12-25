@@ -20,13 +20,13 @@ func _init(terrain: TerrainData) -> void:
 	_values.resize(columns * rows * 3)
 
 
-## up、down:裸露坡面在步道上方與下方的水平長度(公尺)。
-func add_slide(trail: Journey, terrain: TerrainData, from: float, to: float, up: float, down: float, pale := false) -> void:
+## up、down:裸露坡面在步道上方與下方的水平長度(公尺)。side 不為 0 時只崩在那一側(1 右、-1 左),步道留在草坡上。
+func add_slide(trail: Journey, terrain: TerrainData, from: float, to: float, up: float, down: float, pale := false, side := 0.0) -> void:
 	var edge := FastNoiseLite.new()
 	edge.frequency = 0.02
 	for i in ceili((to - from) / 3.0) + 1:
 		var at := minf(from + i * 3.0, to)
-		var start: Vector3 = trail.sample(at)["position"]
+		var start := TrailView.beside(trail, at, side * 14.0)
 		var ragged := 0.85 + edge.get_noise_1d(at) * 0.5
 		# 兩端收窄,像一道往上往下都尖的崩溝。
 		ragged *= lerpf(0.35, 1.0, smoothstep(0.0, 0.25, minf(at - from, to - at) / (to - from)))
@@ -40,6 +40,24 @@ func add_skirt(ring: Array, center: Vector2, wide: float) -> void:
 		var edge := Vector2(point[0], point[1])
 		for i in int(wide / 8.0) + 1:
 			_paint(edge + (edge - center).normalized() * i * 8.0, BARE)
+
+
+## 測繪到的崩壁範圍,邊緣略為參差。
+func add_area(ring: Array, pale := false) -> void:
+	var outline := PackedVector2Array(ring.map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
+	var box := Rect2(outline[0], Vector2.ZERO)
+	for point in outline:
+		box = box.expand(point)
+	var edge := FastNoiseLite.new()
+	edge.frequency = 0.03
+	for row in range(maxi(ceili(box.position.y / CELL), 0), mini(floori(box.end.y / CELL), rows - 1) + 1):
+		for column in range(maxi(ceili(box.position.x / CELL), 0), mini(floori(box.end.x / CELL), columns - 1) + 1):
+			var here := Vector2(column, row) * CELL
+			if Geometry2D.is_point_in_polygon(here + Vector2(edge.get_noise_2dv(here), edge.get_noise_2d(here.y, here.x)) * 14.0, outline):
+				var index := (row * columns + column) * 3
+				_values[index + BARE] = 255
+				if pale:
+					_values[index + PALE] = 255
 
 
 ## 灌叢長在稜線兩側,因此左右各往下追一次。

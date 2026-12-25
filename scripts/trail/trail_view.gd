@@ -10,7 +10,9 @@ const PIECE := 60
 const ACROSS := [-1.5, -0.55, -0.2, 0.2, 0.55, 1.5]
 ## 林道比步道寬,每側多出的公尺數;路面橫斷面整個放寬。
 const ROAD_EXTRA := 1.5
-const ROUGH := {"road": 2.0, "forest": 0.0, "grass": 0.0, "rubble": 0.55, "scree": 1.0, "rock": 1.0}
+## 路面種類 → 每側比步道多出的公尺數。柏油(asphalt)與水泥路另外鋪上自己的路面(TrailWorks),公路(highway)由地形的著色器畫。
+const PAVED := {"road": ROAD_EXTRA, "asphalt": 2.3, "concrete": 0.9, "highway": ROAD_EXTRA}
+const ROUGH := {"road": 2.0, "highway": 3.0, "forest": 0.0, "grass": 0.0, "rubble": 0.55, "scree": 1.0, "rock": 1.0}
 const SIGN_FONT_SIZE := 48
 const SIGN_PIXEL := 0.0044
 const BOULDER := [Vector2(-0.50, 0.0), Vector2(-0.52, 0.36), Vector2(-0.38, 0.70), Vector2(-0.12, 0.90), Vector2(0.20, 0.94), Vector2(0.42, 0.72), Vector2(0.50, 0.30), Vector2(0.44, 0.0)]
@@ -41,7 +43,7 @@ func build(trip: Journey, data: TerrainData, ground: Material) -> void:
 	for line: Dictionary in journey.route.lines:
 		trails[line["id"]] = Journey.new(journey.route, journey.route.line_plan(line["id"]))
 		var trail: Journey = trails[line["id"]]
-		_spans[trail.line] = journey.route.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "suspension" and f["line"] == trail.line) \
+		_spans[trail.line] = journey.route.features.filter(func(f: Dictionary) -> bool: return f["kind"] in ["suspension", "steel_bridge"] and f["line"] == trail.line) \
 				.map(func(f: Dictionary) -> Vector2: return Vector2(trail._distance_of_km(f["from"]), trail._distance_of_km(f["to"])))
 		_walls[trail.line] = []
 		for feature: Dictionary in journey.route.features:
@@ -56,6 +58,8 @@ func build(trip: Journey, data: TerrainData, ground: Material) -> void:
 			_build_sign(place, distance)
 		if place.has("height"):
 			_build_peak(place, trail)
+		elif journey.route.buildings.any(func(b: Dictionary) -> bool: return b["at"] == place["id"] and b.get("named", false)):
+			pass   # 建物上就寫著地名
 		elif not place["fork"] and not journey.route.buildings.any(func(b: Dictionary) -> bool: return b["at"] == place["id"] and b["kind"] == "plaza"):   # 廣場的石碑就寫著地名
 			_build_board(place["name"], beside(trail, distance, 1.35 + extra_width(trail, distance)), direction(trail, distance))
 	for trail: Journey in trails.values():
@@ -67,7 +71,9 @@ func path_points(step: float) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	for trail: Journey in trails.values():
 		for i in int(trail.total_length / step):
-			points.append(trail.sample(i * step)["position"])
+			var point: Vector3 = trail.sample(i * step)["position"]
+			if not terrain.in_tunnel(point, -4.0):   # 隧道上方的山照常長樹
+				points.append(point)
 	return points
 
 
@@ -79,13 +85,13 @@ func roughness() -> Dictionary:
 			var here := trail.sample(i * 2.0)
 			var at: Vector3 = here["position"]
 			var surface := journey.route.surface_at(trail.line, here["km"])
-			result[Vector2i(floori(at.x / 4.0), floori(at.z / 4.0))] = 0.2 if surface == "road" else 0.25 + 0.75 * ROUGH.get(surface, 0.0)
+			result[Vector2i(floori(at.x / 4.0), floori(at.z / 4.0))] = 0.0 if surface in ["highway", "asphalt", "concrete"] else 0.2 if PAVED.has(surface) else 0.25 + 0.75 * ROUGH.get(surface, 0.0)
 	return result
 
 
 ## 路面比步道多出的半寬(公尺)。
 static func extra_width(trail: Journey, distance: float) -> float:
-	return ROAD_EXTRA if trail.route.surface_at(trail.line, trail.sample(distance)["km"]) == "road" else 0.0
+	return PAVED.get(trail.route.surface_at(trail.line, trail.sample(distance)["km"]), 0.0)
 
 
 ## 4 m 格 → 林道多出的半寬,供植被讓開。
@@ -157,6 +163,8 @@ func _build_path(trail: Journey, ground: Material) -> void:
 			else:
 				point.y += _bumps.get_noise_2d(point.x * 3.0, point.z * 3.0) * lerpf(0.05, 0.12, minf(rough, 1.0) if rough < 1.5 else 0.3) - 0.02
 			point.y -= 0.6 * climbing(trail, distance)   # 岩壁有自己的岩面
+			if wide > 1.0 and journey.route.surface_at(trail.line, here["km"]) in ["asphalt", "concrete"]:   # 柏油與水泥鋪在上面
+				point.y -= 0.12
 			row.append(point)
 		if i > 0 and not _on_suspension(trail, distance):   # 吊橋下是空的
 			for k in last:
@@ -226,15 +234,27 @@ func _build_board(text: String, base: Vector3, way: Vector3) -> void:
 
 ## 山頂石碑。
 func _build_peak(place: Dictionary, trail: Journey) -> void:
-	var distance := trail.total_length
+	var distance: float = trail.place_distances()[place["id"]]
 	var way := direction(trail, distance)
 	var base: Vector3 = trail.sample(distance)["position"] + way * 1.5
+	if place.get("slant_frame", false):
+		if distance < trail.total_length - 0.5:   # 步道由山頂旁經過,牌子立在路旁、面向步道
+			way = way.cross(Vector3.UP)
+			base = trail.sample(distance)["position"] + way * 1.9
+		_build_slant_frame(place, Basis.looking_at(way), base + way * 0.6)
+		return
 	if journey.route.has_choice(place["id"]):   # 山頂還有路往前走時,石碑立在路旁
 		base = beside(trail, distance, -1.7)
-	if place.get("trig", false):
+	if place.get("trig", false) and not place.get("green", false):
 		_build_trig(place, Basis.looking_at(way), base - way * 0.3)
 		return
+	if place.get("plate", false):
+		_build_plate(place, Basis.looking_at(way), base)
+		return
 	if place.has("english"):
+		if place.get("green", false):
+			_build_green_frame(place, Basis.looking_at(way), base + way * 0.6)
+			return
 		_build_name_frame(place, Basis.looking_at(way), base + way * 0.6)
 		return
 	if place.get("boulder", false):
@@ -273,6 +293,107 @@ func _build_name_frame(place: Dictionary, facing: Basis, base: Vector3) -> void:
 	label.modulate = Color(0.04, 0.04, 0.04)
 	label.outline_size = 0
 	label.transform = Transform3D(facing, base + facing * Vector3(0, 0.66, 0.075))
+	label.add_to_group("peaks")
+	add_child(label)
+
+
+## 合歡群峰的山頂牌:往後斜的墨綠木框,橫條之間釘著銀色金屬牌;三角點在牌子前面一側。
+func _build_slant_frame(place: Dictionary, facing: Basis, base: Vector3) -> void:
+	base.y = terrain.height_at(base.x, base.z)
+	var green := Color(0.045, 0.19, 0.14)
+	var lean := Transform3D(facing * Basis(Vector3.RIGHT, -0.36), base)
+	var parts := [[Vector3(0.12, 1.75, 0.09), Vector3(-0.66, 0.47, 0)], [Vector3(0.12, 1.75, 0.09), Vector3(0.66, 0.47, 0)], [Vector3(1.5, 0.14, 0.13), Vector3(0, 1.33, 0)]]
+	for i in 6:
+		parts.append([Vector3(1.24, 0.055, 0.04), Vector3(0, 0.28 + i * 0.165, 0)])
+	for part: Array in parts:
+		var beam := BoxMesh.new()
+		beam.size = part[0]
+		_add_mesh(beam, green, lean * Transform3D(Basis.IDENTITY, part[1]))
+	var plate := BoxMesh.new()
+	plate.size = Vector3(0.80, 0.46, 0.012)
+	_add_mesh(plate, Color(0.74, 0.77, 0.80), lean * Transform3D(Basis.IDENTITY, Vector3(0, 0.86, 0.045)))
+	var label := _label("%s\n%s\n%dM" % [place["name"], place["english"], place["height"]], 30, 0.0036)
+	label.modulate = Color(0.05, 0.06, 0.10)
+	label.outline_size = 0
+	label.transform = lean * Transform3D(Basis.IDENTITY, Vector3(0, 0.86, 0.056))
+	label.add_to_group("peaks")
+	add_child(label)
+	for i in 9:   # 框腳壓著石片
+		var rock := _add_mesh(TrailWorks.shard(70 + i, 0.2, 0.07, 0.3), Color.WHITE, Transform3D(facing * Basis(Vector3.UP, i * 1.3), base + facing * Vector3(-0.56 + i * 0.14, 0.06 + 0.1 * (i % 2), 0.02)))
+		rock.material_override = TrailWorks.stone_material(Color(0.58, 0.67, 0.78), 1.2)
+	var trig := base + facing * Vector3(1.35, 0, 1.0)
+	trig.y = terrain.height_at(trig.x, trig.z)
+	var stone := BoxMesh.new()
+	stone.size = Vector3(0.18, 0.9, 0.18)
+	_add_mesh(stone, Color(0.60, 0.59, 0.55), Transform3D(facing, trig - Vector3.UP * 0.07))
+
+
+## 向陽山、三叉山與嘉明湖:白色鐵牌釘在白桿上,牌子下緣畫著山形,旁邊是三角點基石。
+func _build_plate(place: Dictionary, facing: Basis, base: Vector3) -> void:
+	base.y = terrain.height_at(base.x, base.z)
+	var white := Color(0.72, 0.73, 0.71)
+	var post := BoxMesh.new()
+	post.size = Vector3(0.07, 1.5, 0.05)
+	_add_mesh(post, white, Transform3D(facing, base + Vector3.UP * 0.35))
+	var plate := BoxMesh.new()
+	plate.size = Vector3(0.86, 0.62, 0.02)
+	_add_mesh(plate, white, Transform3D(facing, base + facing * Vector3(0, 1.12, 0.04)))
+	for part: Array in [[Vector3(0.60, 0.10, 0.02), Vector3(0.1, 0.87, 0.045), 0.0], [Vector3(0.30, 0.09, 0.02), Vector3(-0.12, 0.90, 0.045), 0.25], [Vector3(0.34, 0.09, 0.02), Vector3(0.24, 0.91, 0.045), -0.22]]:
+		var ridge := BoxMesh.new()
+		ridge.size = part[0]
+		_add_mesh(ridge, Color(0.05, 0.055, 0.05), Transform3D(facing * Basis(Vector3.BACK, part[2]), base + facing * part[1]))
+	var label := _label("%s\n%s\n%dm" % [place["name"], place["english"], place["height"]], 30, 0.0046)
+	label.modulate = Color(0.04, 0.04, 0.04)
+	label.outline_size = 0
+	label.line_spacing = -8.0
+	label.transform = Transform3D(facing, base + facing * Vector3(0, 1.17, 0.06))
+	label.add_to_group("peaks")
+	add_child(label)
+	var stones := [[Vector3(0.2, 0.75, 0.2), Vector3(-0.95, 0.25, 0.1)], [Vector3(0.36, 0.2, 0.36), Vector3(-0.95, 0.04, 0.1)]] if place.get("peak", false) else []
+	for part: Array in stones:
+		var block := BoxMesh.new()
+		block.size = part[0]
+		_add_mesh(block, Color(0.46, 0.46, 0.43), Transform3D(facing, base + facing * part[1]))
+	for i in 9:   # 牌子腳下堆著石頭
+		var turn := TAU * i / 9.0
+		var spot := base + Vector3(cos(turn), 0, sin(turn)) * (0.42 + 0.22 * (i % 3))
+		spot.y = terrain.height_at(spot.x, spot.z) + 0.04
+		var rock := _add_mesh(TrailWorks.shard(200 + i, 0.2, 0.1, 0.42), Color.WHITE, Transform3D(Basis(Vector3.UP, turn * 1.7).rotated(Vector3.RIGHT, 0.2), spot))
+		rock.material_override = TrailWorks.stone_material(TrailWorks.SLATE, 1.2)
+
+
+## 合歡山主峰的山頂:直立的墨綠寬木框,中間橫條上釘著白牌,前面一排方石。
+func _build_green_frame(place: Dictionary, facing: Basis, base: Vector3) -> void:
+	base.y = terrain.height_at(base.x, base.z)
+	var paint := Color(0.03, 0.12, 0.115)
+	var parts := [[Vector3(1.62, 0.17, 0.13), Vector3(0, 1.10, 0)]]
+	for side: float in [-1.0, 1.0]:
+		parts.append([Vector3(0.18, 1.5, 0.13), Vector3(side * 0.74, 0.42, 0)])
+	for i in 7:
+		parts.append([Vector3(1.36, 0.06, 0.05), Vector3(0, 0.24 + i * 0.125, -0.01)])
+	for part: Array in parts:
+		var beam := BoxMesh.new()
+		beam.size = part[0]
+		_add_mesh(beam, paint, Transform3D(facing, base + facing * part[1]))
+	var board := BoxMesh.new()
+	board.size = Vector3(0.96, 0.56, 0.03)
+	_add_mesh(board, Color(0.72, 0.74, 0.74), Transform3D(facing, base + facing * Vector3(0, 0.62, 0.05)))
+	for i in 7:   # 前面一排方石
+		var block := BoxMesh.new()
+		block.size = Vector3(0.27, 0.34, 0.27)
+		var at := base + facing * Vector3(-0.87 + i * 0.29, 0, 0.62)
+		at.y = terrain.height_at(at.x, at.z) + 0.06
+		_add_mesh(block, Color(0.47, 0.43, 0.36), Transform3D(facing, at))
+	if place.get("trig", false):
+		var stone := BoxMesh.new()
+		stone.size = Vector3(0.18, 0.7, 0.18)
+		var at := base + facing * Vector3(1.7, 0, 0.3)
+		at.y = terrain.height_at(at.x, at.z)
+		_add_mesh(stone, Color(0.55, 0.53, 0.47), Transform3D(facing, at + Vector3.UP * 0.02))
+	var label := _label("%s\n%s\n%dM" % [place["name"], place["english"], place["height"]], 28, 0.0046)
+	label.modulate = Color(0.04, 0.04, 0.04)
+	label.outline_size = 0
+	label.transform = Transform3D(facing, base + facing * Vector3(0, 0.62, 0.075))
 	label.add_to_group("peaks")
 	add_child(label)
 
@@ -345,7 +466,7 @@ static func standing_stone(outline: Array, half: float, middle: float) -> Mesh:
 func _build_sign(place: Dictionary, distance: float) -> void:
 	var trail: Journey = trails[RouteNetwork.line_of(place)]
 	var forward := direction(trail, distance)
-	var base := beside(trail, distance, 1.35)
+	var base := beside(trail, distance, 1.35 + extra_width(trail, distance))
 	var lines := sign_lines(place, forward)
 	var font := ThemeDB.get_project_theme().default_font
 	var pitch := font.get_height(SIGN_FONT_SIZE) * SIGN_PIXEL

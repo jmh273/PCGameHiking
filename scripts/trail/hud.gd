@@ -74,7 +74,9 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	%TurnButton.pressed.connect(turn_around)
 	%ResumeButton.pressed.connect(pause.bind(false))
 	%LeaveButton.pressed.connect(leave_confirmed.emit)
-	%LeaveButton.text = "回主選單" if trip.exploring else "暫存並回主選單"
+	%LeaveButton.text = "回主選單" if trip.exploring else "儲存並回主選單"
+	%ExitButton.pressed.connect(leave_confirmed.emit)
+	%ExitButton.text = "回主選單" if trip.exploring else "儲存離開"
 	%JacketButton.toggled.connect(_wear.bind("jacket"))
 	%RaincoatButton.toggled.connect(_wear.bind("raincoat"))
 	%SleepButton.pressed.connect(_sleep.bind(false))

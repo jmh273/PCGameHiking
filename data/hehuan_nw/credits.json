@@ -1,0 +1,300 @@
+[
+  {
+    "name": "2026年版全臺灣20公尺網格數值地形模型DTM資料",
+    "author": "內政部,2026年",
+    "source": "https://data.gov.tw/dataset/178729",
+    "license": "政府資料開放授權條款-第1版(https://data.gov.tw/license)",
+    "files": [
+      "data/hehuan_nw/terrain.bin"
+    ]
+  },
+  {
+    "name": "步道與地標",
+    "author": "© OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0(https://www.openstreetmap.org/copyright)",
+    "files": [
+      "data/hehuan_nw/route.json",
+      "data/source/hehuan_nw-osm.json"
+    ]
+  },
+  {
+    "name": "合歡北西峰里程與路段時間",
+    "author": "參考笨鳥慢飛、Ting's 旅行部落格等公開紀錄",
+    "source": "https://www.birdandgua.net/2022/02/%E5%90%88%E6%AD%A1%E8%A5%BF%E5%B3%B0%E5%96%AE%E6%94%BB%E8%A8%98%E4%B9%8B%E4%B8%80/",
+    "license": "僅引用事實數值",
+    "files": [
+      "data/source/hehuan_nw.json"
+    ]
+  },
+  {
+    "name": "合歡山峰登山口",
+    "author": "Joe111xx",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%90%88%E6%AD%A1%E5%B1%B1%E5%B3%B0%E7%99%BB%E5%B1%B1%E5%8F%A3.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_gate.jpg"
+    ]
+  },
+  {
+    "name": "Rhododendron rubropilosum Hayata in Hehuan Mount DSC 2480-2",
+    "author": "潘麗峰",
+    "source": "https://commons.wikimedia.org/wiki/File:Rhododendron_rubropilosum_Hayata_in_Hehuan_Mount_DSC_2480-2.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_azalea.jpg"
+    ]
+  },
+  {
+    "name": "Dawn view of Hehuan North Peak, looking west-southwest from the roadside on Taiwan Provincial Highway 8 near at approximately km marker 118.65 on 4 December 2021",
+    "author": "Kai3952",
+    "source": "https://commons.wikimedia.org/wiki/File:Dawn_view_of_Hehuan_North_Peak,_looking_west-southwest_from_the_roadside_on_Taiwan_Provincial_Highway_8_near_at_approximately_km_marker_118.65_on_4_December_2021.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_sunrise.jpg"
+    ]
+  },
+  {
+    "name": "The Valley",
+    "author": "CHONG HSI CHE",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Valley.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_ridge.jpg"
+    ]
+  },
+  {
+    "name": "Single-seed Juniper",
+    "author": "CHONG HSI CHE",
+    "source": "https://commons.wikimedia.org/wiki/File:Single-seed_Juniper.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_juniper.jpg"
+    ]
+  },
+  {
+    "name": "Carpodacus formosanus(iNaturalist 131292731)",
+    "author": "Jacy Chen",
+    "source": "https://www.inaturalist.org/photos/131292731",
+    "license": "CC BY 4.0(https://creativecommons.org/licenses/by/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_rosefinch.jpg"
+    ]
+  },
+  {
+    "name": "The Tree Line",
+    "author": "CHONG HSI CHE",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Tree_Line.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_plateau.jpg"
+    ]
+  },
+  {
+    "name": "Taroko Hill22",
+    "author": "IsaacHuang",
+    "source": "https://commons.wikimedia.org/wiki/File:Taroko_Hill22.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_reflector.jpg"
+    ]
+  },
+  {
+    "name": "Taroko Hill23",
+    "author": "IsaacHuang",
+    "source": "https://commons.wikimedia.org/wiki/File:Taroko_Hill23.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_screen.jpg"
+    ]
+  },
+  {
+    "name": "合歡北峰火燒雲",
+    "author": "HighhandHung",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%90%88%E6%AD%A1%E5%8C%97%E5%B3%B0%E7%81%AB%E7%87%92%E9%9B%B2.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_fire_cloud.jpg"
+    ]
+  },
+  {
+    "name": "Campsite near Hehuan North Peak",
+    "author": "Moran Tsai",
+    "source": "https://commons.wikimedia.org/wiki/File:Campsite_near_Hehuan_North_Peak.jpg",
+    "license": "CC0(http://creativecommons.org/publicdomain/zero/1.0/deed.en)",
+    "files": [
+      "data/hehuan_nw/photos/hw_creek_camp.jpg"
+    ]
+  },
+  {
+    "name": "View south from Hehuan North Peak",
+    "author": "Moran Tsai",
+    "source": "https://commons.wikimedia.org/wiki/File:View_south_from_Hehuan_North_Peak.jpg",
+    "license": "CC0(http://creativecommons.org/publicdomain/zero/1.0/deed.en)",
+    "files": [
+      "data/hehuan_nw/photos/hw_north_top.jpg"
+    ]
+  },
+  {
+    "name": "合歡北峰一景",
+    "author": "HighhandHung",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%90%88%E6%AD%A1%E5%8C%97%E5%B3%B0%E4%B8%80%E6%99%AF.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_warning.jpg"
+    ]
+  },
+  {
+    "name": "Garrulax morrisonianus in Hehuan Mount DSC 4634-1",
+    "author": "潘麗峰",
+    "source": "https://commons.wikimedia.org/wiki/File:Garrulax_morrisonianus_in_Hehuan_Mount_DSC_4634-1.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_laughing.jpg"
+    ]
+  },
+  {
+    "name": "Rhododendron pseudochrysanthum(iNaturalist 315760845)",
+    "author": "葉子(leaf0605)",
+    "source": "https://www.inaturalist.org/photos/315760845",
+    "license": "CC0 1.0(https://creativecommons.org/publicdomain/zero/1.0/)",
+    "files": [
+      "data/hehuan_nw/photos/hw_scarp.jpg"
+    ]
+  },
+  {
+    "name": "Abies kawakamii(iNaturalist 156415043)",
+    "author": "Licheng Shih",
+    "source": "https://www.inaturalist.org/photos/156415043",
+    "license": "CC BY 4.0(https://creativecommons.org/licenses/by/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_fir.jpg"
+    ]
+  },
+  {
+    "name": "Gentiana arisanensis(iNaturalist 305077434)",
+    "author": "jengru",
+    "source": "https://www.inaturalist.org/photos/305077434",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_gentian.jpg"
+    ]
+  },
+  {
+    "name": "Plants on the Cliff of Hehuanshan",
+    "author": "CHONG HSI CHE",
+    "source": "https://commons.wikimedia.org/wiki/File:Plants_on_the_Cliff_of_Hehuanshan.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_strata.jpg"
+    ]
+  },
+  {
+    "name": "南投縣 合歡山主峰 - panoramio (2)",
+    "author": "Chi-Hung Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%8D%97%E6%8A%95%E7%B8%A3_%E5%90%88%E6%AD%A1%E5%B1%B1%E4%B8%BB%E5%B3%B0_-_panoramio_(2).jpg",
+    "license": "CC BY-SA 3.0(https://creativecommons.org/licenses/by-sa/3.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_great_king.jpg"
+    ]
+  },
+  {
+    "name": "Yushania niitakayamensis near Yuanfeng, Taiwan",
+    "author": "石川 Shihchuan",
+    "source": "https://commons.wikimedia.org/wiki/File:Yushania_niitakayamensis_near_Yuanfeng,_Taiwan.jpg",
+    "license": "CC BY-SA 2.0(https://creativecommons.org/licenses/by-sa/2.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_bamboo.jpg"
+    ]
+  },
+  {
+    "name": "Taiwan Central Cross Island Highway 43",
+    "author": "Zairon",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_Central_Cross_Island_Highway_43.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_saddle.jpg"
+    ]
+  },
+  {
+    "name": "Tsuga formosana(iNaturalist 457683380)",
+    "author": "曾昱承 Yu-Cheng Zeng",
+    "source": "https://www.inaturalist.org/photos/457683380",
+    "license": "CC BY 4.0(https://creativecommons.org/licenses/by/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_hemlock.jpg"
+    ]
+  },
+  {
+    "name": "View from the North Peak",
+    "author": "CHONG HSI CHE",
+    "source": "https://commons.wikimedia.org/wiki/File:View_from_the_North_Peak.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_snow_range.jpg"
+    ]
+  },
+  {
+    "name": "546, Taiwan, 南投縣仁愛鄉大同村 - panoramio (67)",
+    "author": "牛糞",
+    "source": "https://commons.wikimedia.org/wiki/File:546,_Taiwan,_%E5%8D%97%E6%8A%95%E7%B8%A3%E4%BB%81%E6%84%9B%E9%84%89%E5%A4%A7%E5%90%8C%E6%9D%91_-_panoramio_(67).jpg",
+    "license": "CC BY-SA 3.0(https://creativecommons.org/licenses/by-sa/3.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_pond_camp.jpg"
+    ]
+  },
+  {
+    "name": "Hehuan North Peak retouched",
+    "author": "bactizzy",
+    "source": "https://commons.wikimedia.org/wiki/File:Hehuan_North_Peak_retouched.jpg",
+    "license": "CC BY-SA 2.0(https://creativecommons.org/licenses/by-sa/2.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_look_back.jpg"
+    ]
+  },
+  {
+    "name": "Taiwan Central Cross Island Highway 42",
+    "author": "Zairon",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_Central_Cross_Island_Highway_42.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_bird_mountain.jpg"
+    ]
+  },
+  {
+    "name": "Hehuan West Peak and Baigu Massif",
+    "author": "Tiouraren (Y.-C. Tsai)",
+    "source": "https://commons.wikimedia.org/wiki/File:Hehuan_West_Peak_and_Baigu_Massif.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_fork.jpg"
+    ]
+  },
+  {
+    "name": "Taiwan Central Cross Island Highway 45",
+    "author": "Zairon",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_Central_Cross_Island_Highway_45.jpg",
+    "license": "CC BY-SA 4.0(https://creativecommons.org/licenses/by-sa/4.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_ropes.jpg"
+    ]
+  },
+  {
+    "name": "Tianchi in fog",
+    "author": "中岑 范姜",
+    "source": "https://commons.wikimedia.org/wiki/File:Tianchi_in_fog.jpg",
+    "license": "CC BY-SA 2.0(https://creativecommons.org/licenses/by-sa/2.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_black_pond.jpg"
+    ]
+  },
+  {
+    "name": "合歡西峰 Hehuan West Peak 3145M",
+    "author": "克里斯.李",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%90%88%E6%AD%A1%E8%A5%BF%E5%B3%B0_Hehuan_West_Peak_3145M.jpg",
+    "license": "CC BY 2.0(https://creativecommons.org/licenses/by/2.0)",
+    "files": [
+      "data/hehuan_nw/photos/hw_west_top.jpg"
+    ]
+  }
+]

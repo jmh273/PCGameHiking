@@ -11,6 +11,14 @@ var heights: PackedFloat32Array
 var fine_cells := {}
 var fine_heights: PackedFloat32Array
 
+## 隧道拱頂離路面的高度,以及裁掉山體的半寬(公尺)。
+const CROWN := 4.9
+const BORE := 3.15
+## 洞口的山坡是 4 公尺一格的斜面,裁到洞口外這麼多公尺才不會擋住洞口。
+const MOUTH := 4.2
+## 穿過山體的隧道兩端的路面位置;沒有隧道時為空的。一條路線最多一座。
+var tunnel := PackedVector3Array()
+
 
 static func load_file(path: String) -> TerrainData:
 	return from_bytes(FileAccess.get_file_as_bytes(path))
@@ -74,6 +82,29 @@ func height_at(x: float, z: float) -> float:
 	v = minf(v * subdivisions, subdivisions - 0.001)
 	var start: int = fine_cells[key] + int(v) * (subdivisions + 1) + int(u)
 	return _blend(fine_heights, start, subdivisions + 1, u - int(u), v - int(v))
+
+
+## 這一點在隧道裡(margin 為超出兩端的公尺數)。
+func in_tunnel(point: Vector3, margin := 0.0) -> bool:
+	return point.y < _tunnel_floor(point, margin) + CROWN
+
+
+## 所在位置的隧道路面高程;不在隧道的範圍時為 -INF。
+func _tunnel_floor(point: Vector3, margin: float) -> float:
+	if tunnel.size() < 2:
+		return -INF
+	var a := Vector2(tunnel[0].x, tunnel[0].z)
+	var way := Vector2(tunnel[1].x, tunnel[1].z) - a
+	var here := Vector2(point.x, point.z) - a
+	var along := here.dot(way.normalized())
+	if along < -margin or along > way.length() + margin or absf(here.cross(way.normalized())) > BORE:
+		return -INF
+	return lerpf(tunnel[0].y, tunnel[1].y, clampf(along / way.length(), 0.0, 1.0))
+
+
+## 鏡頭要高過的地面:在隧道裡是路面,其他地方同 height_at。
+func ground_below(point: Vector3) -> float:
+	return _tunnel_floor(point, MOUTH) if in_tunnel(point, MOUTH) else height_at(point.x, point.z)
 
 
 ## 與畫面網格相同的三角形內插(對角線由西北到東南)。

@@ -206,7 +206,7 @@ func detours() -> Array:
 		if not branch["open"] or branch["line"] == journey.line or absf(places.get(branch["at"], -INF) - journey.distance) > DETOUR_RANGE:
 			continue
 		var target := journey.route.end_of(journey.route.line_plan(branch["line"])[-1])
-		if journey.going_to != target:
+		if journey.going_to != target and target != branch["at"]:   # 山頂的岔路是下山的另一條路,不是支線
 			var cost := journey.cost_to(target)
 			result.append({"place": journey.route.place(target), "km": cost["km"], "minutes": cost["minutes"] * journey.slowdown})
 	return result

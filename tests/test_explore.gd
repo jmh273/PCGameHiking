@@ -70,7 +70,7 @@ func test_route_is_locked_during_a_trip():
 	inside.inside = true
 	add_child_autofree(inside)
 	var picker: RoutePicker = inside.get_node("%RoutePicker")
-	assert_eq(picker.titles().size(), 4)
+	assert_eq(picker.titles().size(), 8)
 	assert_true(picker._buttons.values().all(func(b: Button) -> bool: return b.disabled))
 	assert_true(picker.owner.get_node("%RouteTools/Import").disabled)
 
@@ -129,6 +129,7 @@ func test_explore_scene_starts_there_and_never_ends():
 	assert_false(hud.get_node("%Summary").visible)
 	hud.leave_confirmed.disconnect(game._leave)
 	watch_signals(hud)
+	assert_eq(hud.get_node("%ExitButton").text, "回主選單")
 	hud.get_node("%LeaveButton").pressed.emit()
 	assert_signal_emitted(hud, "leave_confirmed", "不必確認")
 	game.queue_free()

@@ -46,6 +46,13 @@ func _ready() -> void:
 	add_child(_updates)
 	get_window().files_dropped.connect(import_files)
 	_fill()
+	get_tree().process_frame.connect(_show_chosen, CONNECT_ONE_SHOT)   # 版面排好才知道位置
+
+
+## 路線多時,開頁先捲到選中的那一條。
+func _show_chosen() -> void:
+	if is_inside_tree() and _buttons.has(TripSetup.mountain):
+		_scroll.ensure_control_visible(_buttons[TripSetup.mountain])
 
 
 func _make_button(text: String) -> Button:
@@ -238,7 +245,7 @@ func _ask_remove(id: String) -> void:
 	if kept:
 		_say("把「%s」換回遊戲隨附的第 %d 版?" % [Mountains.title(id), kept.version], "還原", _remove.bind(id))
 	else:
-		_say("移除「%s」?暫存與日誌會保留。" % Mountains.title(id), "移除", _remove.bind(id))
+		_say("移除「%s」?存檔與日誌會保留。" % Mountains.title(id), "移除", _remove.bind(id))
 
 
 func _remove(id: String) -> void:

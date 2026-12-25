@@ -94,6 +94,12 @@ func _prepare_material() -> void:
 	material.set_shader_parameter("noise_map", noise)
 	material.set_shader_parameter("slope_map", _slope_map())
 	material.set_shader_parameter("map_size", Vector2(data.columns, data.rows))
+	if data.tunnel.size() >= 2:
+		material.set_shader_parameter("tunnel_from", data.tunnel[0])
+		material.set_shader_parameter("tunnel_to", data.tunnel[1])
+		material.set_shader_parameter("tunnel_half", TerrainData.BORE)
+		material.set_shader_parameter("tunnel_crown", TerrainData.CROWN)
+		material.set_shader_parameter("tunnel_mouth", TerrainData.MOUTH)
 
 
 ## 每個高程點的法線,畫面上內插後就不會看到一片片三角面。

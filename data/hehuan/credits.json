@@ -1,0 +1,300 @@
+[
+  {
+    "name": "2026年版全臺灣20公尺網格數值地形模型DTM資料",
+    "author": "內政部,2026年",
+    "source": "https://data.gov.tw/dataset/178729",
+    "license": "政府資料開放授權條款-第1版(https://data.gov.tw/license)",
+    "files": [
+      "data/hehuan/terrain.bin"
+    ]
+  },
+  {
+    "name": "步道與地標",
+    "author": "© OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0(https://www.openstreetmap.org/copyright)",
+    "files": [
+      "data/hehuan/route.json",
+      "data/source/hehuan-osm.json"
+    ]
+  },
+  {
+    "name": "合歡群峰里程與路段時間",
+    "author": "參考 Hikingbook、健行筆記等公開紀錄",
+    "source": "https://zh-tw.hikingbook.net/posts/合歡山群峰登山攻略-7-條路線難度比較-交通資訊-gpx-下載",
+    "license": "僅引用事實數值",
+    "files": [
+      "data/source/hehuan.json"
+    ]
+  },
+  {
+    "name": "昆陽的界碑:Taroko National Park sign at the Kunyang Entrance(已裁切)",
+    "author": "Chi-Hung Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:Taroko_National_Park_sign_at_the_Kunyang_Entrance.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/hehuan/photos/hh_gate.jpg"
+    ]
+  },
+  {
+    "name": "深谷對面的奇萊:崑陽眺望奇萊山 - panoramio(已裁切)",
+    "author": "Liu Dyson",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%B4%91%E9%99%BD%E7%9C%BA%E6%9C%9B%E5%A5%87%E8%90%8A%E5%B1%B1_-_panoramio.jpg",
+    "license": "CC BY 3.0",
+    "files": [
+      "data/hehuan/photos/hh_qilai_wall.jpg"
+    ]
+  },
+  {
+    "name": "沒入選的南峰:Taiwan Central Cross Island Highway 58(已裁切)",
+    "author": "Zairon",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_Central_Cross_Island_Highway_58.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_south_top.jpg"
+    ]
+  },
+  {
+    "name": "草坡上的公路:Wuling - Su Yu-Shun - DSC06906(已裁切)",
+    "author": "蘇于舜",
+    "source": "https://commons.wikimedia.org/wiki/File:Wuling_-_Su_Yu-Shun_-_DSC06906.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_road.jpg"
+    ]
+  },
+  {
+    "name": "像草皮的箭竹:Taiwan Central Cross Island Highway 51(已裁切)",
+    "author": "Zairon",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_Central_Cross_Island_Highway_51.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_bamboo.jpg"
+    ]
+  },
+  {
+    "name": "濁水溪的源頭:Zhuoshui River Source(已裁切)",
+    "author": "Yu's story......",
+    "source": "https://commons.wikimedia.org/wiki/File:Zhuoshui_River_Source.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/hehuan/photos/hh_zhuoshui.jpg"
+    ]
+  },
+  {
+    "name": "公路最高點:Observation platform at Wuling(已裁切)",
+    "author": "Bunkichi Chang",
+    "source": "https://commons.wikimedia.org/wiki/File:Observation_platform_at_Wuling.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/hehuan/photos/hh_wuling.jpg"
+    ]
+  },
+  {
+    "name": "一個鞍部四個名字:Wuling in Taiwan(已裁切)",
+    "author": "Yiken",
+    "source": "https://commons.wikimedia.org/wiki/File:Wuling_in_Taiwan.JPG",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/hehuan/photos/hh_wuling_names.jpg"
+    ]
+  },
+  {
+    "name": "滿天的星星:Hehuanshan, Taiwan (Unsplash aIiEOoEA5ps)(已裁切)",
+    "author": "Han-Hsing Tu icefish",
+    "source": "https://commons.wikimedia.org/wiki/File:Hehuanshan,_Taiwan_(Unsplash_aIiEOoEA5ps).jpg",
+    "license": "CC0",
+    "files": [
+      "data/hehuan/photos/hh_stars.jpg"
+    ]
+  },
+  {
+    "name": "冰河挖出的山谷:武嶺附近往北所見景色 2020-01-21(已裁切)",
+    "author": "T Gordon Cheng",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%AD%A6%E5%B6%BA%E9%99%84%E8%BF%91%E5%BE%80%E5%8C%97%E6%89%80%E8%A6%8B%E6%99%AF%E8%89%B2_2020-01-21.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_cirque.jpg"
+    ]
+  },
+  {
+    "name": "谷底的紅屋頂:View from the parking lot at Wuling(已裁切)",
+    "author": "AJ Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:View_from_the_parking_lot_at_Wuling.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/hehuan/photos/hh_barracks.jpg"
+    ]
+  },
+  {
+    "name": "站在坡上的冷杉:View around Hehuanshan 01(已裁切)",
+    "author": "Dquai",
+    "source": "https://commons.wikimedia.org/wiki/File:View_around_Hehuanshan_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_fir.jpg"
+    ]
+  },
+  {
+    "name": "冰河削出的尖角:Looking toward the Hehuan Lodge(已裁切)",
+    "author": "中國信託登山社",
+    "source": "https://commons.wikimedia.org/wiki/File:Looking_toward_the_Hehuan_Lodge.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/hehuan/photos/hh_horn.jpg"
+    ]
+  },
+  {
+    "name": "尖山頂上的公路:Taiwan Central Cross Island Highway 41(已裁切)",
+    "author": "Zairon",
+    "source": "https://commons.wikimedia.org/wiki/File:Taiwan_Central_Cross_Island_Highway_41.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_jian_top.jpg"
+    ]
+  },
+  {
+    "name": "一整片紅毛杜鵑:Rhododendron rubropilosum Hayata in Hehuan Mount DSC 2480-2(已裁切)",
+    "author": "潘麗峰",
+    "source": "https://commons.wikimedia.org/wiki/File:Rhododendron_rubropilosum_Hayata_in_Hehuan_Mount_DSC_2480-2.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_azalea.jpg"
+    ]
+  },
+  {
+    "name": "石頭鑿出的門:Shimen Mountain weisheng lu 2(已裁切)",
+    "author": "Luws",
+    "source": "https://commons.wikimedia.org/wiki/File:Shimen_Mountain_weisheng_lu_2.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_shimen_name.jpg"
+    ]
+  },
+  {
+    "name": "斜立的板岩:石門山 Shimen Mountain - panoramio(已裁切)",
+    "author": "lienyuan lee",
+    "source": "https://commons.wikimedia.org/wiki/File:%E7%9F%B3%E9%96%80%E5%B1%B1_Shimen_Mountain_-_panoramio.jpg",
+    "license": "CC BY 3.0",
+    "files": [
+      "data/hehuan/photos/hh_slates.jpg"
+    ]
+  },
+  {
+    "name": "分開溪水的山:Hehuanshan in winter with the Central Range Point in the far distance(已裁切)",
+    "author": "YangChen(TW)",
+    "source": "https://commons.wikimedia.org/wiki/File:Hehuanshan_in_winter_with_the_Central_Range_Point_in_the_far_distance.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/hehuan/photos/hh_shimen_top.jpg"
+    ]
+  },
+  {
+    "name": "軍車開的水泥路:WDPA ID 9287 Mount Hehuan Main Peak(已裁切)",
+    "author": "Kevin19701228",
+    "source": "https://commons.wikimedia.org/wiki/File:WDPA_ID_9287_Mount_Hehuan_Main_Peak.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_army_road.jpg"
+    ]
+  },
+  {
+    "name": "馬雅平台:Main Peak of Mount Hehuan 20220512(已裁切)",
+    "author": "芳蘭 徐芳蘭",
+    "source": "https://commons.wikimedia.org/wiki/File:Main_Peak_of_Mount_Hehuan_20220512.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/hehuan/photos/hh_maya.jpg"
+    ]
+  },
+  {
+    "name": "改過名字的山:奇萊連峰 1934年臺灣寫真大觀：山岳編(已裁切)",
+    "author": "桑子政彥、臺灣寫真大觀社，《臺灣寫真大觀：山岳編》 (1934)",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%A5%87%E8%90%8A%E9%80%A3%E5%B3%B0_1934%E5%B9%B4%E8%87%BA%E7%81%A3%E5%AF%AB%E7%9C%9F%E5%A4%A7%E8%A7%80%EF%BC%9A%E5%B1%B1%E5%B2%B3%E7%B7%A8.jpg",
+    "license": "Public domain",
+    "files": [
+      "data/hehuan/photos/hh_rename.jpg"
+    ]
+  },
+  {
+    "name": "高山老鼠:Garrulax morrisonianus -Taiwan-8(已裁切)",
+    "author": "Sammy Sam",
+    "source": "https://commons.wikimedia.org/wiki/File:Garrulax_morrisonianus_-Taiwan-8.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/hehuan/photos/hh_bird.jpg"
+    ]
+  },
+  {
+    "name": "草坡上的碉堡:Moumt Hehuan Main Peak weisheng lu(已裁切)",
+    "author": "Luws",
+    "source": "https://commons.wikimedia.org/wiki/File:Moumt_Hehuan_Main_Peak_weisheng_lu.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_bunker.jpg"
+    ]
+  },
+  {
+    "name": "最有名的不是最高的:合歡山主峰 - panoramio (1)(已裁切)",
+    "author": "Chi-Hung Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%90%88%E6%AD%A1%E5%B1%B1%E4%B8%BB%E5%B3%B0_-_panoramio_(1).jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/hehuan/photos/hh_main_top.jpg"
+    ]
+  },
+  {
+    "name": "夕陽下的草坡:HeHuanShan Sunset-Taroko National Park(已裁切)",
+    "author": "Xavier Berlioux",
+    "source": "https://commons.wikimedia.org/wiki/File:HeHuanShan_Sunset-Taroko_National_Park.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_sunset.jpg"
+    ]
+  },
+  {
+    "name": "松雪樓:Taroko National Park I Chung Hu 4(已裁切)",
+    "author": "I Chung Hu",
+    "source": "https://commons.wikimedia.org/wiki/File:Taroko_National_Park_I_Chung_Hu_4.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_songxue.jpg"
+    ]
+  },
+  {
+    "name": "消失的滑雪場:Hehuanshan in winter(已裁切)",
+    "author": "YangChen(TW)",
+    "source": "https://commons.wikimedia.org/wiki/File:Hehuanshan_in_winter.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/hehuan/photos/hh_ski.jpg"
+    ]
+  },
+  {
+    "name": "纜車站的殘牆:Taroko National Park I Chung Hu 5(已裁切)",
+    "author": "I Chung Hu",
+    "source": "https://commons.wikimedia.org/wiki/File:Taroko_National_Park_I_Chung_Hu_5.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_lift.jpg"
+    ]
+  },
+  {
+    "name": "東峰的玉山杜鵑:((WDPAl9287)) Mt. Hehuan East Peak Jinne Huang 001(已裁切)",
+    "author": "Jinne Huang",
+    "source": "https://commons.wikimedia.org/wiki/File:((WDPAl9287))_Mt._Hehuan_East_Peak_Jinne_Huang_001.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_rhododendron.jpg"
+    ]
+  },
+  {
+    "name": "等日出的東峰:WDPA ID 9287 Mount Hehuan East Peak(已裁切)",
+    "author": "Kevin19701228",
+    "source": "https://commons.wikimedia.org/wiki/File:WDPA_ID_9287_Mount_Hehuan_East_Peak.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/hehuan/photos/hh_east_top.jpg"
+    ]
+  }
+]

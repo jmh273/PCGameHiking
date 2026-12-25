@@ -3,17 +3,29 @@ extends RefCounted
 ## 一條路線的所有資料:zip 路線包,或開發時的 data/<id>/ 資料夾。只含資料,不含程式。
 
 ## 這版遊戲讀得懂的最新格式。2:岩塔(tower)、石頭排字(stones)與只到山腳的目標(foot)。3:拉繩攀爬(rope)。
-const FORMAT := 3
+## 4:合歡、嘉明湖與南橫的地景與建物:枕木階梯(sleepers)、崩壁稜緣(scarp)、箭竹隧道(bamboo)、路口的公路(roadside)、
+## 高山湖(lake)、枯白的圓柏(silverwood)、亂石堆(boulders)、測繪的崩壁範圍(screes)、柏油與水泥路面、人工階梯(log_stairs、maya_stairs)、遠處的公路(far_road)、
+## 隧道(tunnel)、明隧道(rock_shed)、鋼便橋(steel_bridge)、木棧階(plank_steps)、岩壁護網(net_nanheng)與雲海(cloud_sea)。
+const FORMAT := 4
 const ID := "^[a-z][a-z0-9_]{0,31}$"
 const MOST_BYTES := 200 * 1024 * 1024
 const LONGEST_NAME := 16
 const FILES := ["route.json", "terrain.bin", "sights.json", "credits.json"]
 const CREDIT := ["name", "author", "source", "license"]
 ## 這版遊戲做得出來的設施、建物與路面。
-const FEATURES := ["bridge", "suspension", "cliff", "chain", "shelter", "poles", "railing", "guardrail", "waterfall", "slide", "unbroken", "tower", "stones", "rope"]
-const BUILDINGS := ["pavilion", "pavilion_deck", "lodge", "station", "shrine", "temple", "plaza", "jiujiu", "zhongba", "rack", "panels",
-		"depot", "tianchi", "monument", "stone_gate", "heishuitang", "pond", "chenggong", "qilai_lodge"]
-const SURFACES := ["road", "forest", "grass", "rubble", "scree", "rock"]
+const FEATURES := ["bridge", "suspension", "cliff", "chain", "shelter", "poles", "railing", "guardrail", "waterfall", "slide", "unbroken", "tower",
+		"stones", "rope", "sleepers", "scarp", "bamboo", "roadside", "lake", "silverwood", "boulders", "log_stairs", "maya_stairs",
+		"far_road", "tunnel", "steel_bridge", "rock_shed", "plank_steps", "net_nanheng", "cloud_sea"]
+const BUILDINGS := ["pavilion", "pavilion_deck", "lodge", "station", "shrine", "temple", "plaza", "jiujiu", "zhongba", "rack", "panels", "depot",
+		"tianchi", "monument", "stone_gate", "heishuitang", "pond", "chenggong", "qilai_lodge", "hehuan_north_gate",
+		"microwave_reflector", "west_peak_notice", "mud_pond", "xiangyang_gate", "xiangyang_deck", "xiangyang_hut", "xiangyang_tree",
+		"jiaming_rock", "jiaming_hut", "jiaming_view", "jiaming_welcome", "hehuan_park_stone", "hehuan_kunyang", "hehuan_pillar",
+		"hehuan_gate", "hehuan_wuling", "hehuan_wuling_frame", "hehuan_wuling_top", "hehuan_forest_sign", "hehuan_songxue",
+		"hehuan_ski_lodge", "hehuan_visitor", "hehuan_post", "hehuan_shutters", "hehuan_jian", "hehuan_ledge", "hehuan_crag",
+		"hehuan_bunker", "hehuan_deck", "hehuan_lift", "hehuan_barracks", "jinjing_board", "giant_hemlock", "fallen_giant", "u_tree",
+		"kuha_hut", "taguan_wall", "octopus_tree", "red_snag", "daguan_post", "log_stools", "control_booth", "yakou_lot", "slate_crag",
+		"ling_stone"]
+const SURFACES := ["road", "forest", "grass", "rubble", "scree", "rock", "asphalt", "concrete", "highway"]
 
 const NOT_A_PACK := "這不是路線檔"
 const NEEDS_UPDATE := "這條路線需要較新的遊戲,請先更新遊戲"
@@ -241,7 +253,7 @@ static func _route_problem(data: Dictionary) -> String:
 	for place: Dictionary in data["places"]:
 		if places.has(place["id"]) or not _is_number(place.get("height", 0)):
 			return "places 的 %s" % place["id"]
-		for flag: String in ["start", "goal", "exit", "peak", "hut", "boulder", "trig", "foot"]:
+		for flag: String in ["start", "goal", "exit", "peak", "hut", "boulder", "trig", "foot", "slant_frame", "plate", "green"]:
 			if not place.get(flag, false) is bool:
 				return "places 的 %s" % place["id"]
 		places[place["id"]] = true
@@ -269,19 +281,43 @@ static func _route_problem(data: Dictionary) -> String:
 			return "features 的 slide"
 		if feature["kind"] == "rope" and not (feature.get("side") is float and feature.get("walls") is Array and feature["walls"].all(_are_numbers.bind(2))):
 			return "features 的 rope"
+		if feature["kind"] == "roadside" and not (_is_number(feature.get("half")) and feature.get("path") is Array and feature["path"].size() >= 2 and feature["path"].all(_are_numbers.bind(3))):
+			return "features 的 roadside"
+		if feature["kind"] == "scarp" and not _is_number(feature.get("side")) or feature["kind"] in ["scarp", "sleepers"] and not _is_number(feature.get("rope", 0)):
+			return "features 的 %s" % feature["kind"]
+		if feature["kind"] == "net_nanheng" and not _is_number(feature.get("side")):
+			return "features 的 net_nanheng"
+		if feature["kind"] == "plank_steps" and not (feature.get("rope", []) is Array and feature.get("rope", []).all(_are_numbers.bind(2))):
+			return "features 的 plank_steps"
+		if feature["kind"] == "cloud_sea" and not (_is_number(feature.get("level")) and _is_number(feature.get("reach")) and _are_numbers(feature.get("at"), 2)):
+			return "features 的 cloud_sea"
 		if feature["kind"] == "stones" and not (_are_numbers(feature.get("at"), 2) and _are_numbers(feature.get("up"), 2) and _is_number(feature.get("radius"))):
 			return "features 的 stones"
 		if feature["kind"] == "tower" and not (feature.get("ring") is Array and feature["ring"].size() >= 12 and feature["ring"].all(_are_numbers.bind(3)) \
 				and _are_numbers(feature.get("top"), 3)):
 			return "features 的 tower"
+		if feature["kind"] == "boulders" and not _is_number(feature.get("reach")):
+			return "features 的 boulders"
+		if feature["kind"] == "lake" and not (feature.get("ring") is Array and feature["ring"].size() >= 12 and feature["ring"].all(_are_numbers.bind(2)) \
+				and _is_number(feature.get("level")) and _is_number(feature.get("clear", 0))):
+			return "features 的 lake"
+		if feature["kind"] == "far_road" and not (feature.get("paths") is Array and feature["paths"].all(func(path: Variant) -> bool: return path is Array and path.size() >= 2 and path.all(_are_numbers.bind(2)))):
+			return "features 的 far_road"
 		if feature["kind"] == "waterfall" and not (feature.get("drops") is Array and not feature["drops"].is_empty() and feature["drops"].all(_are_numbers.bind(3))):
 			return "features 的 waterfall"
+	var screes: Variant = data.get("screes", [])
+	if not screes is Array or not screes.all(func(s: Variant) -> bool: return s is Dictionary and s.get("ring") is Array \
+			and s["ring"].size() >= 3 and s["ring"].all(_are_numbers.bind(2)) and s.get("pale", false) is bool):
+		return "screes"
 	for building: Dictionary in data.get("buildings", []):
 		if building["kind"] not in BUILDINGS:
 			return NEEDS_UPDATE
 		if not _are_numbers(building.get("facing"), 2) or Vector2(building["facing"][0], building["facing"][1]).is_zero_approx() \
 				or not _is_number(building.get("clear", 0)):
 			return "buildings 的 %s" % building["at"]
+		if building["kind"] == "hehuan_post" and not building.get("text") is String \
+				or building["kind"] == "hehuan_barracks" and not (building.get("blocks") is Array and building["blocks"].all(_are_numbers.bind(5))):
+			return "buildings 的 %s" % building["kind"]
 	for section: Dictionary in data.get("sections", []):
 		if section["surface"] not in SURFACES:
 			return NEEDS_UPDATE

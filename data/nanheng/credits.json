@@ -1,0 +1,309 @@
+[
+  {
+    "name": "2026年版全臺灣20公尺網格數值地形模型DTM資料",
+    "author": "內政部,2026年",
+    "source": "https://data.gov.tw/dataset/178729",
+    "license": "政府資料開放授權條款-第1版(https://data.gov.tw/license)",
+    "files": [
+      "data/nanheng/terrain.bin"
+    ]
+  },
+  {
+    "name": "步道、公路與地標",
+    "author": "© OpenStreetMap contributors",
+    "source": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0(https://www.openstreetmap.org/copyright)",
+    "files": [
+      "data/nanheng/route.json",
+      "data/source/nanheng-osm.json"
+    ]
+  },
+  {
+    "name": "南橫三星里程與路段時間",
+    "author": "參考旅行筆記呂華維、Abo阿寶、七彩繽紛花蝴蝶等公開紀錄",
+    "source": "https://luhuawei.blog/2026/05/taguanshan-100peaks.html",
+    "license": "僅引用事實數值",
+    "files": [
+      "data/source/nanheng.json"
+    ]
+  },
+  {
+    "name": "進涇橋:庫哈諾辛山登山口 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%BA%AB%E5%93%88%E8%AB%BE%E8%BE%9B%E5%B1%B1%E7%99%BB%E5%B1%B1%E5%8F%A3_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/nanheng/photos/nh_jinjing.jpg"
+    ]
+  },
+  {
+    "name": "一鋤一鋤挖出來的路:南橫 Southern Cross-Island Highway - panoramio(已裁切)",
+    "author": "lienyuan lee",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%8D%97%E6%A8%AA_Southern_Cross-Island_Highway_-_panoramio.jpg",
+    "license": "CC BY 3.0",
+    "files": [
+      "data/nanheng/photos/nh_road.jpg"
+    ]
+  },
+  {
+    "name": "檜谷:檜谷 Juniper Valley - panoramio (2)(已裁切)",
+    "author": "lienyuan lee",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%AA%9C%E8%B0%B7_Juniper_Valley_-_panoramio_(2).jpg",
+    "license": "CC BY 3.0",
+    "files": [
+      "data/nanheng/photos/nh_juniper.jpg"
+    ]
+  },
+  {
+    "name": "台灣朱雀:台灣朱雀 Carpodacus formosanus(已裁切)",
+    "author": "Redbird Wu",
+    "source": "https://www.inaturalist.org/observations/83587641",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_rosefinch.jpg"
+    ]
+  },
+  {
+    "name": "登山口的兩棵雲杉:Picea morrisonicola(已裁切)",
+    "author": "Cheng-Te Hsu",
+    "source": "https://www.inaturalist.org/observations/14822353",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_spruce.jpg"
+    ]
+  },
+  {
+    "name": "大關山隧道:大關山隧道 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%A4%A7%E9%97%9C%E5%B1%B1%E9%9A%A7%E9%81%93_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/nanheng/photos/nh_tunnel.jpg"
+    ]
+  },
+  {
+    "name": "寫著埡口的石頭:Daguanshan Tunnel in Sep 2022(已裁切)",
+    "author": "Littlebtc",
+    "source": "https://commons.wikimedia.org/wiki/File:Daguanshan_Tunnel_in_Sep_2022.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/nanheng/photos/nh_yakou.jpg"
+    ]
+  },
+  {
+    "name": "埡口的雲海:DSC_8169(已裁切)",
+    "author": "zilupe",
+    "source": "https://www.flickr.com/photos/7484274@N06/3256305680",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/nanheng/photos/nh_cloud_sea.jpg"
+    ]
+  },
+  {
+    "name": "一開始就是碎石坡:關山嶺山登山口 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%97%9C%E5%B1%B1%E5%B6%BA%E5%B1%B1%E7%99%BB%E5%B1%B1%E5%8F%A3_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/nanheng/photos/nh_scree.jpg"
+    ]
+  },
+  {
+    "name": "星鴉:星鴉(台灣亞種) Nucifraga hemispila owstoni(已裁切)",
+    "author": "Jerome Ko",
+    "source": "https://www.inaturalist.org/observations/212120667",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_nutcracker.jpg"
+    ]
+  },
+  {
+    "name": "翻過中央山脈的老路:DSC_8156(已裁切)",
+    "author": "zilupe",
+    "source": "https://www.flickr.com/photos/7484274@N06/3255473989",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/nanheng/photos/nh_old_road.jpg"
+    ]
+  },
+  {
+    "name": "一條繩子一個人:關山嶺山山路 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/w/index.php?curid=41298910",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/nanheng/photos/nh_ropes.jpg"
+    ]
+  },
+  {
+    "name": "斜躺的石板:DSC_8170(已裁切)",
+    "author": "zilupe",
+    "source": "https://www.flickr.com/photos/7484274@N06/3256305978",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/nanheng/photos/nh_slab.jpg"
+    ]
+  },
+  {
+    "name": "關山嶺山頂上:關山嶺山山頂 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/w/index.php?curid=41298913",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/nanheng/photos/nh_ling_top.jpg"
+    ]
+  },
+  {
+    "name": "傳說有四千階:Martes flavigula(已裁切)",
+    "author": "Hazel Chang",
+    "source": "https://www.inaturalist.org/observations/84540153",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_steps.jpg"
+    ]
+  },
+  {
+    "name": "抱著山坡的巨木:Chamaecyparis formosensis(已裁切)",
+    "author": "Bren Zo",
+    "source": "https://www.inaturalist.org/observations/199171259",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_giant.jpg"
+    ]
+  },
+  {
+    "name": "倒在路上的巨木:Old Sacred Tree at Alishan(已裁切)",
+    "author": "ⓥⓘⓣⓐ",
+    "source": "https://commons.wikimedia.org/wiki/File:Old_Sacred_Tree_at_Alishan.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/nanheng/photos/nh_fallen.jpg"
+    ]
+  },
+  {
+    "name": "像燕子的山:東方毛腳燕 Delichon dasypus nigrimentale(已裁切)",
+    "author": "Jerome Ko",
+    "source": "https://www.inaturalist.org/observations/212520995",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_swallow.jpg"
+    ]
+  },
+  {
+    "name": "3026 山屋:Xiangyang Lodge from above(已裁切)",
+    "author": "Taiwan_Mountain",
+    "source": "https://commons.wikimedia.org/wiki/File:Xiangyang_Lodge_from_above.jpg",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/nanheng/photos/nh_hut.jpg"
+    ]
+  },
+  {
+    "name": "黃喉貂:Martes flavigula(已裁切)",
+    "author": "曾昱承 Yu-Cheng Zeng",
+    "source": "https://www.inaturalist.org/observations/413944387",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_marten.jpg"
+    ]
+  },
+  {
+    "name": "南台首岳:View south from Xiangyang Cliff(已裁切)",
+    "author": "Elsie Lin",
+    "source": "https://commons.wikimedia.org/wiki/File:View_south_from_Xiangyang_Cliff.jpg",
+    "license": "CC BY-SA 2.0",
+    "files": [
+      "data/nanheng/photos/nh_guanshan.jpg"
+    ]
+  },
+  {
+    "name": "山腰上的崩塌:庫哈諾辛山(已裁切)",
+    "author": "David121378",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%BA%AB%E5%93%88%E8%AB%BE%E8%BE%9B%E5%B1%B1.jpg",
+    "license": "CC BY-SA 4.0",
+    "files": [
+      "data/nanheng/photos/nh_scar.jpg"
+    ]
+  },
+  {
+    "name": "庫哈諾辛山頂上:庫哈諾辛山 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%BA%AB%E5%93%88%E8%AB%BE%E8%BE%9B%E5%B1%B1_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/nanheng/photos/nh_kuha_top.jpg"
+    ]
+  },
+  {
+    "name": "章魚還是燭台:Chamaecyparis formosensis(已裁切)",
+    "author": "呂一起(Lyu yi-chi)",
+    "source": "https://www.inaturalist.org/observations/20339982",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_octopus.jpg"
+    ]
+  },
+  {
+    "name": "大關山駐在所:Bunun people of the Laipunuk tribe circa 1930(已裁切)",
+    "author": "作者不詳",
+    "source": "https://commons.wikimedia.org/wiki/File:Bunun_people_of_the_Laipunuk_tribe_circa_1930.jpg",
+    "license": "Public domain",
+    "files": [
+      "data/nanheng/photos/nh_police.jpg"
+    ]
+  },
+  {
+    "name": "水晶蘭:水晶蘭 Monotropastrum humile(已裁切)",
+    "author": "謝鈞諭",
+    "source": "https://www.inaturalist.org/observations/174407062",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_ghost.jpg"
+    ]
+  },
+  {
+    "name": "三兄弟鐵杉:臺灣鐵杉 Tsuga chinensis formosana(已裁切)",
+    "author": "Cheng-Te Hsu",
+    "source": "https://www.inaturalist.org/observations/155438809",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_hemlock.jpg"
+    ]
+  },
+  {
+    "name": "掛著護網的岩壁:DSC_8126(已裁切)",
+    "author": "zilupe",
+    "source": "https://www.flickr.com/photos/7484274@N06/3255468703",
+    "license": "CC BY 2.0",
+    "files": [
+      "data/nanheng/photos/nh_net.jpg"
+    ]
+  },
+  {
+    "name": "山頂的玉山杜鵑:玉山杜鵑 Rhododendron pseudochrysanthum(已裁切)",
+    "author": "Cheng-Te Hsu",
+    "source": "https://www.inaturalist.org/observations/155438197",
+    "license": "CC BY 4.0",
+    "files": [
+      "data/nanheng/photos/nh_rhododendron.jpg"
+    ]
+  },
+  {
+    "name": "塔關山頂上:塔關山山頂 - panoramio - Daniel Guo(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%A1%94%E9%97%9C%E5%B1%B1%E5%B1%B1%E9%A0%82_-_panoramio_-_Daniel_Guo.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/nanheng/photos/nh_taguan_top.jpg"
+    ]
+  },
+  {
+    "name": "過不去的稜線:塔關山山頂 - panoramio(已裁切)",
+    "author": "Daniel Guo",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%A1%94%E9%97%9C%E5%B1%B1%E5%B1%B1%E9%A0%82_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "files": [
+      "data/nanheng/photos/nh_eagle.jpg"
+    ]
+  }
+]
