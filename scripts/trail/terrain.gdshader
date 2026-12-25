@@ -114,6 +114,7 @@ void fragment() {
 	float slide = bared.r;
 	slide = smoothstep(0.35, 0.60, slide + (small - 0.5) * 0.35 * (1.0 - slide));
 	float bedrock = smoothstep(0.50, 0.58, texture(noise_map, vec2(flat_at.x + flat_at.y * 0.4, world.y) / 75.0).r + (steep - 0.25) * 0.35);
+	bedrock *= mix(1.0, 0.35, strata);   // 砂岩崩坡多半是均勻的碎屑
 	vec3 debris = gray(mix(scree, texture(scree_map, flat_at / 1.3).rgb * 0.5, 0.4), 0.8) * mix(vec3(0.74, 0.78, 0.84), vec3(1.25, 1.18, 1.08), bared.g);
 	vec3 slate = mix(debris * (0.7 + 0.6 * small), rock * mix(vec3(1.0, 1.07, 1.16), vec3(1.35, 1.28, 1.18), bared.g), bedrock);
 	color = mix(color, slate, slide);

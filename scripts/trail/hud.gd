@@ -38,6 +38,8 @@ var show_all := false
 var drone: Drone
 ## 手錶的步頻;沒連過手錶時不顯示。
 var steps: StepInput
+## 用前進鍵點出的步頻。
+var tempo: KeyTempo
 var rest: RestStop
 var shown_place := ""
 
@@ -522,6 +524,10 @@ func refresh(delta: float) -> void:
 	%Elevation.text = "%d m" % roundi(here["position"].y)
 	%Km.text = "%.1fK" % journey.route.shown_km(journey.line, here["km"])
 	_show_steps()
+	var tapped := tempo != null and tempo.cadence > 0.0
+	%KeyCadence.visible = tapped
+	if tapped:
+		%KeyCadence.text = "步頻 %d" % roundi(tempo.cadence)
 	%TurnButton.disabled = busy()
 	for view: int in _view_buttons:
 		_view_buttons[view].set_pressed_no_signal(view == _view)

@@ -46,7 +46,11 @@ func test_all_four_peaks_then_home():
 	assert_eq(trip.peaks, ["jiali", "yize", "daba", "xiaoba"] as Array[String])
 	trip.exploring = false
 	trip.exit_id = "trailhead"
-	assert_eq(trip.result()["parts"], [["平安下山", 40], ["加利山", 10], ["伊澤山", 10], ["大霸尖山", 30], ["小霸尖山", 10]])
+	assert_eq(trip.result()["parts"], [["平安下山", 40], ["加利山", 10], ["伊澤山", 10], ["大霸霸基", 30], ["小霸尖山", 10]])
+	assert_eq(trip.result()["title"], "抵達大霸霸基並下山", "霸頂不能上去,不說登頂")
+	var texts := trip.log.entries.map(func(e: Dictionary) -> String: return e["text"])
+	assert_has(texts, "抵達大霸霸基")
+	assert_false(texts.any(func(t: String) -> bool: return "登上大霸" in t))
 
 
 ## 清晨出發,山莊開放後、天黑前到得了;第二天可以來回霸基。

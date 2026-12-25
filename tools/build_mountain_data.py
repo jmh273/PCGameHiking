@@ -24,6 +24,8 @@ ROAD = 2.0           # 林道每側多整平的寬度
 MAX_OFFSET = 60.0
 CUT_WALL, CUT_DROP = 4.0, 13.0   # 林道開在陡坡上:內側多切高、外側多陷落的公尺數
 CUT_EDGE = 5.0       # 路緣到山壁頂或崖下的水平距離
+TOWER_GAP = 2.0      # 岩塔的岩腳離步道中線
+TALUS = 0.6          # 岩塔腳下碎石坡的坡度
 GULLY = 6.0          # 吊橋中央到溪溝底的最小深度
 
 
@@ -255,6 +257,52 @@ def expose_trail(carved, fine, shape, lines):
     fail("無法讓路面完全露出地形")
 
 
+def trace_tower(grid, x, z, level, talus, line, part):
+    """近垂直的岩塔:20 m 網格把岩壁拉成斜坡,改以 level 高程的輪廓當岩腳。
+
+    回傳每 3 度一點的 [x, z, 岩壁頂的高程] 與各方向的岩腳半徑、碎石坡底的高程。步道貼著岩腳走的一段,岩腳靠到步道旁。"""
+    angles = np.radians(np.arange(0, 360, 3)); reach = np.arange(0, 160.0, 1.0)
+    ux, uz = np.cos(angles), np.sin(angles)
+    profile = sample(grid, x + ux[:, None] * reach, z + uz[:, None] * reach)
+    radius = (profile < level).argmax(1).astype(float)
+    if (radius < 20).any():
+        fail("岩塔的輪廓不完整")
+    on = (line["km"] >= part[0]) & (line["km"] <= part[1])
+    for _ in range(3):   # 去掉網格造成的尖角
+        radius = (np.roll(radius, 1) + radius * 2 + np.roll(radius, -1)) / 4
+    for i in range(len(angles)):   # 步道旁:靠近的補到步道邊,擋到的往內縮
+        ray = np.arange(10, radius[i] + 20, 0.25)
+        px, pz = x + ux[i] * ray, z + uz[i] * ray
+        near = nearest(px, pz, line["x"], line["z"], line["s"])[0]
+        hit = ray[near < TOWER_GAP + 0.3]
+        beside = nearest(px, pz, line["x"][on], line["z"][on], line["s"][on])[0].min() < TOWER_GAP + 0.3
+        if len(hit) and (beside or hit[0] < radius[i] + 0.5):
+            radius[i] = hit[0]
+    fixed = radius.copy()   # 岩腳前後相接,不突然跳動
+    for _ in range(2):
+        radius = np.minimum(fixed, (np.roll(radius, 1) + radius * 2 + np.roll(radius, -1)) / 4)
+    at_radius = lambda r: sample(grid, x + ux * r, z + uz * r)
+    foot = at_radius(radius + talus)
+    for _ in range(4):
+        foot = (np.roll(foot, 1) + foot * 2 + np.roll(foot, -1)) / 4
+    rim = np.maximum(at_radius(np.maximum(radius - 18, 12)), foot + 50)
+    for _ in range(4):
+        rim = (np.roll(rim, 1) + rim * 2 + np.roll(rim, -1)) / 4
+    ring = [[round(float(v), 2) for v in p] for p in zip(x + ux * radius, z + uz * radius, rim)]
+    return ring, radius, foot
+
+
+def lower_talus(heights, px, pz, tower):
+    """岩腳以外的地面降成碎石坡,露出岩壁;岩壁後面的地面往內縮,才不會穿出來。"""
+    x, z, radius, foot, talus = tower
+    angle = np.degrees(np.arctan2(pz - z, px - x)) % 360 / 3
+    k = np.arange(len(radius) + 1)
+    r = np.interp(angle, k, np.r_[radius, radius[0]]); f = np.interp(angle, k, np.r_[foot, foot[0]])
+    away = np.hypot(px - x, pz - z) - r
+    skirt = f + (talus - np.clip(away, 0, talus)) * TALUS + np.clip(-away - 14, 0, None) * 20
+    return np.where(away < talus, np.minimum(heights, skirt), heights), away
+
+
 def main():
     config = json.loads((ROOT / "data/source" / f"{sys.argv[1]}.json").read_text("utf-8"))
     osm = json.loads((ROOT / "data/source" / f"{sys.argv[1]}-osm.json").read_text("utf-8"))
@@ -394,18 +442,51 @@ def main():
         if "clear" in b:   # 周圍沒有大樹的範圍
             pad["clear"] = b["clear"]
 
+    towers = {}   # features 的索引 → 岩塔
+    for i, f in enumerate(config["features"]):
+        if f["kind"] == "tower":
+            x, z = (float(v) for v in at(f["peak"]))
+            ring, radius, foot = trace_tower(grid, x, z, f["level"], f["talus"], lines[f["line"]], (f["from"], f["to"]))
+            top = next(p["height"] for p in config["peaks"] if p["osm"] == f["peak"])
+            towers[i] = {"ring": ring, "top": [round(x, 2), top, round(z, 2)], "shape": (x, z, radius, foot, f["talus"]), "part": f}
+
+    stones = {}   # 路旁用石頭排的字:features 的索引 → 整平的範圍,字的上緣朝向 facing
+    for i, f in enumerate(config["features"]):
+        if f["kind"] == "stones":
+            line = lines[f["line"]]; c = float(np.interp((f["from"] + f["to"]) / 2, line["km"], line["s"]))
+            v = lambda w, s: float(np.interp(s, line["s"], line[w]))
+            dx, dz = v("x", c + 8) - v("x", c - 8), v("z", c + 8) - v("z", c - 8); size = np.hypot(dx, dz)
+            x, z = v("x", c) - dz / size * f["offset"], v("z", c) + dx / size * f["offset"]
+            gx, gz = (float(q) for q in at(f["facing"])); far = np.hypot(gx - x, gz - z)
+            stones[i] = {"at": [round(x, 2), round(z, 2)], "up": [round((gx - x) / far, 3), round((gz - z) / far, 3)], "y": v("h", c)}
+
     # 細分步道附近的格子並修出路面
     rows, cols = grid.shape
     cx, cz = np.meshgrid((np.arange(cols - 1) + .5) * CELL, (np.arange(rows - 1) + .5) * CELL)
     d = np.full(cx.shape, np.inf)
     for line in lines.values():
         d = np.minimum(d, nearest_within(cx.ravel(), cz.ravel(), line, 100.0)[0].reshape(d.shape))
+    for tower in towers.values():   # 岩塔周圍整片細分
+        x, z, radius, _, talus = tower["shape"]
+        d[np.hypot(cx - x, cz - z) < radius.max() + talus + CELL * 1.5] = 0
     fine = np.argwhere(d < BAND + CELL)          # (列, 欄)
     offs = np.arange(SUB + 1) * CELL / SUB
     fx = fine[:, 1, None, None] * CELL + offs[None, None, :]
     fz = fine[:, 0, None, None] * CELL + offs[None, :, None]
     fx, fz = np.broadcast_arrays(fx, fz)
     base = sample(grid, fx.ravel(), fz.ravel())
+    for tower in towers.values():
+        base, away = lower_talus(base, fx.ravel(), fz.ravel(), tower["shape"])
+        # 步道與岩腳之間是平的,不留一條溝;兩端漸漸接回碎石坡。
+        part = tower["part"]; line = lines[part["line"]]
+        a, b = np.interp([part["from"], part["to"]], line["km"], line["s"])
+        off, along = nearest_within(fx.ravel(), fz.ravel(), line, 24.0)
+        near = np.isfinite(off) & (along > a - 15) & (along < b + 15) & (away > -12)
+        beside = [np.interp(along[near], line["s"], line[w]) for w in "xz"]
+        inner = away[near] < lower_talus(np.zeros(near.sum()), *beside, tower["shape"])[1] + 1
+        ends = np.clip((np.minimum(along[near] - a, b - along[near]) + 15) / 20, 0, 1)
+        level = np.interp(along[near], line["s"], line["h"]) - 0.1
+        base[near] = np.where(inner, base[near] + (level - base[near]) * ends, base[near])
     if "--no-carve" in sys.argv:
         carved = base
     else:
@@ -444,6 +525,11 @@ def main():
             if pad["kind"] == "station":   # 平台與步道不等高,靠步道側漸變
                 t = np.maximum(t, 1 - np.clip((dd - CORE) / 4, 0, 1))
             carved = (pad["y"] - 0.1) * (1 - t) + carved * t
+        for i, spot in stones.items():   # 往字的上緣微微升高,走近時看得到整排字
+            px, pz = fx.ravel() - spot["at"][0], fz.ravel() - spot["at"][1]
+            t = np.clip((np.hypot(px, pz) - config["features"][i]["radius"]) / 8, 0, 1)
+            t = np.maximum(t, 1 - np.clip((dd - CORE) / 2, 0, 1))
+            carved = (spot["y"] + 0.1 + 0.16 * (px * spot["up"][0] + pz * spot["up"][1])) * (1 - t) + carved * t
         carved = expose_trail(carved, fine, grid.shape, list(lines.values()))
     u16 = lambda a: np.round(np.asarray(a) * SCALE).astype("<u2").tobytes()
     out = ROOT / "data" / config["id"]; out.mkdir(parents=True, exist_ok=True)
@@ -462,7 +548,7 @@ def main():
         item["elevation"] = round(float(np.interp(c, line["s"], line["h"])))
         item |= {"approximate": "osm" not in p, "fork": p["kind"] == "fork" or p.get("fork", False),
                  "start": p.get("start", False), "goal": p.get("goal", False), "exit": p.get("exit", False),
-                 "peak": p.get("peak", False)} | ({"hut": True} if p.get("hut") else {}) | ({"height": p["height"]} if "height" in p else {}) | {k: True for k in ("boulder", "trig") if p.get(k)}
+                 "peak": p.get("peak", False)} | ({"hut": True} if p.get("hut") else {}) | ({"height": p["height"]} if "height" in p else {}) | {k: True for k in ("boulder", "trig", "foot") if p.get(k)}
         places.append(item)
 
     def segment(line, a, b, ends, up, down):
@@ -487,7 +573,9 @@ def main():
                         | {"direction": [round(float((gx - bx) / ln), 3), round(float((gz - bz) / ln), 3)]})
     route = {"id": config["id"], "name": config["name"]} | ({"treeline": config["treeline"]} if "treeline" in config else {}) | ({"strata": True} if config.get("strata") else {}) | {"lines": [{"id": i, "name": line["name"]} | ({"approximate": True} if line.get("approximate") else {}) | ({"restart": line["restart"]} if "restart" in line else {}) for i, line in lines.items()],
              "places": places,
-             "sections": config["sections"], "scrub": config.get("scrub", []), "groves": config.get("groves", []), "cuts": config.get("cuts", []), "features": [f | {"approximate": "osm" not in f} for f in config["features"]], "buildings": pads, "segments": segments, "branches": branches}
+             "sections": config["sections"], "scrub": config.get("scrub", []), "groves": config.get("groves", []), "cuts": config.get("cuts", []), "features": [({k: v for k, v in f.items() if k not in ("peak", "level", "talus")} | {k: towers[i][k] for k in ("ring", "top")} if i in towers
+                                      else {k: v for k, v in f.items() if k not in ("offset", "facing")} | {k: stones[i][k] for k in ("at", "up")} if i in stones else f)
+                          | {"approximate": "osm" not in f} for i, f in enumerate(config["features"])], "buildings": pads, "segments": segments, "branches": branches}
     route["peaks"] = []   # 辨識山頭用,高程取現場標示
     for peak in config["peaks"]:
         x, z = at(peak["osm"])

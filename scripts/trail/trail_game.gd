@@ -38,6 +38,8 @@ var _turning := false
 var _held := 0.0
 ## 自動前進中,直到再按方向鍵或被停下。
 var _cruising := false
+## 用前進鍵點出的步頻。
+var _tempo := KeyTempo.new()
 ## 自動前進開始後還沒放開前進鍵。
 var _latched := false
 ## 被岔路、描述卡等停下後,要放開按鍵才能再走。
@@ -127,6 +129,7 @@ func _ready() -> void:
 	%Weather.ground = %Terrain.material
 	_apply_quality()
 	%Hud.steps = _steps
+	%Hud.tempo = _tempo
 	%Hud.setup(expedition, Sightings.new(Mountains.sights(TripSetup.mountain), TripSetup.seed_value), terrain, _drone, _rest)
 	if not TripSetup.saved.is_empty():
 		%Hud.restore(TripSetup.saved["hud"])
@@ -142,7 +145,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	steer(_with_steps(_axis(KEY_W, KEY_UP) - _axis(KEY_S, KEY_DOWN)), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
+	var ahead := int(_tempo.update(_axis(KEY_W, KEY_UP) == 1, delta, _cruising))
+	steer(_with_steps(ahead - _axis(KEY_S, KEY_DOWN)), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
 	_rest_a_while(delta)
 	expedition.advance(delta * TIME_SCALE / 60.0 * _time_rate())
 	if _drone.flying:
@@ -160,7 +164,7 @@ func _time_rate() -> float:
 		return REST_SPEED
 	if journey.pace == Journey.Pace.STOP:
 		return 1.0
-	return (_cuts[journey.line] as TrailCut).time_rate(journey.distance) * (_steps.pace() if _stepped else 1.0)
+	return (_cuts[journey.line] as TrailCut).time_rate(journey.distance) * (_steps.pace() if _stepped else _tempo.pace())
 
 
 func _link_changed(on: bool) -> void:
@@ -223,7 +227,7 @@ func steer(forward: int, turn: int, delta: float) -> void:
 		_aim(_facing * forward)
 	_stepping = forward
 	expedition.set_pace(Journey.PLAYER_PACE)
-	_held = _held + delta if forward > 0 and not _cruising else 0.0
+	_held = _held + delta if forward > 0 and not _cruising and not _tempo.tapping else 0.0
 	if _held >= CRUISE_AFTER and turn == 0:
 		_cruise()
 

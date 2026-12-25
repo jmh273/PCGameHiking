@@ -31,13 +31,50 @@ func test_starts_at_guanwu_and_goes_to_the_foot_of_dabajian():
 	assert_eq(_names("start"), ["觀霧"])
 	assert_eq(_names("exit"), ["觀霧"])
 	assert_eq(_names("hut"), ["九九山莊"])
-	assert_eq(_names("goal"), ["大霸尖山"])
+	assert_eq(_names("goal"), ["大霸霸基"])
 	assert_eq(_names("peak"), ["加利山", "伊澤山", "小霸尖山"], "加上大霸共四座百岳")
 	var last := -1.0
 	for id: String in ["trailhead", "picnic", "falls", "madara", "jiujiu", "jiali_fork", "yize_fork", "zhongba", "zhongba_flat", "daba"]:
 		var at: float = trails["main"].place_distances()[id]
 		assert_gt(at, last, id)
 		last = at
+
+
+## 過了霸基,貼著大霸北側到西側的岩腳走,繞完才到聖稜線岔路。
+func test_way_to_xiaoba_hugs_the_tower():
+	var tower: Dictionary = route.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "tower")[0]
+	var ring := PackedVector2Array(tower["ring"].map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
+	var gap := func(line: String, km: float) -> float:
+		var here: Vector3 = trails[line].sample(trails[line]._distance_of_km(km))["position"]
+		var best := INF
+		for i in ring.size():
+			best = minf(best, Geometry2D.get_closest_point_to_segment(Vector2(here.x, here.z), ring[i], ring[(i + 1) % ring.size()]).distance_to(Vector2(here.x, here.z)))
+		return best
+	for km: float in [0.12, 0.16, 0.2]:
+		assert_between(gap.call("xiaoba", km), 1.2, 6.0, "%.2fK 緊貼岩壁" % km)
+		var here: Vector3 = trails["xiaoba"].sample(trails["xiaoba"]._distance_of_km(km))["position"]
+		var way := TrailView.direction(trails["xiaoba"], trails["xiaoba"]._distance_of_km(km))
+		var to := Vector3(tower["top"][0], here.y, tower["top"][2]) - here
+		assert_lt(to.dot(way.cross(Vector3.UP)), 0.0, "大霸在左手邊")
+	assert_gt(gap.call("main", 30.1), 60.0, "霸基還在稜線上")
+	for line: String in trails:
+		for at in range(0, int(trails[line].total_length), 2):
+			var here: Vector3 = trails[line].sample(at)["position"]
+			if Geometry2D.is_point_in_polygon(Vector2(here.x, here.z), ring):
+				fail_test("%s %d m 走進岩塔裡" % [line, at])
+				return
+	var fork := route.place("holy_ridge_fork")
+	assert_true(fork["fork"])
+	assert_almost_eq(float(fork["km"]), 0.3, 0.01)
+
+
+## 依 OSM 的建物輪廓,往大霸方向走時山屋在右手邊。
+func test_zhongba_hut_is_on_the_right():
+	var main: Journey = trails["main"]
+	var at: float = main.place_distances()["zhongba"]
+	var here: Vector3 = main.sample(at)["position"]
+	var hut: Dictionary = route.buildings.filter(func(b: Dictionary) -> bool: return b["kind"] == "zhongba")[0]
+	assert_gt((Vector3(hut["x"], here.y, hut["z"]) - here).dot(TrailView.direction(main, at).cross(Vector3.UP)), 3.0)
 
 
 ## 霸頂禁止攀登:路線只到岩塔腳下,所有步道都離峰頂有一段距離與高度。

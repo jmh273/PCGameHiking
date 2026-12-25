@@ -34,6 +34,14 @@ func add_slide(trail: Journey, terrain: TerrainData, from: float, to: float, up:
 		_trace(terrain, Vector2(start.x, start.z), down * ragged, -1.0, PALE if pale else BARE)
 
 
+## 岩塔腳下一圈碎石坡。
+func add_skirt(ring: Array, center: Vector2, wide: float) -> void:
+	for point: Array in ring:
+		var edge := Vector2(point[0], point[1])
+		for i in int(wide / 8.0) + 1:
+			_paint(edge + (edge - center).normalized() * i * 8.0, BARE)
+
+
 ## 灌叢長在稜線兩側,因此左右各往下追一次。
 func add_scrub(trail: Journey, terrain: TerrainData, from: float, to: float, up: float, down: float) -> void:
 	for i in ceili((to - from) / 5.0) + 1:

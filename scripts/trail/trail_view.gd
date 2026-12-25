@@ -22,6 +22,8 @@ var journey: Journey
 var terrain: TerrainData
 ## 線 id → 走完整條線的行程,只用來取樣位置。
 var trails := {}
+## 與地形共用的材質。
+var material: ShaderMaterial
 
 var _bumps := FastNoiseLite.new()
 ## 線 id → 吊橋的範圍 [Vector2(起, 迄)]。
@@ -32,6 +34,7 @@ var _spans := {}
 func build(trip: Journey, data: TerrainData, ground: Material) -> void:
 	journey = trip
 	terrain = data
+	material = ground
 	_bumps.frequency = 0.35
 	for line: Dictionary in journey.route.lines:
 		trails[line["id"]] = Journey.new(journey.route, journey.route.line_plan(line["id"]))

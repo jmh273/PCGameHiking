@@ -54,6 +54,8 @@ func build(view: TrailView) -> void:
 			"bridge": _build_bridge(trail, from, to)
 			"suspension": _build_suspension(trail, from, to, feature.get("red", false))
 			"cliff": _build_cliff(trail, from, to)
+			"tower": _build_tower(feature)
+			"stones": _build_stones(feature)
 			"chain": _build_chain(trail, from, to)
 			"shelter": _build_shelter(trail, from, to)
 			"poles": _build_poles(trail, from, to)
@@ -97,6 +99,9 @@ func pads() -> Array[Vector3]:
 			for solar: Array in SOLAR:
 				var at: Vector3 = node.transform * solar[0]
 				result.append(Vector3(at.x, at.z, solar[2]))
+	for feature: Dictionary in _view.journey.route.features:
+		if feature["kind"] == "stones":
+			result.append(Vector3(feature["at"][0], feature["at"][1], feature["radius"]))
 	return result
 
 
@@ -130,6 +135,8 @@ func ground() -> GroundMap:
 		if feature["kind"] == "slide":
 			var trail: Journey = _view.trails[feature["line"]]
 			map.add_slide(trail, terrain, trail._distance_of_km(feature["from"]), trail._distance_of_km(feature["to"]), feature["up"], feature["down"], feature.get("pale", false))
+		elif feature["kind"] == "tower":
+			map.add_skirt(feature["ring"], Vector2(feature["top"][0], feature["top"][2]), 32.0)
 	for part: Dictionary in _view.journey.route.cuts:
 		var trail: Journey = _view.trails[part["line"]]
 		for bare: Vector2 in scars(trail, trail._distance_of_km(part["from"]), trail._distance_of_km(part["to"])):
@@ -540,6 +547,92 @@ func _build_wall(trail: Journey, from: float, to: float, side: float) -> void:
 	node.material_override = _materials["cliff"]
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_to_group("cliffs")
+	add_child(node)
+
+
+## 山友在大小霸之間用石頭排的字:上排「大霸 ♥」,下排是今天的日期。
+func _build_stones(feature: Dictionary) -> void:
+	var up := Vector3(feature["up"][0], 0, feature["up"][1])
+	var right := up.cross(Vector3.UP)
+	var center := Vector3(feature["at"][0], 0, feature["at"][1])
+	var random := RandomNumberGenerator.new()
+	random.seed = 29
+	var places := []
+	for piece: Array in StoneWriting.lay_out(StoneWriting.today()):
+		var a: Vector2 = piece[0]
+		var b: Vector2 = piece[1]
+		var length := a.distance_to(b)
+		var count := maxi(1, roundi(length / piece[2]))
+		for i in count:
+			var spot := a.lerp(b, (i + 0.5) / count) + Vector2(random.randf_range(-0.02, 0.02), random.randf_range(-0.02, 0.02))
+			var at := center + right * spot.x + up * spot.y
+			at.y = terrain.height_at(at.x, at.z) + 0.05
+			var along := (right * (b - a).x + up * (b - a).y).normalized().rotated(Vector3.UP, random.randf_range(-0.25, 0.25))
+			var size := Vector3(random.randf_range(0.8, 1.25), random.randf_range(0.8, 1.3), length / count / 0.24 * random.randf_range(0.85, 1.05))
+			places.append(Transform3D(Basis.looking_at(along).scaled_local(size), at))
+	_multi(shard(5, 0.09, 0.08, 0.24), places, _materials["sandstone"], 160.0)
+	get_child(-1).add_to_group("stone_writing")
+
+
+## 四面近垂直的岩塔:外圍是一層層進退的岩壁,往上收成階狀的塔頂。只涵蓋地形,不改變高程。
+func _build_tower(feature: Dictionary) -> void:
+	const WALL_ROWS := 44
+	const CAP_ROWS := 12
+	const ACROSS := 4            ## 輪廓上兩點之間再分幾段
+	var ring: Array = feature["ring"]
+	var top := Vector3(feature["top"][0], feature["top"][1], feature["top"][2])
+	var noise := FastNoiseLite.new()
+	noise.seed = 12
+	noise.frequency = 0.05
+	noise.fractal_octaves = 3
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)
+	var count := ring.size() * ACROSS
+	var columns := []
+	for i in count:
+		var corner := [ring[posmod(i / ACROSS - 1, ring.size())], ring[i / ACROSS], ring[(i / ACROSS + 1) % ring.size()], ring[(i / ACROSS + 2) % ring.size()]]
+		var points := corner.map(func(p: Array) -> Vector3: return Vector3(p[0], p[2], p[1]))
+		var edge: Vector3 = points[1].cubic_interpolate(points[2], points[0], points[3], float(i % ACROSS) / ACROSS)
+		var inward := (top - edge).slide(Vector3.UP)
+		var radius := inward.length()
+		inward /= radius
+		var foot := terrain.height_at(edge.x - inward.x * 2.0, edge.z - inward.z * 2.0) - 4.0
+		# 直的節理:岩壁沿著輪廓一片片前後錯開。
+		var joint := noise.get_noise_2d(edge.x * 1.6, edge.z * 1.6) * 2.0
+		var column := []
+		for k in WALL_ROWS + 1:
+			var t := pow(k / float(WALL_ROWS), 1.25)   # 走在旁邊的下半部較細
+			var y := lerpf(foot, edge.y, t)
+			var bed := noise.get_noise_1d(y * 7.0 + 300.0)   # 同一層岩石全圈一起進退
+			var rough := noise.get_noise_3d(edge.x * 2.0, y * 9.0, edge.z * 2.0)
+			var high := smoothstep(3.0, 16.0, y - foot)
+			var depth := t * 9.0 + absf(bed) * 3.4 * high + (joint + 1.0) * 1.3 * high + absf(rough) * lerpf(1.1, 2.4, high)
+			column.append(Vector3(edge.x, y, edge.z) + inward * maxf(depth, 0.0))
+		var rim: Vector3 = column[-1]
+		for k in range(1, CAP_ROWS + 1):
+			var t := k / float(CAP_ROWS)
+			var at := rim.lerp(Vector3(top.x, rim.y, top.z), t)
+			var stair := floorf(sqrt(t) * 5.0) / 5.0 * 0.7 + sqrt(t) * 0.3
+			at.y = maxf(lerpf(rim.y, top.y, stair) + noise.get_noise_2d(at.x * 4.0, at.z * 4.0) * 2.0 * (1.0 - t), terrain.height_at(at.x, at.z) + 0.6)
+			column.append(at)
+		columns.append(column)
+	for i in count:
+		var near: Array = columns[i]
+		var next: Array = columns[(i + 1) % count]
+		for k in near.size() - 1:
+			for point: Vector3 in [near[k], next[k + 1], next[k], near[k], near[k + 1], next[k + 1]]:
+				tool.add_vertex(point)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scripts/trail/tower.gdshader")
+	material.set_shader_parameter("rock_map", load(NATURE + "rock.jpg"))
+	material.set_shader_parameter("rock_normal", load(NATURE + "rock_normal.jpg"))
+	material.set_shader_parameter("noise_map", _view.material.get_shader_parameter("noise_map"))
+	node.material_override = material
+	node.add_to_group("towers")
 	add_child(node)
 
 
@@ -1186,6 +1279,7 @@ static func shard(random_seed: int, width: float, height: float, depth: float) -
 
 func _prepare_materials() -> void:
 	_materials["slate"] = stone_material(SLATE, 0.9)
+	_materials["sandstone"] = stone_material(Color(0.92, 0.72, 0.52) * 1.05, 1.6)
 	_materials["cliff"] = stone_material(SLATE * 0.92, 0.42)
 	_materials["cutting"] = stone_material(SLATE * 0.95, 0.3)
 	_materials["moss"] = stone_material(Color(0.31, 0.42, 0.40), 0.36)

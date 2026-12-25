@@ -177,7 +177,7 @@ func test_bad_downloads_change_nothing():
 			"hash": item["sha256"] = "0".repeat(64)
 			"missing": item["url"] = RouteUpdates.files_url + "none.zip"
 			"version": item["version"] = 3
-			"needs": item["needs"] = 2
+			"needs": item["needs"] = RoutePack.FORMAT + 1
 		_list([item])
 		await picker._updates.check()
 		await _fetch("qilai")

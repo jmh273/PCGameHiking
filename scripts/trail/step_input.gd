@@ -86,11 +86,16 @@ func receive(text: String) -> void:
 func wait(seconds: float) -> void:
 	_silence += seconds
 	taken += cadence / 60.0 * seconds
-	var goal := clampf(pow(cadence / USUAL, 2.0), SLOWEST, FASTEST) if cadence > 0.0 else 0.0
+	var goal := pace_of(cadence)
 	_flow = move_toward(_flow, goal, (SPEED_UP if goal > _flow else SLOW_DOWN) * seconds)
 	if _silence > TIMEOUT:   # 連線程式關閉了
 		seeking = false
 		_lose()
+
+
+## 步頻換算成速度倍率。取平方,步頻提高時才明顯變快:150 為 1.6 倍,180 為 2.3 倍。
+static func pace_of(steps_a_minute: float) -> float:
+	return clampf(pow(steps_a_minute / USUAL, 2.0), SLOWEST, FASTEST) if steps_a_minute > 0.0 else 0.0
 
 
 func _lose() -> void:
@@ -129,7 +134,7 @@ func walking() -> bool:
 	return connected and _flow > 0.0
 
 
-## 相對於平常速度的倍率。取平方,步頻提高時才明顯變快:150 為 1.6 倍,180 為 2.3 倍。
+## 相對於平常速度的倍率。
 func pace() -> float:
 	return _flow
 

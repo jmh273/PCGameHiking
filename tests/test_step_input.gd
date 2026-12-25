@@ -272,6 +272,82 @@ func test_ignores_broken_messages():
 	assert_false(steps.connected)
 
 
+## 有節奏地點按前進鍵:每一下算一步,gap 為兩下的間隔。
+func _tap(tempo: KeyTempo, gap: float, times: int) -> bool:
+	var walked := true
+	for i in times:
+		for k in roundi(gap / 0.02):
+			walked = tempo.update(k < 5, 0.02) and walked
+	return walked
+
+
+func test_tapping_sets_the_cadence():
+	var tempo := KeyTempo.new()
+	_tap(tempo, 0.5, 4)
+	assert_almost_eq(tempo.cadence, 120.0, 3.0)
+	assert_almost_eq(tempo.pace(), 1.0, 0.06)
+	assert_true(_tap(tempo, 0.34, 8), "兩下之間不停頓")
+	assert_almost_eq(tempo.cadence, 176.0, 4.0)
+	assert_gt(tempo.pace(), 2.0)
+	_tap(tempo, 0.8, 8)
+	assert_lt(tempo.pace(), 0.6, "點得慢就走得慢")
+	for i in 70:
+		tempo.update(false, 0.02)
+	assert_false(tempo.update(false, 0.02), "不點就停下")
+	assert_eq(tempo.cadence, 0.0)
+
+
+func test_holding_keeps_the_tapped_cadence():
+	var tempo := KeyTempo.new()
+	for i in 200:
+		tempo.update(true, 0.02)
+	assert_eq(tempo.pace(), 1.0, "直接按住是平常的速度")
+	tempo = KeyTempo.new()
+	_tap(tempo, 0.4, 5)
+	for i in 200:
+		assert_true(tempo.update(true, 0.02))
+	assert_almost_eq(tempo.cadence, 150.0, 4.0)
+	assert_false(tempo.tapping)
+	tempo.update(false, 0.02, true)
+	assert_almost_eq(tempo.cadence, 150.0, 4.0, "自動前進時維持")
+	tempo.update(false, 0.02)
+	assert_eq(tempo.cadence, 0.0)
+
+
+func _key(down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_UP
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+## 真的按方向鍵上:快速點按比按住走得遠,畫面顯示步頻,而且不會變成自動前進。
+func test_tapping_the_arrow_key_walks_faster():
+	_key(true)
+	_run(1.0)
+	var usual := _run(3.0)
+	_key(false)
+	_run(2.0)
+	var tap := func(times: int) -> float:
+		var before := journey.distance
+		for i in times:
+			_key(true)
+			_run(0.1)
+			_key(false)
+			_run(0.2)
+		return journey.distance - before
+	tap.call(10)
+	assert_gt(tap.call(10) / usual, 2.0)
+	assert_false(game._cruising, "點超過 5 秒也不會自動前進")
+	var label: Label = game.get_node("%Hud").get_node("%KeyCadence")
+	assert_true(label.visible)
+	assert_eq(label.text, "步頻 200")
+	_run(1.5)
+	assert_eq(_run(1.0), 0.0)
+	assert_false(label.visible)
+
+
 ## 真的經過本機網路收一筆。
 func test_receives_from_this_computer():
 	var other := StepInput.new()

@@ -2,14 +2,15 @@ class_name RoutePack
 extends RefCounted
 ## 一條路線的所有資料:zip 路線包,或開發時的 data/<id>/ 資料夾。只含資料,不含程式。
 
-const FORMAT := 1
+## 這版遊戲讀得懂的最新格式。2:岩塔(tower)、石頭排字(stones)與只到山腳的目標(foot)。
+const FORMAT := 2
 const ID := "^[a-z][a-z0-9_]{0,31}$"
 const MOST_BYTES := 200 * 1024 * 1024
 const LONGEST_NAME := 16
 const FILES := ["route.json", "terrain.bin", "sights.json", "credits.json"]
 const CREDIT := ["name", "author", "source", "license"]
 ## 這版遊戲做得出來的設施、建物與路面。
-const FEATURES := ["bridge", "suspension", "cliff", "chain", "shelter", "poles", "railing", "guardrail", "waterfall", "slide", "unbroken"]
+const FEATURES := ["bridge", "suspension", "cliff", "chain", "shelter", "poles", "railing", "guardrail", "waterfall", "slide", "unbroken", "tower", "stones"]
 const BUILDINGS := ["pavilion", "pavilion_deck", "lodge", "station", "shrine", "temple", "plaza", "jiujiu", "zhongba", "rack", "panels",
 		"depot", "tianchi", "monument"]
 const SURFACES := ["road", "forest", "grass", "rubble", "scree", "rock"]
@@ -34,7 +35,7 @@ static func open(from: String) -> RoutePack:
 	var pack := RoutePack.new()
 	pack.path = from
 	var data: Variant = _json(pack.read("pack.json"))
-	if not data is Dictionary or not _is_number(data.get("format")) or int(data["format"]) != FORMAT:
+	if not data is Dictionary or not _is_number(data.get("format")) or int(data["format"]) < 1 or int(data["format"]) > FORMAT:
 		return null
 	if not data.get("id") is String or not data.get("name") is String or not _is_number(data.get("version")):
 		return null
@@ -240,7 +241,7 @@ static func _route_problem(data: Dictionary) -> String:
 	for place: Dictionary in data["places"]:
 		if places.has(place["id"]) or not _is_number(place.get("height", 0)):
 			return "places 的 %s" % place["id"]
-		for flag: String in ["start", "goal", "exit", "peak", "hut", "boulder", "trig"]:
+		for flag: String in ["start", "goal", "exit", "peak", "hut", "boulder", "trig", "foot"]:
 			if not place.get(flag, false) is bool:
 				return "places 的 %s" % place["id"]
 		places[place["id"]] = true
@@ -266,6 +267,11 @@ static func _route_problem(data: Dictionary) -> String:
 			return NEEDS_UPDATE
 		if feature["kind"] == "slide" and not (_is_number(feature.get("up")) and _is_number(feature.get("down"))):
 			return "features 的 slide"
+		if feature["kind"] == "stones" and not (_are_numbers(feature.get("at"), 2) and _are_numbers(feature.get("up"), 2) and _is_number(feature.get("radius"))):
+			return "features 的 stones"
+		if feature["kind"] == "tower" and not (feature.get("ring") is Array and feature["ring"].size() >= 12 and feature["ring"].all(_are_numbers.bind(3)) \
+				and _are_numbers(feature.get("top"), 3)):
+			return "features 的 tower"
 		if feature["kind"] == "waterfall" and not (feature.get("drops") is Array and not feature["drops"].is_empty() and feature["drops"].all(_are_numbers.bind(3))):
 			return "features 的 waterfall"
 	for building: Dictionary in data.get("buildings", []):

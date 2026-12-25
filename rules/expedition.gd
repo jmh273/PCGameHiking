@@ -140,8 +140,14 @@ func result() -> Dictionary:
 		score += part[1]
 	var title := "待援"
 	if home:
-		title = "登頂並下山" if _has_goal() else "撤退"
+		title = _success() if _has_goal() else "撤退"
 	return {"title": title, "reason": state.rescue, "score": score, "parts": parts}
+
+
+## 山頂禁止攀登的目標只到山腳,不說登頂。
+func _success() -> String:
+	var goal := journey.route.place(journey.route.first_with("goal"))
+	return "抵達%s並下山" % goal["name"] if goal.get("foot", false) else "登頂並下山"
 
 
 func _has_goal() -> bool:
@@ -152,7 +158,7 @@ func _reached(place_id: String) -> void:
 	var place := journey.route.place(place_id)
 	if (place.get("goal", false) or place.get("peak", false)) and place_id not in peaks:
 		peaks.append(place_id)
-		log.add(journey.clock, "登上%s" % place["name"])
+		log.add(journey.clock, ("抵達%s" if place.get("foot", false) else "登上%s") % place["name"])
 	elif place_id == hut and not log.entries.any(func(e: Dictionary) -> bool: return e["text"] == "抵達" + place["name"]):
 		log.add(journey.clock, "抵達" + place["name"])
 

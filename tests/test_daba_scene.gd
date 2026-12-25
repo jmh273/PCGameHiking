@@ -57,6 +57,51 @@ func test_stakes_restart_on_the_trail():
 		assert_lt(stake.text.to_float(), 19.6, stake.text)
 
 
+## 大小霸之間用石頭排的字:日期是今天,在步道旁、不壓到路,背後是大霸。
+func test_stones_spell_todays_date():
+	var writing := get_tree().get_nodes_in_group("stone_writing")
+	assert_eq(writing.size(), 1)
+	assert_eq(StoneWriting.today(), Time.get_date_string_from_system().replace("-", "."))
+	assert_ne(StoneWriting.lay_out("2026.12.25"), StoneWriting.lay_out("2026.12.26"))
+	for letter in "0123456789.":
+		assert_true(StoneWriting.STROKES.has(letter), letter)
+	var multi: MultiMesh = writing[0].multimesh
+	assert_gt(multi.instance_count, 150)
+	var trail: Journey = game.get_node("%Trail").trails["xiaoba"]
+	var path := PackedVector2Array()
+	for i in int(trail.total_length):
+		var at: Vector3 = trail.sample(i)["position"]
+		path.append(Vector2(at.x, at.z))
+	var closest := INF
+	for i in multi.instance_count:
+		var at: Vector3 = writing[0].position + multi.get_instance_transform(i).origin
+		for point in path:
+			closest = minf(closest, point.distance_to(Vector2(at.x, at.z)))
+	assert_between(closest, 1.2, 5.0)
+
+
+## 岩塔四面近垂直,把 20 m 網格拉成的斜坡整個包住。
+func test_the_tower_is_a_wall():
+	var towers := get_tree().get_nodes_in_group("towers")
+	assert_eq(towers.size(), 1)
+	var points: PackedVector3Array = towers[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var feature: Dictionary = game.journey.route.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "tower")[0]
+	var center := Vector2(feature["top"][0], feature["top"][2])
+	var low := INF
+	var high := -INF
+	for point in points:
+		low = minf(low, point.y)
+		high = maxf(high, point.y)
+	assert_almost_eq(high, 3492.0, 6.0)
+	assert_gt(high - low, 130.0)
+	var terrain: TerrainData = game.get_node("%Works").terrain
+	for corner: Array in feature["ring"]:
+		var out := (Vector2(corner[0], corner[1]) - center).normalized()
+		var inside := Vector2(corner[0], corner[1]) - out * 9.0
+		var foot := Vector2(corner[0], corner[1]) + out * 2.0
+		assert_lt(terrain.height_at(inside.x, inside.y), terrain.height_at(foot.x, foot.y) + 25.0, "地形沒有穿出岩壁")
+
+
 func test_forest_below_and_bare_ridge_above():
 	var trail: Journey = game.get_node("%Trail").trails["main"]
 	assert_gt(_trees_near(trail.sample(trail._distance_of_km(8.0))["position"]), 20, "林道旁是森林")

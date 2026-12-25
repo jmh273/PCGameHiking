@@ -65,6 +65,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "晴"
 
+[node name="KeyCadence" type="Label" parent="Status/Row"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = ""
+
 [node name="Watch" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false

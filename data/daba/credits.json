@@ -287,5 +287,14 @@
     "files": [
       "data/daba/photos/yize_view.jpg"
     ]
+  },
+  {
+    "name": "石頭排的日期:遊戲畫面",
+    "author": "行山",
+    "source": "https://github.com/jmh273/PCGameHiking",
+    "license": "遊戲自製畫面",
+    "files": [
+      "data/daba/photos/date_stones.jpg"
+    ]
   }
 ]

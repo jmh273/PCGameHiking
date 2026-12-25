@@ -97,7 +97,7 @@ func test_files_that_are_not_packs():
 	assert_eq(Mountains.check(folder.path_join("missing.zip"))["error"], RoutePack.NOT_A_PACK)
 	assert_eq(Mountains.check("res://project.godot")["error"], RoutePack.NOT_A_PACK)
 	assert_eq(Mountains.check(_make(func(p): p["info"]["id"] = "../evil"))["error"], RoutePack.NOT_A_PACK)
-	assert_eq(Mountains.check(_make(func(p): p["info"]["format"] = 2))["error"], RoutePack.NEEDS_UPDATE)
+	assert_eq(Mountains.check(_make(func(p): p["info"]["format"] = RoutePack.FORMAT + 1))["error"], RoutePack.NEEDS_UPDATE)
 
 
 func test_damaged_file_is_named():

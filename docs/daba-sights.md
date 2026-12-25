@@ -58,6 +58,7 @@
 | 拆掉的鋼梯 | [大霸尖山 1934年臺灣寫真大觀：山岳編](https://commons.wikimedia.org/wiki/File:%E5%A4%A7%E9%9C%B8%E5%B0%96%E5%B1%B1_1934%E5%B9%B4%E8%87%BA%E7%81%A3%E5%AF%AB%E7%9C%9F%E5%A4%A7%E8%A7%80%EF%BC%9A%E5%B1%B1%E5%B2%B3%E7%B7%A8.jpg) | 1934 年出版的大霸尖山,架梯之前 |
 | 會滴水的岩壁 | [S 243449926](https://commons.wikimedia.org/wiki/File:S_243449926.jpg) | 大霸尖山霸基 |
 | 鞍部的紅毛杜鵑 | [Bombus monozonus and Rhododendron rubropilosum near Mount Xiaobajian](https://commons.wikimedia.org/wiki/File:Bombus_monozonus_and_Rhododendron_rubropilosum_near_Mount_Xiaobajian.jpg) | 大霸與小霸之間的鞍部,後方是小霸 |
+| 石頭排的日期 | 遊戲畫面 | 沒有找到授權允許使用的照片 |
 | 小霸尖山頂上 | [小霸尖山](https://commons.wikimedia.org/wiki/File:%E5%B0%8F%E9%9C%B8%E5%B0%96%E5%B1%B1.jpg) | 小霸尖山 |
 | 差點除名的百岳 | [S 243449983](https://commons.wikimedia.org/wiki/File:S_243449983.jpg) | 加利山看小霸尖山 |
 | 加利池 | [S 243449973](https://commons.wikimedia.org/wiki/File:S_243449973.jpg) | 加利山看小霸尖山,不是水塘本身(替代) |
@@ -79,12 +80,13 @@
 - **加利山曾被提議除名、中霸坪看得到新竹燈火**:只有 D 提到。
 - **加利池**:只有 F 提到。
 
+- **石頭排的日期**:A 是 [健行筆記 Abo阿寶(2021-10)](https://hiking.biji.co/index.php?q=review&act=info&review_id=21531);位置在聖稜線岔路與巨石區之間,沒有里程樁,里程是依前後順序與平坦的地形推的。字樣各家不同,有「大霸」、愛心與 I LOVE U,日期由經過的山友改成當天;遊戲用電腦的日期。
+
 ## 刻意沒寫的
 
 - **大霸登頂的方法與路線**:霸頂禁止攀登,只寫鋼梯拆除與禁令。
 - **賽夏傳說的細節**:V 記有較完整的情節與姓氏由來,牽涉族群文化,不在遊戲裡轉述。
 - **龜山島與蘭陽平原**:只有 L 提到龜山島,是走稜線時看到的,沒有寫確切地點。
 - **林道 17K 的捷徑**:坡陡、要拉繩,遊戲走的是林道全程。
-- **大小霸鞍部用石頭排的日期與字樣**:會一直變動,也不鼓勵搬動石頭。
 - **台灣黑熊**:步道公告只說疑似目擊。
 - **玉山圓柏**:沒有查到這條路線上的確切地點。
