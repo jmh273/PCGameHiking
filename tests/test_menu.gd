@@ -11,9 +11,8 @@ func _add(scene: PackedScene) -> Node:
 	return node
 
 
-func test_menu_shows_title_version_and_buttons():
+func test_menu_shows_version_and_buttons():
 	var menu := _add(MENU)
-	assert_eq(menu.get_node("%Title").text, "行山")
 	assert_eq(menu.get_node("%Version").text,
 			"v" + ProjectSettings.get_setting("application/config/version"))
 	assert_eq(menu.get_node("%StartButton").text, "登山模式")

@@ -118,6 +118,19 @@ func test_explore_scene_starts_there_and_never_ends():
 		bar._gui_input(event)
 	assert_almost_eq(game.journey.distance, target, 1.0, "點路線條換到該處")
 	assert_almost_eq(game._at, game.journey.distance, 0.01, "看到的就是選的地方,不併到里程樁旁")
+	hud.get_node("%ChartButton").button_pressed = true
+	await wait_process_frames(3)
+	var chart: RouteChart = hud.get_node("%RouteChart")
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = chart.point_of("west", 1200.0)
+		chart._gui_input(event)
+	assert_eq(game.journey.line, "west", "高度圖上的支線也能直接點")
+	assert_almost_eq(game.journey.distance, 1200.0, 15.0)
+	hud.get_node("%ChartButton").button_pressed = false
+	game.move_to("main", target)
 	game.save_trip()
 	assert_almost_eq(TripSave.read("yushan", true)["distance"], target, 1.0, "離開後記得位置")
 	assert_eq(TripSave.read("yushan"), {}, "探索不影響登山模式的暫存")

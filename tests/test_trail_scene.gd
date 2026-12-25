@@ -1012,3 +1012,58 @@ func test_card_stays_above_the_route_bar():
 	var card: Rect2 = hud.get_node("%Card").get_global_rect()
 	assert_lte(card.end.y, hud.get_node("%RouteBar").get_global_rect().position.y)
 	hud.close_card()
+
+
+func test_height_chart_replaces_the_bar_and_nothing_overlaps():
+	var chart: RouteChart = hud.get_node("%RouteChart")
+	var bar: RouteBar = hud.get_node("%RouteBar")
+	var button: Button = hud.get_node("%ChartButton")
+	assert_true(bar.visible)
+	assert_false(chart.visible)
+	var at := button.get_global_rect()
+	_key(KEY_H)
+	await wait_process_frames(3)
+	hud.refresh(0.0)
+	assert_true(chart.visible)
+	assert_false(bar.visible)
+	assert_true(Preferences.read("chart", false), "下次還是高度圖")
+	assert_gt(chart.size.y, 100.0)
+	assert_eq(button.get_global_rect(), at, "切換鈕不移動")
+	for watching: bool in [false, true]:
+		hud.get_node("%Watch").visible = watching
+		if watching:   # 手錶面板佔掉右上角
+			hud.get_node("%Tools").add_theme_constant_override("margin_top", 34 + int(hud.get_node("%Watch").size.y))
+		hud._fit_bottom()
+		await wait_process_frames(3)
+		var panel: Rect2 = hud.get_node("%BarPanel").get_global_rect()
+		var tools: Rect2 = hud.get_node("%Groups").get_global_rect()
+		assert_false(panel.intersects(tools), "右側按鈕 %s 面板 %s" % [tools, panel])
+		assert_true(hud.get_viewport().get_visible_rect().encloses(tools), str(tools))
+	hud.get_node("%Watch").visible = false
+	var status: Rect2 = hud.get_node("Status").get_global_rect()
+	for sight: Dictionary in hud._sights.all:
+		hud._show_sight(sight)
+		hud.refresh(0.0)
+		await wait_process_frames(1)
+		hud.refresh(0.0)
+		var card: Rect2 = hud.get_node("%Card").get_global_rect()
+		assert_false(card.intersects(status), sight["name"])
+		assert_lte(card.end.y, hud.get_node("%BarPanel").get_global_rect().position.y, sight["name"])
+	hud.close_card()
+	button.button_pressed = false
+	assert_true(bar.visible)
+
+
+func test_height_chart_shows_side_lines_and_position():
+	var chart: RouteChart = hud.get_node("%RouteChart")
+	hud.get_node("%ChartButton").button_pressed = true
+	await wait_process_frames(3)
+	assert_eq(chart._curves.size(), journey.route.lines.size())
+	var spots := chart.profile.spots.filter(func(s: Dictionary) -> bool: return s["place"]["id"] == "north_peak")
+	chart.hover(chart.point_of(spots[0]["line"], spots[0]["distance"]))
+	assert_string_starts_with(chart.get_node("%ChartName").text, "玉山北峰  1.9K  38")
+	assert_eq(chart.at(Vector2(chart.size.x * 0.5, 2.0)), {}, "登山模式不能點選位置")
+	_to_front_fork()
+	hud.get_node("%WayRows").get_child(2).pressed.emit()
+	assert_eq(chart._shown[0], "front", "走進支線,位置跟著到支線上")
+	hud.get_node("%ChartButton").button_pressed = false

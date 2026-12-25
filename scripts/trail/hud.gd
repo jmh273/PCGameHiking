@@ -22,8 +22,9 @@ const NOTICE := 2.5
 ## 風光卡片停留的秒數,以及到下一張之間的間隔。
 const CARD_LASTS := 12.0
 const CARD_GAP := 3.0
-## 風光卡片底部離畫面下緣的距離,在路線條上方。
-const CARD_BOTTOM := 122.0
+## 風光卡片的照片高度;下方換成高度圖時改矮,才不會頂到左上角的時間。
+const PHOTO_HEIGHT := 200.0
+const PHOTO_LOW := 90.0
 const EXPLORE := preload("res://scenes/explore.tscn")
 const DANGER := Color(0.72, 0.22, 0.10)
 const FLIGHT := {Weather.Kind.FOG: "霧太濃", Weather.Kind.RAIN: "下雨", Weather.Kind.GALE: "風太大"}
@@ -70,6 +71,12 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	%RouteBar.setup(journey)
 	%RouteBar.pickable = trip.exploring
 	%RouteBar.picked.connect(_pick_on_bar)
+	%RouteChart.setup(journey)
+	%RouteChart.pickable = trip.exploring
+	%RouteChart.picked.connect(_pick_on_chart)
+	%ChartButton.toggled.connect(_show_chart)
+	%ChartButton.set_pressed_no_signal(Preferences.read("chart", false))
+	_fit_bottom()
 	%PeakNames.setup(terrain, journey.route.peaks)
 	%TurnButton.pressed.connect(turn_around)
 	%ResumeButton.pressed.connect(pause.bind(false))
@@ -189,6 +196,38 @@ func close_map() -> void:
 func _pick_on_bar(distance: float) -> void:
 	if not busy():
 		_jump(journey.line, distance)
+
+
+## 探索模式:高度圖上的支線也能直接點。
+func _pick_on_chart(line: String, distance: float) -> void:
+	if not busy():
+		_jump(line, distance)
+
+
+func _show_chart(on: bool) -> void:
+	Preferences.write("chart", on)
+	refresh(0.0)
+
+
+## 下方換成路線條或高度圖,其他面板跟著讓開。
+func _fit_bottom() -> void:
+	var tall: bool = %ChartButton.button_pressed
+	%RouteChart.visible = tall
+	%RouteBar.visible = not tall
+	%CardPhoto.custom_minimum_size.y = PHOTO_LOW if tall else PHOTO_HEIGHT
+	# 手錶面板佔掉右上角時,右側按鈕會排到底;高度圖讓到按鈕左邊。
+	var beside: bool = tall and %Watch.visible
+	$Bottom.add_theme_constant_override("margin_right", 234 if beside else 24)
+	var clear := int(_bottom_height()) + 18
+	$Tools.add_theme_constant_override("margin_bottom", 24 if beside else clear)
+	$Side.add_theme_constant_override("margin_bottom", clear)
+	%Notice.offset_bottom = -_bottom_height() - 56.0
+	%Notice.offset_top = %Notice.offset_bottom - 32.0
+
+
+## 下方面板的上緣離畫面下緣的距離。
+func _bottom_height() -> float:
+	return 24.0 + %BarPanel.get_combined_minimum_size().y
 
 
 func _move_to(line: String, distance: float) -> void:
@@ -489,6 +528,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		%PeaksButton.button_pressed = not %PeaksButton.button_pressed
 	elif event.keycode == KEY_L:
 		%GuideButton.button_pressed = not %GuideButton.button_pressed
+	elif event.keycode == KEY_H:
+		%ChartButton.button_pressed = not %ChartButton.button_pressed
 	elif event.keycode == KEY_P:
 		take_photo()
 	elif event.keycode == KEY_C:
@@ -526,6 +567,7 @@ func refresh(delta: float) -> void:
 	%Elevation.text = "%d m" % roundi(here["position"].y)
 	%Km.text = "%.1fK" % journey.route.shown_km(journey.line, here["km"])
 	_show_steps()
+	_fit_bottom()
 	var tapped := tempo != null and tempo.cadence > 0.0
 	%KeyCadence.visible = tapped
 	if tapped:
@@ -558,6 +600,7 @@ func refresh(delta: float) -> void:
 	_notice_left -= delta
 	%Notice.modulate.a = move_toward(%Notice.modulate.a, 1.0 if _notice_left > 0.0 else 0.0, delta / FADE)
 	%RouteBar.follow()
+	%RouteChart.follow()
 	_update_place_name(delta)
 
 
@@ -587,7 +630,7 @@ func _update_condition() -> void:
 	%Card.position.x = SIDE + (%Condition.size.x + 16.0 if %Condition.visible else 0.0)
 	# 文字換行後高度會變;底部固定在路線條上方。
 	%Card.reset_size()
-	%Card.position.y = get_viewport().get_visible_rect().size.y - CARD_BOTTOM - %Card.size.y
+	%Card.position.y = get_viewport().get_visible_rect().size.y - _bottom_height() - 20.0 - %Card.size.y
 
 
 func _update_place_name(delta: float) -> void:
