@@ -123,3 +123,35 @@ func test_buildings_do_not_block_the_trail():
 				var local: Vector3 = place.affine_inverse() * (trail.sample(at)["position"] * Vector3(1, 0, 1))
 				gap = minf(gap, Vector2(maxf(absf(local.x) - half[building["kind"]].x, 0.0), maxf(absf(local.z - middle) - half[building["kind"]].y, 0.0)).length())
 		assert_gt(gap, 1.2, building["at"])
+
+
+## 天池在天池岔路旁,步道西側;形狀取自 OSM,約 35 × 17 公尺。
+func test_tianchi_pond_lies_below_the_trail():
+	var ponds := route.features.filter(func(f: Dictionary) -> bool: return f["kind"] == "lake")
+	assert_eq(ponds.size(), 1)
+	if ponds.is_empty():
+		return
+	var pond: Dictionary = ponds[0]
+	assert_true(pond["muddy"])
+	var box := Rect2(Vector2(pond["ring"][0][0], pond["ring"][0][1]), Vector2.ZERO)
+	for point: Array in pond["ring"]:
+		box = box.expand(Vector2(point[0], point[1]))
+	assert_between(box.size.x, 11.0, 20.0)
+	assert_between(box.size.y, 28.0, 38.0)
+	var level: float = pond["level"]
+	var center := box.get_center()
+	assert_lt(terrain.height_at(center.x, center.y), level - 0.8, "中央有水")
+	for point: Array in pond["ring"]:
+		var edge := Vector2(point[0], point[1])
+		var bank := edge + (edge - center).normalized() * 3.0
+		assert_gt(terrain.height_at(bank.x, bank.y), level, "四周的岸都高過水面")
+	var closest := INF
+	for i in int(trails["main"].total_length):
+		var at: Vector3 = trails["main"].sample(i)["position"]
+		var gap := INF
+		for point: Array in pond["ring"]:
+			gap = minf(gap, Vector2(at.x, at.z).distance_to(Vector2(point[0], point[1])))
+		closest = minf(closest, gap)
+		if gap < 15.0:
+			assert_gt(at.y, level + 0.4)
+	assert_between(closest, 4.0, 14.0, "走過池邊,但不踩進水裡")

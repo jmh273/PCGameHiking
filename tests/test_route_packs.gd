@@ -80,7 +80,7 @@ func test_newer_import_replaces_bundled_and_older_does_not():
 		p["info"].merge({"id": "qilai", "name": "奇萊新版"}, true)
 		p["route"].merge({"id": "qilai", "name": "奇萊新版"}, true)
 	assert_ne(Mountains.check(_make(rename, 1))["error"], "")
-	var found := Mountains.check(_make(rename, 2))
+	var found := Mountains.check(_make(rename, RoutePack.open("res://data/qilai").version + 1))
 	assert_eq(found["error"], "")
 	Mountains.install(found["pack"])
 	assert_eq(Mountains.title("qilai"), "奇萊新版")

@@ -38,6 +38,7 @@ class Server extends Node:
 						+ (body.slice(0, body.size() / 2) if page.get("cut", false) else body)
 
 
+var bundled := RoutePack.open("res://data/qilai").version   # 隨附的版本
 var server: Server
 var picker: RoutePicker
 var page: Control
@@ -104,7 +105,7 @@ func _said() -> String:
 
 
 func test_update_replaces_bundled_and_can_be_undone():
-	_list([_publish("qilai", 2), _publish("test_new", 1)])
+	_list([_publish("qilai", bundled + 1), _publish("test_new", 1)])
 	await picker.check_updates()
 	assert_eq(RouteUpdates.waiting().keys(), ["qilai", "test_new"])
 	assert_not_null(picker.button("qilai").get_parent().get_node_or_null("Update"))
@@ -112,14 +113,14 @@ func test_update_replaces_bundled_and_can_be_undone():
 	assert_string_contains(Glyphs.texts_in(page), "新的路線")
 	await _fetch("qilai")
 	assert_eq(_said(), "")
-	assert_eq(Mountains.pack("qilai").version, 2)
+	assert_eq(Mountains.pack("qilai").version, bundled + 1)
 	assert_eq(TripSetup.mountain, "yushan", "更新別條不換選取")
 	assert_eq(DirAccess.get_files_at(Mountains.imported + "-download").size(), 0, "不留下載的檔案")
 	assert_eq(picker.button("qilai").get_parent().get_node("Remove").text, "還原")
 	picker.button("qilai").get_parent().get_node("Remove").pressed.emit()
-	assert_string_contains(_said(), "第 1 版")
+	assert_string_contains(_said(), "第 %d 版" % bundled)
 	picker.dialog.close(true)
-	assert_eq(Mountains.pack("qilai").version, 1)
+	assert_eq(Mountains.pack("qilai").version, bundled)
 	await _fetch("test_new")
 	assert_eq(TripSetup.mountain, "test_new", "新路線下載後就選它")
 	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), Glyphs.texts_in(page)), "")
@@ -139,7 +140,7 @@ func test_new_route_is_scrolled_into_view():
 
 
 func test_nothing_new():
-	_list([_publish("qilai", 1)])
+	_list([_publish("qilai", bundled)])
 	await picker.check_updates()
 	assert_eq(RouteUpdates.waiting(), {})
 	assert_eq(picker.owner.get_node("%RouteTools/Check").text, "已是最新")
@@ -167,7 +168,7 @@ func test_list_that_cannot_be_read():
 
 
 func test_bad_downloads_change_nothing():
-	var good := _publish("qilai", 2)
+	var good := _publish("qilai", bundled + 1)
 	for case: Array in [["cut", RouteUpdates.BROKEN], ["hash", RouteUpdates.BROKEN], ["missing", RouteUpdates.BROKEN],
 			["version", RouteUpdates.BAD_LIST], ["needs", RoutePack.NEEDS_UPDATE], ["good", ""]]:
 		var item := good.duplicate()
@@ -176,20 +177,20 @@ func test_bad_downloads_change_nothing():
 			"cut": server.pages["files/qilai.zip"]["cut"] = true
 			"hash": item["sha256"] = "0".repeat(64)
 			"missing": item["url"] = RouteUpdates.files_url + "none.zip"
-			"version": item["version"] = 3
+			"version": item["version"] = bundled + 2
 			"needs": item["needs"] = RoutePack.FORMAT + 1
 		_list([item])
 		await picker._updates.check()
 		await _fetch("qilai")
 		assert_eq(_said(), "奇萊南華\n" + case[1] if case[1] else "", case[0])
-		assert_eq(Mountains.pack("qilai").version, 2 if case[0] == "good" else 1, case[0])
+		assert_eq(Mountains.pack("qilai").version, bundled + 1 if case[0] == "good" else bundled, case[0])
 		assert_eq(DirAccess.get_files_at(Mountains.imported + "-download").size() if DirAccess.dir_exists_absolute(Mountains.imported + "-download") else 0, 0, case[0])
 		if picker.dialog:
 			picker.dialog.close(false)
 
 
 func test_only_files_of_this_project_are_listed():
-	var item := _publish("qilai", 2)
+	var item := _publish("qilai", bundled + 1)
 	_list([item.merged({"url": "https://example.com/qilai.zip"}, true), item.merged({"id": "../x"}, true), {"id": "qilai"}, 5])
 	assert_eq(await picker._updates.check(), "")
 	assert_eq(RouteUpdates.waiting(), {})
@@ -197,16 +198,16 @@ func test_only_files_of_this_project_are_listed():
 
 func test_update_asks_when_the_saved_trip_would_be_lost():
 	TripSave.write("qilai", {"km": "1.0K"})
-	_list([_publish("qilai", 2, func(route: Dictionary) -> void:
+	_list([_publish("qilai", bundled + 1, func(route: Dictionary) -> void:
 		var last: int = route["segments"].size() - 1
 		route["segments"].insert(0, route["segments"].pop_at(last)))])
 	await picker._updates.check()
 	await _fetch("qilai")
 	assert_string_contains(_said(), "無法接續")
 	picker.dialog.close(false)
-	assert_eq(Mountains.pack("qilai").version, 1)
+	assert_eq(Mountains.pack("qilai").version, bundled)
 	assert_eq(TripSave.read("qilai").get("km"), "1.0K")
 	await _fetch("qilai")
 	picker.dialog.close(true)
-	assert_eq(Mountains.pack("qilai").version, 2)
+	assert_eq(Mountains.pack("qilai").version, bundled + 1)
 	assert_eq(TripSave.read("qilai"), {})

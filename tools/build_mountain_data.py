@@ -385,8 +385,9 @@ def outline(items, number):
     return line
 
 
-def trace_lake(grid, outline, inset):
-    """高山湖:測繪輪廓是滿水時的湖盆,水面往內縮 inset,露出一圈乾湖岸。回傳湖盆輪廓、水面輪廓與水面高程。"""
+def trace_lake(grid, outline, inset, level=None):
+    """高山湖:測繪輪廓是滿水時的湖盆,水面往內縮 inset,露出一圈乾湖岸。回傳湖盆輪廓、水面輪廓與水面高程。
+    小水池在 20 公尺網格上看不出平的水面,由 level 指定。"""
     x, z = np.array(outline[:-1], float).T
     cx, cz = x.mean(), z.mean(); turn = np.arctan2(z - cz, x - cx); order = np.argsort(turn)
     angles = np.radians(np.arange(-180, 180, 5))
@@ -395,6 +396,8 @@ def trace_lake(grid, outline, inset):
         radius = (np.roll(radius, 1) + radius * 2 + np.roll(radius, -1)) / 4
     around = lambda r: [[round(float(v), 2) for v in p] for p in zip(cx + np.cos(angles) * r, cz + np.sin(angles) * r)]
     basin = around(radius)
+    if level is not None:
+        return basin, around(radius - inset), level
     row, col = np.mgrid[:grid.shape[0], :grid.shape[1]]
     flat = grid.ravel()[outside(col.ravel() * float(CELL), row.ravel() * float(CELL), basin) < -8]
     if len(flat) < 8 or np.ptp(flat) > 3:
@@ -402,8 +405,8 @@ def trace_lake(grid, outline, inset):
     return basin, around(radius - inset), round(float(np.median(flat)) - 0.9, 2)
 
 
-def dig_lake(heights, px, pz, lake):
-    """湖盆:水面以下往中央變深,乾湖岸緩緩升高,再接回山坡。"""
+def dig_lake(heights, px, pz, lake, bank=0.0):
+    """湖盆:水面以下往中央變深,乾湖岸緩緩升高,再接回山坡。bank 公尺內的岸不低於水面,補上網格看不出的池岸。"""
     basin, _, level, inset = lake
     away = np.full(len(px), np.inf)
     (x0, z0), (x1, z1) = np.min(basin, 0) - 60, np.max(basin, 0) + 60
@@ -412,7 +415,7 @@ def dig_lake(heights, px, pz, lake):
     shore = level + (away + inset) * 0.09
     floor = np.maximum(level + (away + inset) * 0.3, level - 5)
     rim = level + inset * 0.09
-    t = np.clip(away / 12, 0, 1)
+    t = np.clip((away - bank) / 12, 0, 1); rim = rim + np.clip(away, 0, bank) * 0.06
     return np.where(away < -inset, floor, np.where(away < 0, shore, np.maximum(heights, rim) * (1 - t) + heights * t)), away
 
 
@@ -607,7 +610,7 @@ def main():
     lakes = {}   # features 的索引 → 湖
     for i, f in enumerate(config["features"]):
         if f["kind"] == "lake":
-            lakes[i] = (*trace_lake(grid, list(zip(*trace(way(f["osm"])))) , f["inset"]), f["inset"])
+            lakes[i] = (*trace_lake(grid, list(zip(*trace(way(f["osm"])))) , f["inset"], f.get("level")), f["inset"])
 
     def cover(px, pz):
         """隧道口上方的覆土:粗網格把洞口附近的山坡拉低了,補到高過拱頂。"""
@@ -640,8 +643,8 @@ def main():
     fz = fine[:, 0, None, None] * CELL + offs[None, :, None]
     fx, fz = np.broadcast_arrays(fx, fz)
     base = np.maximum(sample(grid, fx.ravel(), fz.ravel()), cover(fx.ravel(), fz.ravel()))
-    for lake in lakes.values():
-        base = dig_lake(base, fx.ravel(), fz.ravel(), lake)[0]
+    for i, lake in lakes.items():
+        base = dig_lake(base, fx.ravel(), fz.ravel(), lake, 8.0 if "level" in config["features"][i] else 0.0)[0]
     for tower in towers.values():
         base, away = lower_talus(base, fx.ravel(), fz.ravel(), tower["shape"])
         # 步道與岩腳之間是平的,不留一條溝;兩端漸漸接回碎石坡。

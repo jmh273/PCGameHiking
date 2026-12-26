@@ -139,3 +139,19 @@ func test_every_character_is_in_bundled_font():
 			texts += label.text
 	assert_string_contains(texts, "保線所")
 	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts.replace("\n", "")), "")
+
+
+## 天池:水裡沒有草木,對岸的草長得到水邊,碎石不落在路上。
+func test_tianchi_pond_is_open_water():
+	var water: MeshInstance3D = game.get_node_or_null("%Works/Lake")
+	assert_not_null(water)
+	if not water:
+		return
+	var scenery: Scenery = game.get_node("%Scenery")
+	var center := Vector2(water.position.x, water.position.z)
+	for z in range(-12, 13, 4):
+		assert_true(scenery._on_pad(center.x, center.y + z, 0.0), "水面 %d 公尺" % z)
+	assert_false(scenery._on_pad(center.x - 13.0, center.y, 0.0), "對岸長著箭竹")
+	for chunk: Array in scenery._trees.values():
+		for tree: Array in chunk:
+			assert_gt(Vector2(tree[0].x, tree[0].z).distance_to(center), 25.0)

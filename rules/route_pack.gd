@@ -6,7 +6,8 @@ extends RefCounted
 ## 4:合歡、嘉明湖與南橫的地景與建物:枕木階梯(sleepers)、崩壁稜緣(scarp)、箭竹隧道(bamboo)、路口的公路(roadside)、
 ## 高山湖(lake)、枯白的圓柏(silverwood)、亂石堆(boulders)、測繪的崩壁範圍(screes)、柏油與水泥路面、人工階梯(log_stairs、maya_stairs)、遠處的公路(far_road)、
 ## 隧道(tunnel)、明隧道(rock_shed)、鋼便橋(steel_bridge)、木棧階(plank_steps)、岩壁護網(net_nanheng)與雲海(cloud_sea)。
-const FORMAT := 4
+## 5:泥水的小池(lake 的 muddy)。
+const FORMAT := 5
 const ID := "^[a-z][a-z0-9_]{0,31}$"
 const MOST_BYTES := 200 * 1024 * 1024
 const LONGEST_NAME := 16
@@ -299,7 +300,7 @@ static func _route_problem(data: Dictionary) -> String:
 		if feature["kind"] == "boulders" and not _is_number(feature.get("reach")):
 			return "features 的 boulders"
 		if feature["kind"] == "lake" and not (feature.get("ring") is Array and feature["ring"].size() >= 12 and feature["ring"].all(_are_numbers.bind(2)) \
-				and _is_number(feature.get("level")) and _is_number(feature.get("clear", 0))):
+				and _is_number(feature.get("level")) and _is_number(feature.get("clear", 0)) and feature.get("muddy", false) is bool):
 			return "features 的 lake"
 		if feature["kind"] == "far_road" and not (feature.get("paths") is Array and feature["paths"].all(func(path: Variant) -> bool: return path is Array and path.size() >= 2 and path.all(_are_numbers.bind(2)))):
 			return "features 的 far_road"

@@ -25,6 +25,7 @@ uniform float treeline = 3330.0;
 uniform float strata = 0.0;
 // 高山湖的乾湖岸:xz 為湖心,y 為水面高程,w 為範圍的半徑;0 代表沒有。
 uniform vec4 lake = vec4(0.0);
+uniform vec3 shore_tint = vec3(1.0);   // 湖岸的顏色;泥水小池的泥灘較暗
 
 // 穿過山體的隧道兩端(路面高程);半寬為 0 時沒有隧道。尺寸見 TerrainData。
 uniform vec3 tunnel_from = vec3(0.0);
@@ -143,7 +144,7 @@ void fragment() {
 	float above = world.y - lake.y;
 	shore *= 1.0 - smoothstep(1.05, 1.75, above + (small - 0.5) * 1.1);
 	vec3 sand = mix(gray(mix(texture(scree_map, flat_at / 2.1).rgb, texture(scree_map, flat_at.yx / 7.3).rgb, 0.6), 0.6) * vec3(0.92, 0.86, 0.76), vec3(0.50, 0.45, 0.37), 0.45 + 0.3 * (small - 0.5));
-	sand *= mix(0.45, 1.0, smoothstep(0.0, 0.22, above));
+	sand *= mix(0.45, 1.0, smoothstep(0.0, 0.22, above)) * shore_tint;
 	color = mix(color, sand, shore);
 	detail = mix(detail, texture(scree_normal, flat_at / 2.1).xy * 2.0 - 1.0, shore);
 

@@ -1579,7 +1579,8 @@ static func _reflector_picture() -> ImageTexture:
 	return ImageTexture.create_from_image(picture)
 
 
-## 嘉明湖:湖盆已修進地形,這裡只鋪水面;水面略大於水邊,由湖岸的地形遮出輪廓。
+## 高山湖:湖盆已修進地形,這裡只鋪水面;水面略大於水邊,由湖岸的地形遮出輪廓。
+## muddy 為泥水的小池(天池):水邊是黃褐色、中央映著天空,只有靠步道的一側是泥灘,其餘箭竹長到水邊。
 func _build_lake(feature: Dictionary) -> void:
 	const RINGS := 6
 	var ring: Array = feature["ring"]
@@ -1602,9 +1603,13 @@ func _build_lake(feature: Dictionary) -> void:
 		for k in RINGS:
 			for corner: Vector2i in [Vector2i(i, k), Vector2i(i, k + 1), Vector2i(i + 1, k + 1), Vector2i(i, k), Vector2i(i + 1, k + 1), Vector2i(i + 1, k)]:
 				at.call(corner.x, corner.y)
+	var muddy: bool = feature.get("muddy", false)
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://scripts/trail/lake.gdshader")
 	material.set_shader_parameter("noise_map", _water_noise())
+	if muddy:
+		material.set_shader_parameter("shallow_color", Vector3(0.17, 0.135, 0.085))
+		material.set_shader_parameter("deep_color", Vector3(0.075, 0.13, 0.22))
 	var water := MeshInstance3D.new()
 	water.name = "Lake"
 	water.mesh = tool.commit()
@@ -1612,6 +1617,9 @@ func _build_lake(feature: Dictionary) -> void:
 	water.position = Vector3(center.x, level, center.y)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
+	if muddy:
+		_build_mud_beach(feature["line"], ring, center, level, reach)
+		return
 	_view.material.set_shader_parameter("lake", Vector4(center.x, level, center.y, reach + 30.0))
 	# 水裡、湖岸不長草也不種樹;湖四周只有草坡。
 	_pools.append(Vector3(center.x, center.y, reach * 0.62))
@@ -1631,6 +1639,36 @@ func _build_lake(feature: Dictionary) -> void:
 			continue
 		places.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).rotated(Vector3.RIGHT, random.randf_range(-0.2, 0.2)).scaled(Vector3.ONE * size), Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 0.02, spot.y)))
 	_multi(shard(61, 0.32, 0.14, 0.7), places, _materials["lake_stone"], 200.0)
+
+
+## 泥水小池靠步道的一側:緩緩的泥灘,散著碎石。水裡不長草,對岸的箭竹長到水邊。
+func _build_mud_beach(line: String, ring: Array, center: Vector2, level: float, reach: float) -> void:
+	var here: Vector3 = _view.trails[line].sample(_nearest(line, center))["position"]
+	var gap := Vector2(here.x, here.z).distance_to(center)
+	var toward := (Vector2(here.x, here.z) - center) / gap
+	var beach := center + toward * reach * 0.25
+	_view.material.set_shader_parameter("lake", Vector4(beach.x, level, beach.y, gap - reach * 0.25))   # 不漫過步道
+	_view.material.set_shader_parameter("shore_tint", Vector3(0.52, 0.48, 0.41))
+	_openings.append(Vector3(center.x, center.y, reach + 40.0))
+	var random := RandomNumberGenerator.new()
+	random.seed = 43
+	var places := []
+	for i in ring.size():
+		var edge := Vector2(ring[i][0], ring[i][1])
+		_pools.append(Vector3(edge.x, edge.y, 1.0))
+		_pools.append(Vector3(center.lerp(edge, 0.5).x, center.lerp(edge, 0.5).y, center.distance_to(edge) * 0.5))
+		var out := (edge - center).normalized()
+		if (edge - center).dot(toward) < 3.0:
+			continue
+		_pools.append(Vector3(edge.x + toward.x * 3.0, edge.y + toward.y * 3.0, 3.5))
+		for k in 22:
+			var spot := edge + out * lerpf(-1.0, 7.0, random.randf()) + Vector2(random.randf_range(-1.5, 1.5), random.randf_range(-1.5, 1.5))
+			var path: Vector3 = _view.trails[line].sample(_nearest(line, spot))["position"]
+			if Vector2(path.x, path.z).distance_to(spot) < 1.6:
+				continue
+			var size := lerpf(0.05, 0.32, pow(random.randf(), 3.0))
+			places.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * size), Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 0.01, spot.y)))
+	_multi(shard(61, 0.32, 0.14, 0.7), places, _materials["lake_stone"], 80.0)
 
 
 ## 線上離 spot 最近處的沿線距離(每 4 公尺取樣)。
