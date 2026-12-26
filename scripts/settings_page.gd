@@ -52,6 +52,14 @@ func _show_steps() -> void:
 	%StepsState.text = _steps_state()
 
 
+## 主選單用的一行狀態,例如「手錶已連線」;沒選裝置時為空的。
+func device_state() -> String:
+	var state := _steps_state()
+	if state.is_empty() or state.begins_with("電腦"):
+		return state
+	return ("手機" if WatchLink.device == "phone" else "手錶") + state
+
+
 func _steps_state() -> String:
 	var steps: StepInput = %Steps
 	if WatchLink.device.is_empty():

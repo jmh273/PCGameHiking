@@ -21,7 +21,7 @@ var _cuts := PackedFloat64Array()
 var _unbroken: Array[bool] = []
 
 
-## exact:另外指定、要照實際位置顯示的一點(探索模式選到的地方)。
+## exact:另外指定、要照實際位置顯示的一點(健身模式選到的地方)。
 func _init(trail: Journey, exact := -1.0) -> void:
 	var stops := [0.0, trail.total_length, exact]
 	stops.append_array(trail.place_distances().values())
@@ -39,6 +39,14 @@ func _init(trail: Journey, exact := -1.0) -> void:
 		_unbroken.append(whole.any(func(part: Vector2) -> bool: return middle > part.x and middle < part.y))
 		if not _unbroken[-1]:
 			_cuts.append(middle)
+
+
+## 整條線都 1:1、不略過,導覽用。
+static func continuous(trail: Journey) -> TrailCut:
+	var made := TrailCut.new(trail)
+	made._unbroken.fill(true)
+	made._cuts.clear()
+	return made
 
 
 ## 整段走完的範圍 Vector2(起, 迄),依序且不重疊。

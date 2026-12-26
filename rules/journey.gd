@@ -34,6 +34,10 @@ var distance := 0.0
 var total_length := 0.0
 ## 負重、狀態與天氣造成的時間倍率。
 var slowdown := 1.0
+## 健身模式:岔路不停下,走到盡頭就折返。
+var nonstop := false
+## 累計走過的公尺數,換地點不算。
+var walked := 0.0
 
 var _starts := PackedFloat64Array()
 var _places := {}
@@ -179,8 +183,10 @@ func advance(minutes: float) -> void:
 	var left := minutes
 	while left > 0.0 and pace != Pace.STOP:
 		if at_end():
-			_stop_at_end()
-			break
+			if not nonstop:
+				_stop_at_end()
+				break
+			go_on()
 		choosing = ""
 		var step := _step_index()
 		var item: Dictionary = plan[step]
@@ -191,9 +197,11 @@ func advance(minutes: float) -> void:
 		var needed := absf(edge - distance) / speed
 		if needed > left + 1e-6:
 			distance += heading * speed * left
+			walked += speed * left
 			clock += left
 			return
 		distance = edge if step < plan.size() - 1 or heading < 0 else total_length
+		walked += speed * needed
 		clock += needed
 		left -= needed
 		_pass(route.segments[item["index"]]["to" if forward else "from"])
@@ -205,6 +213,9 @@ func _pass(place_id: String) -> void:
 	reached.emit(place_id)
 	if not course.is_empty():
 		_enter(course.pop_front())
+	elif nonstop:
+		if at_end():
+			go_on()
 	elif not going_to.is_empty():
 		_stop_at_end()
 	elif route.has_choice(place_id):
@@ -212,6 +223,21 @@ func _pass(place_id: String) -> void:
 		pace = Pace.STOP
 	elif at_end():
 		_stop_at_end()
+
+
+## 在盡頭接著走:支線回到主線(或另一條支線)時接過去往終點走,其他盡頭折返。
+func go_on() -> void:
+	var back_at_fork := heading < 0
+	choosing = destination()
+	going_to = ""
+	var ways := options().filter(func(way: Dictionary) -> bool: return way["line"] != line)
+	var main := ways.filter(func(way: Dictionary) -> bool: return way["line"] == RouteNetwork.MAIN)
+	if line != RouteNetwork.MAIN and not main.is_empty():
+		choose(main[0])
+	elif line != RouteNetwork.MAIN and back_at_fork and not ways.is_empty():
+		choose(ways[0])
+	else:
+		turn_around()
 
 
 func _enter(step: Dictionary) -> void:

@@ -16,7 +16,9 @@ func test_menu_shows_version_and_buttons():
 	assert_eq(menu.get_node("%Version").text,
 			"v" + ProjectSettings.get_setting("application/config/version"))
 	assert_eq(menu.get_node("%StartButton").text, "登山模式")
-	assert_eq(menu.get_node("%ExploreButton").text, "探索模式")
+	assert_eq(menu.get_node("%ExploreButton").text, "健身模式")
+	assert_string_contains(Glyphs.texts_in(menu), "不會被救援")
+	assert_eq(menu.get_node("%TourButton").text, "路線導覽")
 	assert_eq(menu.get_node("%CreditsButton").text, "資料來源")
 	assert_eq(menu.get_node("%SettingsButton").text, "設定")
 	assert_eq(menu.get_node("%QuitButton").text, "離開")
@@ -81,6 +83,41 @@ func test_step_device_is_chosen_on_the_settings_page():
 	texts += state.text + Glyphs.texts_in(page)
 	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts), "")
 	WatchLink.stop()
+	WatchLink.command = []
+
+
+func test_menu_shows_the_step_device():
+	var menu := _add(MENU)
+	var page: Control = menu.get_node("%SettingsPage")
+	var steps: StepInput = page.get_node("%Steps")
+	steps.set_process(false)
+	menu.set_process(false)
+	var texts := ""
+	menu._show_device()
+	assert_false(menu.get_node("%Device").visible, "沒選裝置時不顯示")
+	WatchLink.command = ["cmd.exe", "/c", "set /p x="]
+	for case: Array in [
+			["StepsWatch", "", "手錶連線中:請在手錶上開啟虛擬跑步"],
+			["StepsWatch", '{"linked":false,"cadence":0,"tries":1,"bluetooth":false}', "電腦的藍牙無法使用"],
+			["StepsWatch", '{"linked":true,"cadence":0,"heart":80}', "手錶已連線"],
+			["StepsPhone", '{"linked":true,"cadence":0,"heart":0,"from":"phone"}', "手機已連線"]]:
+		page.get_node("%" + case[0]).pressed.emit()
+		steps.receive(case[1])
+		page.closed.emit()
+		menu._show_device()
+		assert_true(menu.get_node("%Device").is_visible_in_tree())
+		assert_eq(menu.get_node("%DeviceState").text, case[2])
+		await wait_process_frames(2)
+		assert_gt(menu.get_node("%Device").get_global_rect().position.x,
+				menu.get_node("%SettingsButton").get_global_rect().end.x, "不可蓋住按鈕")
+		texts += case[2]
+	steps.wait(StepInput.TIMEOUT + 1.0)
+	menu._show_device()
+	assert_string_starts_with(menu.get_node("%DeviceState").text, "手機連線中")
+	page.get_node("%StepsOff").pressed.emit()
+	menu._show_device()
+	assert_false(menu.get_node("%Device").visible, "關掉後不顯示")
+	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts), "")
 	WatchLink.command = []
 
 

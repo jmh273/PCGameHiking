@@ -11,7 +11,9 @@ func before_all() -> void:
 func _trip() -> Expedition:
 	var weather := Weather.new(3)
 	weather.hours.fill(Weather.Kind.CLEAR)
-	return Expedition.new(Journey.new(route, route.line_plan("main")), weather, Gear.load_file(), 3, true)
+	var trip := Expedition.new(Journey.new(route, route.line_plan("main")), weather, Gear.load_file(), 3, true)
+	trip.journey.nonstop = false   # 只借用不耗體力,岔路照登山模式停下
+	return trip
 
 
 func _walk(trip: Expedition) -> void:

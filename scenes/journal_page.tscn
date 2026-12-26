@@ -46,6 +46,13 @@ toggle_mode = true
 theme_type_variation = &"StepButton"
 text = "行程"
 
+[node name="WorkoutsTab" type="Button" parent="Margin/Panel/Rows/Head"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+toggle_mode = true
+theme_type_variation = &"StepButton"
+text = "健身"
+
 [node name="PhotosTab" type="Button" parent="Margin/Panel/Rows/Head"]
 unique_name_in_owner = true
 size_flags_vertical = 4
@@ -104,6 +111,19 @@ size_flags_horizontal = 3
 theme_override_constants/h_separation = 32
 theme_override_constants/v_separation = 12
 columns = 5
+
+[node name="Workouts" type="ScrollContainer" parent="Margin/Panel/Rows"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="WorkoutList" type="GridContainer" parent="Margin/Panel/Rows/Workouts"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 12
+columns = 8
 
 [node name="Photos" type="ScrollContainer" parent="Margin/Panel/Rows"]
 unique_name_in_owner = true

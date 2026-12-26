@@ -13,7 +13,7 @@ var _waiting: Array = []
 
 
 func _ready() -> void:
-	_tabs = {"sights": [%SightsTab, %Sights], "trips": [%TripsTab, %Trips], "photos": [%PhotosTab, %Photos]}
+	_tabs = {"sights": [%SightsTab, %Sights], "trips": [%TripsTab, %Trips], "workouts": [%WorkoutsTab, %Workouts], "photos": [%PhotosTab, %Photos]}
 	for id: String in _tabs:
 		_tabs[id][0].pressed.connect(show_tab.bind(id))
 	%BackButton.pressed.connect(closed.emit)
@@ -29,6 +29,7 @@ func _shown() -> void:
 	%BigPhoto.visible = false
 	_fill_sights()
 	_fill_trips()
+	_fill_workouts()
 	_fill_photos()
 	%BackButton.grab_focus()
 
@@ -128,6 +129,21 @@ func _fill_trips() -> void:
 		_add_label(%TripList, "%d 分" % trip["score"])
 		_add_label(%TripList, "、".join(trip["peaks"]))
 		_add_label(%TripList, "新發現 %d" % trip["found"] if trip["found"] > 0 else "")
+
+
+## 沒量到的數據留空。
+func _fill_workouts() -> void:
+	_clear(%WorkoutList)
+	for done: Dictionary in Journal.workouts():
+		var stepped: bool = done["steps"] > 0
+		_add_label(%WorkoutList, done["date"])
+		_add_label(%WorkoutList, done["route"])
+		_add_label(%WorkoutList, "%d 分" % done["minutes"])
+		_add_label(%WorkoutList, "步道 %.1f km" % (done["distance"] / 1000.0))
+		_add_label(%WorkoutList, "爬升 %d m" % done["climbed"])
+		_add_label(%WorkoutList, "%d 步" % done["steps"] if stepped else "")
+		_add_label(%WorkoutList, "步頻 %d" % done["cadence"] if stepped else "")
+		_add_label(%WorkoutList, "心率 %d" % done["heart"] if done["heart"] > 0 else "")
 
 
 func _fill_photos() -> void:

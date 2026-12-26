@@ -1,6 +1,6 @@
 class_name TripSave
 extends RefCounted
-## 每條路線各一份暫存:登山模式未完成的行程,以及探索模式最後的位置。
+## 每條路線各一份暫存:登山模式未完成的行程,以及健身模式最後的位置。
 
 const VERSION := 1
 

@@ -2,7 +2,7 @@ class_name RouteBar
 extends Control
 ## 路線條:目前這條線的場景(圓點)、岔路(分叉)與位置。
 
-## 點了路線條上的某處(探索模式)。
+## 點了路線條上的某處(健身模式)。
 signal picked(distance: float)
 
 const MARGIN := 24.0

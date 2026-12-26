@@ -2,7 +2,7 @@ class_name RouteChart
 extends Control
 ## 高度圖:主線與所有支線的起伏、地標、岔路與目前位置。
 
-## 點了圖上的某處(探索模式)。
+## 點了圖上的某處(健身模式)。
 signal picked(line: String, distance: float)
 
 const LEFT := 44.0

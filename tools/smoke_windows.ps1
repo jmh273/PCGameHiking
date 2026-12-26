@@ -42,6 +42,7 @@ try {
     if ($r.journal.tab -notmatch " 1/$sights`$" -or $r.journal.trips -ne 1) { Stop-Smoke 'JOURNAL' "journal shows '$($r.journal.tab)', trips $($r.journal.trips)" }
     if (-not $r.watch.searched -or -not $r.watch.closed) { Stop-Smoke 'WATCH' "searched for a watch: $($r.watch.searched), closed afterwards: $($r.watch.closed), button '$($r.watch.text)'" }
     if ($r.explore.line -ne 'summit' -or $r.explore.height -lt 25 -or -not $r.explore.landed) { Stop-Smoke 'EXPLORE' "started at '$($r.explore.line)', drone reached $($r.explore.height) m, landed: $($r.explore.landed)" }
+    if (-not $r.tour.curated -or $r.tour.scenes -lt 12 -or -not $r.tour.returned) { Stop-Smoke 'TOUR' "curated: $($r.tour.curated), scenes $($r.tour.scenes), returned: $($r.tour.returned)" }
     if ($r.font -notlike 'Noto Sans TC*' -or $r.missing_glyphs) { Stop-Smoke 'FONT' "font '$($r.font)', missing '$($r.missing_glyphs)'" }
     if ($r.user_dir.Replace('/', '\') -ne "$env:APPDATA\PCGameHiking") { Stop-Smoke 'USERDIR' $r.user_dir }
     if (-not ($r.files -like 'res://scenes/main_menu.tscn*')) { Stop-Smoke 'CONTENTS' 'file list does not contain the main menu, so it proves nothing' }

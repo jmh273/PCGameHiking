@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/menu.jpg" id="2"]
@@ -12,6 +12,17 @@ offsets = PackedFloat32Array(0, 0.27)
 
 [sub_resource type="GradientTexture2D" id="shade_map"]
 gradient = SubResource("shade")
+
+[sub_resource type="StyleBoxFlat" id="device"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0.88)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="MainMenu" type="Node"]
 script = ExtResource("1")
@@ -55,15 +66,50 @@ theme_override_constants/separation = 14
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="StartButton" type="Button" parent="UI/Menu/Rows"]
+[node name="Hike" type="VBoxContainer" parent="UI/Menu/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="StartButton" type="Button" parent="UI/Menu/Rows/Hike"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "登山模式"
 
-[node name="ExploreButton" type="Button" parent="UI/Menu/Rows"]
+[node name="StartNote" type="Label" parent="UI/Menu/Rows/Hike"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 17
+text = "顧裝備與天氣,平安下山"
+
+[node name="Fitness" type="VBoxContainer" parent="UI/Menu/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ExploreButton" type="Button" parent="UI/Menu/Rows/Fitness"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "探索模式"
+text = "健身模式"
+
+[node name="ExploreNote" type="Label" parent="UI/Menu/Rows/Fitness"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 17
+text = "踏步運動,不會被救援"
+
+[node name="Tour" type="VBoxContainer" parent="UI/Menu/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TourButton" type="Button" parent="UI/Menu/Rows/Tour"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "路線導覽"
+
+[node name="TourNote" type="Label" parent="UI/Menu/Rows/Tour"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.9)
+theme_override_font_sizes/font_size = 17
+text = "3 分鐘自動看完精華"
 
 [node name="JournalButton" type="Button" parent="UI/Menu/Rows"]
 unique_name_in_owner = true
@@ -79,6 +125,27 @@ text = "資料來源"
 unique_name_in_owner = true
 layout_mode = 2
 text = "設定"
+
+[node name="Device" type="PanelContainer" parent="UI/Menu/Rows/SettingsButton"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 14.0
+offset_right = 14.0
+grow_horizontal = 1
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("device")
+
+[node name="DeviceState" type="Label" parent="UI/Menu/Rows/SettingsButton/Device"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
 
 [node name="QuitButton" type="Button" parent="UI/Menu/Rows"]
 unique_name_in_owner = true

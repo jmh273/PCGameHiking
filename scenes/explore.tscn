@@ -69,6 +69,29 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="Weather" type="HBoxContainer" parent="Margin/Columns/Right/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WeatherLabel" type="Label" parent="Margin/Columns/Right/Rows/Weather"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "天氣"
+
+[node name="WeatherMixed" type="Button" parent="Margin/Columns/Right/Rows/Weather"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+theme_type_variation = &"StepButton"
+text = "多變"
+
+[node name="WeatherFair" type="Button" parent="Margin/Columns/Right/Rows/Weather"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+theme_type_variation = &"StepButton"
+text = "晴天"
+
 [node name="GoButton" type="Button" parent="Margin/Columns/Right/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)

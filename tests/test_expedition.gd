@@ -272,10 +272,10 @@ func test_no_strategy_is_always_best():
 	assert_gt(rescued, 2, "單日往返應有失溫風險")
 
 
-func test_exploring_costs_nothing_and_never_ends():
+func test_fitness_costs_nothing_and_never_stops():
 	for exploring: bool in [true, false]:
 		var weather := Weather.new(5)
-		weather.hours.fill(Weather.Kind.CLEAR)
+		weather.hours.fill(Weather.Kind.RAIN if exploring else Weather.Kind.CLEAR)
 		var trip := Expedition.new(Journey.new(route, route.line_plan("main")), weather, _gear(), 5, exploring)
 		var state := trip.state
 		var before := [state.stamina, state.temperature, state.water, state.energy, state.sickness]
@@ -286,7 +286,69 @@ func test_exploring_costs_nothing_and_never_ends():
 		var after := [state.stamina, state.temperature, state.water, state.energy, state.sickness]
 		assert_eq(after == before, exploring)
 		assert_eq(trip.is_over(), not exploring)
-		assert_eq(trip.journey.distance, 0.0)
+		assert_eq(trip.journey.pace != Journey.Pace.STOP, exploring, "健身模式在登山口掉頭繼續走")
+		assert_eq(trip.journey.distance > 0.0, exploring)
+
+
+func _fitness(kind: Weather.Kind) -> Expedition:
+	var weather := Weather.new(5)
+	weather.hours.fill(kind)
+	return Expedition.new(Journey.new(route, route.line_plan("main")), weather, _gear(), 5, true)
+
+
+func test_fitness_weather_slows_only_a_little():
+	var slowest := 0.0
+	for kind: Weather.Kind in Weather.NAMES:
+		for share: float in [0.1, 0.99]:
+			var trip := _fitness(kind)
+			trip.journey.distance = trip.journey.total_length * share
+			trip.journey.clock = 23 * 60.0   # 入夜也不減速
+			trip.set_pace(Journey.PLAYER_PACE)
+			trip.advance(2.0)
+			if kind in [Weather.Kind.CLEAR, Weather.Kind.FOG]:
+				assert_eq(trip.journey.slowdown, 1.0)
+			slowest = maxf(slowest, trip.journey.slowdown)
+	assert_almost_eq(slowest, Expedition.FITNESS_SLOWEST, 0.001)
+
+
+func test_fitness_goes_through_forks_and_back_from_branches():
+	var trip := _fitness(Weather.Kind.CLEAR)
+	var journey := trip.journey
+	var fork: float = journey.place_distances()["front_fork"]
+	journey.distance = fork - 5.0
+	trip.set_pace(Journey.PLAYER_PACE)
+	trip.advance(1.0)
+	assert_eq([journey.line, journey.choosing, journey.heading], ["main", "", 1])
+	assert_gt(journey.distance, fork, "沿主線走過岔路")
+	trip.detour(trip.detours()[0]["place"]["id"])
+	var lines := {}
+	for i in 2000:
+		trip.advance(1.0)
+		lines[journey.line] = true
+		assert_ne(journey.pace, Journey.Pace.STOP)
+		if lines.has("front") and journey.line == "main":
+			break
+	assert_true(lines.has("front"), "走過支線")
+	assert_has(trip.peaks, "front_peak")
+	assert_eq([journey.line, journey.heading], ["main", 1], "回到主線往主峰走")
+
+
+## 每條路線的每條線,由兩個方向一直走都不會停下或卡住。
+func test_fitness_never_gets_stuck_on_any_route():
+	for id: String in Mountains.ids():
+		var network := Mountains.route(id)
+		for info: Dictionary in network.lines:
+			for heading: int in [1, -1]:
+				var weather := Weather.new(5)
+				var trip := Expedition.new(Journey.new(network, network.line_plan("main")), weather, _gear(), 5, true)
+				trip.journey.start_at(info["id"], 100.0)
+				trip.journey.heading = heading
+				trip.set_pace(Journey.PLAYER_PACE)
+				trip.advance(3000.0)
+				var where := "%s %s %d" % [id, info["id"], heading]
+				assert_ne(trip.journey.pace, Journey.Pace.STOP, where)
+				assert_gt(trip.journey.walked, 20000.0, where)
+				assert_false(trip.is_over(), where)
 
 
 func test_summit_range():

@@ -18,8 +18,10 @@ static var mountain: String:
 static var seed_value := 0
 static var gear: Gear
 static var weather: Weather
-## 探索模式的起點 {line, distance};登山模式時為空的。
+## 健身模式的起點 {line, distance};登山模式時為空的。
 static var start := {}
+## 路線導覽:選路線頁與步道場景都看這個。回到主選單時關掉。
+static var touring := false
 ## 接續的暫存;從頭開始時為空的。
 static var saved := {}
 
@@ -44,10 +46,13 @@ static func resume(data: Dictionary) -> void:
 	saved = data
 
 
-## 探索模式:從指定的位置出發,天氣一直晴朗。
-static func explore(line: String, distance: float) -> void:
+## 健身模式:從指定的位置出發;fair 為一直晴天。頭燈一律有帶,夜裡才看得到路。
+static func explore(line: String, distance: float, fair := false) -> void:
 	renew(randi())
-	weather.hours.fill(Weather.Kind.CLEAR)
+	if fair:
+		weather.hours.fill(Weather.Kind.CLEAR)
+	if gear:
+		gear.counts["headlamp"] = 1
 	start = {"line": line, "distance": distance}
 
 

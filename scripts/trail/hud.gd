@@ -42,6 +42,8 @@ var steps: StepInput
 ## 用前進鍵點出的步頻。
 var tempo: KeyTempo
 var rest: RestStop
+## 健身模式的運動紀錄。
+var workout := Workout.new()
 var shown_place := ""
 
 var _view_buttons := {}
@@ -54,6 +56,8 @@ var _offer_left := 0.0
 var _sights: Sightings
 ## 這一趟新加進日誌的數量。
 var _found := 0
+## 健身紀錄已經存進日誌。
+var _recorded := false
 var _card_left := 0.0
 var _card_wait := 0.0
 var _map: Control
@@ -80,10 +84,10 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	%PeakNames.setup(terrain, journey.route.peaks)
 	%TurnButton.pressed.connect(turn_around)
 	%ResumeButton.pressed.connect(pause.bind(false))
-	%LeaveButton.pressed.connect(leave_confirmed.emit)
-	%LeaveButton.text = "回主選單" if trip.exploring else "儲存並回主選單"
-	%ExitButton.pressed.connect(leave_confirmed.emit)
-	%ExitButton.text = "回主選單" if trip.exploring else "儲存離開"
+	%LeaveButton.pressed.connect(_finish)
+	%LeaveButton.text = "結束運動" if trip.exploring else "儲存並回主選單"
+	%ExitButton.pressed.connect(_finish)
+	%ExitButton.text = "結束運動" if trip.exploring else "儲存離開"
 	%JacketButton.toggled.connect(_wear.bind("jacket"))
 	%RaincoatButton.toggled.connect(_wear.bind("raincoat"))
 	%SleepButton.pressed.connect(_sleep.bind(false))
@@ -173,7 +177,7 @@ func take_rest() -> void:
 	refresh(0.0)
 
 
-## 探索模式:打開地圖改選地點,期間暫停。
+## 健身模式:打開地圖改選地點,期間暫停。
 func open_map() -> void:
 	if %MapButton.disabled or _map:
 		return
@@ -192,13 +196,13 @@ func close_map() -> void:
 	_map = null
 
 
-## 探索模式:點路線條直接換到這條線上的另一處。
+## 健身模式:點路線條直接換到這條線上的另一處。
 func _pick_on_bar(distance: float) -> void:
 	if not busy():
 		_jump(journey.line, distance)
 
 
-## 探索模式:高度圖上的支線也能直接點。
+## 健身模式:高度圖上的支線也能直接點。
 func _pick_on_chart(line: String, distance: float) -> void:
 	if not busy():
 		_jump(line, distance)
@@ -338,6 +342,46 @@ func notify_player(text: String) -> void:
 	%Notice.modulate.a = 1.0
 	_notice_left = NOTICE
 	_hinting = false
+
+
+## 離開;健身模式先顯示運動紀錄,走不到一分鐘就直接離開。
+func _finish() -> void:
+	if not expedition.exploring or not workout.worth_keeping():
+		leave_confirmed.emit()
+		return
+	record_workout()
+	get_tree().paused = true
+	%PausePanel.visible = false
+	close_card()
+	var done := workout.summary()
+	var rows := [["運動時間", "%d 分" % done["minutes"]]]
+	if done["steps"] > 0:
+		rows.append_array([["步數", "%d 步" % done["steps"]], ["踏步距離", "%.2f km" % (done["steps"] * StepInput.STRIDE / 1000.0)],
+				["平均步頻", str(done["cadence"])]])
+	if done["heart"] > 0:
+		rows.append(["平均心率", str(done["heart"])])
+	rows.append_array([["步道距離", "%.1f km" % (done["distance"] / 1000.0)], ["步道爬升", "%d m" % done["climbed"]]])
+	%SummaryTitle.text = "運動紀錄"
+	%SummaryReason.visible = false
+	%SummaryScore.visible = false
+	%SummaryFound.text = "新發現 %d 處風光" % _found
+	%SummaryFound.visible = _found > 0
+	%Timeline.get_parent().visible = false
+	for child in %SummaryParts.get_children():
+		child.free()
+	for row: Array in rows:
+		_add_text(%SummaryParts, row[0])
+		_add_text(%SummaryParts, row[1])
+	%Summary.visible = true
+	%SummaryButton.grab_focus()
+
+
+## 存進日誌,只存一次。
+func record_workout() -> void:
+	if _recorded or not expedition.exploring or not workout.worth_keeping():
+		return
+	_recorded = true
+	Journal.add_workout(Mountains.title(journey.route.id), workout.summary())
 
 
 func _show_summary() -> void:
@@ -505,7 +549,7 @@ func restore(data: Dictionary) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo() or not journey or expedition.is_over():
+	if not event.is_pressed() or event.is_echo() or not journey or expedition.is_over() or _recorded:
 		return
 	if _map:
 		if not event.is_action("ui_cancel"):

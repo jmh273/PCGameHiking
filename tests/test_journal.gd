@@ -94,6 +94,22 @@ func test_page_hides_what_has_not_been_seen():
 		assert_eq(closed[0], i, "第一次關掉大圖,第二次才離開")
 
 
+func test_workouts_are_listed_newest_first():
+	assert_eq(Journal.workouts(), [])
+	var work := Workout.new()
+	work.tick(120.0, 500.0, 2600.0)
+	Journal.add_workout("玉山主峰線", work.summary())
+	work.tick(60.0, 200.0, 2700.0, 120.0, 131)
+	Journal.add_workout("嘉明湖", work.summary())
+	_restart()
+	assert_eq(Journal.workouts().map(func(w): return w["route"]), ["嘉明湖", "玉山主峰線"])
+	var page: Control = load("res://scenes/journal_page.tscn").instantiate()
+	add_child_autofree(page)
+	var texts: Array = page.get_node("%WorkoutList").get_children().map(func(l: Label) -> String: return l.text)
+	assert_eq(texts.slice(1, 8), ["嘉明湖", "3 分", "步道 0.7 km", "爬升 100 m", "120 步", "步頻 120", "心率 131"])
+	assert_eq(texts.slice(9, 16), ["玉山主峰線", "2 分", "步道 0.5 km", "爬升 0 m", "", "", ""], "沒量到的留空")
+
+
 func test_menu_opens_journal_and_escape_returns():
 	var menu: Node = load("res://scenes/main_menu.tscn").instantiate()
 	add_child_autofree(menu)

@@ -20,6 +20,8 @@ const DAY := 1440
 const HOME_SCORE := 40
 const GOAL_SCORE := 30
 const PEAK_SCORE := 10
+## 健身模式中,天氣最多讓時間變成這麼多倍。
+const FITNESS_SLOWEST := 1.15
 
 var journey: Journey
 ## 可以過夜的山莊。
@@ -40,7 +42,7 @@ var log := TripLog.new()
 var peaks: Array[String] = []
 ## 從哪個出口下山;空的代表還在山上。
 var exit_id := ""
-## 探索模式:只看風景,不消耗狀態、不減速,也不會結束。
+## 健身模式:不消耗狀態,不會結束,天氣只稍微減速。
 var exploring := false
 ## 坐在涼亭裡:沒有風雨,體力恢復較快。
 var resting := false
@@ -51,6 +53,7 @@ var _next_tick: float
 func _init(trip: Journey, sky: Weather, pack: Gear, seed_value: int, explore := false) -> void:
 	exploring = explore
 	journey = trip
+	journey.nonstop = explore
 	weather = sky
 	gear = pack
 	var random := RandomNumberGenerator.new()
@@ -102,6 +105,8 @@ func advance(minutes: float) -> void:
 
 
 func set_pace(pace: int) -> void:
+	if pace != Journey.Pace.STOP and journey.nonstop and journey.at_end():
+		journey.go_on()
 	if pace != Journey.Pace.STOP and (state.exhausted or is_over() or journey.at_end()):
 		pace = Journey.Pace.STOP
 	journey.pace = pace as Journey.Pace
@@ -288,9 +293,10 @@ func surroundings() -> Dictionary:
 
 
 func _tick() -> void:
-	if exploring:
-		return
 	var around := surroundings()
+	if exploring:
+		_update_slowdown(around)
+		return
 	state.tick(around, gear)
 	if state.exhausted:
 		journey.pace = Journey.Pace.STOP
@@ -306,6 +312,8 @@ func _tick() -> void:
 
 func _update_slowdown(around: Dictionary) -> void:
 	if exploring:
+		var push: float = 1.0 + maxf(0.0, around["wind"] - 8.0) * 0.02
+		journey.slowdown = minf(FITNESS_SLOWEST, push * (1.1 if around["rain"] else 1.0))
 		return
 	var factor := state.slowdown() * (1.0 + 0.02 * gear.weight())
 	if around["rain"]:

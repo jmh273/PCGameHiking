@@ -1,0 +1,115 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/trail/tour_show.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="group"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 1, 1, 0.82)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="TourShow" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_right = 584.0
+offset_bottom = -20.0
+grow_vertical = 0
+
+[node name="Rows" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Columns" type="HBoxContainer" parent="Panel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ScenePhoto" type="TextureRect" parent="Panel/Rows/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 100)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Words" type="VBoxContainer" parent="Panel/Rows/Columns"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SceneName" type="Label" parent="Panel/Rows/Columns/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+
+[node name="SceneText" type="Label" parent="Panel/Rows/Columns/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 3
+
+[node name="Controls" type="PanelContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -24.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("group")
+
+[node name="Buttons" type="HBoxContainer" parent="Controls"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PreviousButton" type="Button" parent="Controls/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 42)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "上一景"
+
+[node name="NextButton" type="Button" parent="Controls/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 42)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "下一景"
+
+[node name="PauseButton" type="Button" parent="Controls/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 42)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "暫停"
+
+[node name="EndButton" type="Button" parent="Controls/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 42)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StepButton"
+text = "結束"
+
+[node name="Progress" type="ProgressBar" parent="Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false

@@ -65,6 +65,20 @@ static func add_trip(title: String, score: int, peaks: Array, found: int) -> voi
 	_save()
 
 
+## 健身紀錄,data 為 Workout.summary()。
+static func add_workout(route: String, data: Dictionary) -> void:
+	var list: Array = _load().get_or_add("workouts", [])
+	list.append(data.merged({"date": Time.get_date_string_from_system(), "route": route}))
+	_save()
+
+
+## 最近的在前。
+static func workouts() -> Array:
+	var result: Array = _load().get("workouts", []).duplicate()
+	result.reverse()
+	return result
+
+
 ## 最近的在前。
 static func trips() -> Array:
 	var result: Array = _load()["trips"].duplicate()

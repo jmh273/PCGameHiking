@@ -1,6 +1,6 @@
 class_name TrailMap
 extends Control
-## 探索模式的地圖:地形陰影、所有軌跡與選到的位置。點選或拖曳軌跡來選。
+## 健身模式的地圖:地形陰影、所有軌跡與選到的位置。點選或拖曳軌跡來選。
 
 signal picked
 
@@ -25,6 +25,7 @@ var _extent: Vector2      ## 整張地形的大小(公尺)
 var _bounds: Rect2        ## 所有軌跡的範圍(公尺)
 var _spots := []          ## 軌跡上的取樣 {line, distance, at}
 var _places := []         ## {place, line, distance, at}
+var _stops := []          ## 導覽各景的位置,有的話取代選到的位置
 var _trails := {}         ## 線 id → 走完整條線的行程
 
 
@@ -40,6 +41,7 @@ func setup(network: RouteNetwork, terrain: TerrainData) -> void:
 	_spots.clear()
 	_places.clear()
 	_trails.clear()
+	_stops.clear()
 	for info: Dictionary in route.lines:
 		var line: String = info["id"]
 		var trail := Journey.new(route, route.line_plan(line))
@@ -66,6 +68,12 @@ func clear() -> void:
 	_spots.clear()
 	_places.clear()
 	_trails.clear()
+	queue_redraw()
+
+
+## 標出導覽各景的順序。
+func show_stops(scenes: Array) -> void:
+	_stops = scenes.map(func(scene: Dictionary) -> Vector2: return _spot(scene["line"], scene["from"])["at"])
 	queue_redraw()
 
 
@@ -139,9 +147,22 @@ func _draw() -> void:
 		draw_circle(on_screen(spot["at"]), 6.0, INK)
 		draw_circle(on_screen(spot["at"]), 3.5, Color.WHITE)
 	_draw_names()
+	if not _stops.is_empty():
+		_draw_stops()
+		return
 	var here: Dictionary = _spot(chosen["line"], chosen["distance"])
 	draw_circle(on_screen(here["at"]), 11.0, Color.WHITE)
 	draw_circle(on_screen(here["at"]), 8.0, MARK)
+
+
+## 前面的景畫在上層,靠在一起時看得到先後。
+func _draw_stops() -> void:
+	var font := get_theme_default_font()
+	for i in range(_stops.size() - 1, -1, -1):
+		var at := on_screen(_stops[i])
+		draw_circle(at, 13.0, Color.WHITE)
+		draw_circle(at, 11.0, MARK)
+		draw_string(font, at + Vector2(-13.0, 5.0), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 26.0, 14, Color.WHITE)
 
 
 ## 山頂與登山口優先;放不下的名稱不畫,選到時右側會顯示。

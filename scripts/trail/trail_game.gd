@@ -16,7 +16,7 @@ const FORK_WAIT := 8.0
 const TURNED_WAIT := 1.5
 ## 坐下時身體降低的公尺數。
 const SEAT_DROP := 0.42
-## 坐在涼亭裡時,時間加快的倍率;探索模式不加快。
+## 坐在涼亭裡時,時間加快的倍率;健身模式不加快。
 const REST_SPEED := 5.0
 ## 每隔這麼多秒自動暫存,當機時最多少走這一段。
 const SAVE_EVERY := 60.0
@@ -67,6 +67,7 @@ func _ready() -> void:
 	set_process(false)
 	%Hud.visible = false
 	%Hud.leave_confirmed.connect(_leave)
+	%Tour.finished.connect(_end_tour)
 	%Hud.turned.connect(_face_ahead)
 	%Hud.view_chosen.connect(%Camera.set_view)
 	%Hud.walk_called.connect(_walk_the_way)
@@ -118,8 +119,8 @@ func _ready() -> void:
 			white = Vector2(building["x"], building["z"])
 	await %Scenery.build(terrain, %Trail.path_points(1.5), %Trail.marker_spots(), %Works.pads(), white)
 	for line: String in %Trail.trails:
-		_cuts[line] = TrailCut.new(%Trail.trails[line])
-	if expedition.exploring:
+		_cuts[line] = TrailCut.continuous(%Trail.trails[line]) if TripSetup.touring else TrailCut.new(%Trail.trails[line])
+	if expedition.exploring and not TripSetup.touring:
 		_show_exactly(journey.distance)
 	_locate()
 	%Crowd.build(%Trail, %Works)
@@ -135,13 +136,16 @@ func _ready() -> void:
 	_apply_quality()
 	%Hud.steps = _steps
 	%Hud.tempo = _tempo
-	%Hud.setup(expedition, Sightings.new(Mountains.sights(TripSetup.mountain), TripSetup.seed_value), terrain, _drone, _rest)
+	%Hud.setup(expedition, Sightings.new([] if TripSetup.touring else Mountains.sights(TripSetup.mountain), TripSetup.seed_value), terrain, _drone, _rest)
 	if not TripSetup.saved.is_empty():
 		%Hud.restore(TripSetup.saved["hud"])
-	%Hud.visible = true
+	%Hud.visible = not TripSetup.touring
 	%Loading.visible = false
 	_update_view(0.0)
 	%Scenery.grow(5000)
+	if TripSetup.touring:
+		%Hud.process_mode = PROCESS_MODE_DISABLED   # 不接按鍵
+		%Tour.begin(self, Tour.scenes(route, Mountains.sights(route.id), Tour.load_picks(route.id)))
 	is_playable = true
 	set_process(true)
 	if _steps.connected:   # 載入時就連上了
@@ -150,10 +154,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if TripSetup.touring:
+		%Tour.tick()
+		return
 	var ahead := int(_tempo.update(_axis(KEY_W, KEY_UP) == 1, delta, _cruising))
 	steer(_with_steps(ahead - _axis(KEY_S, KEY_DOWN)), _axis(KEY_D, KEY_RIGHT) - _axis(KEY_A, KEY_LEFT), delta)
 	_rest_a_while(delta)
+	var walked := journey.walked
 	expedition.advance(delta * TIME_SCALE / 60.0 * _time_rate())
+	%Hud.workout.tick(delta, journey.walked - walked, journey.current()["position"].y,
+			_steps.cadence, _steps.heart)
 	if _drone.flying:
 		_fly(delta)
 	_update_view(delta)
@@ -301,10 +311,11 @@ func _face_ahead() -> void:
 		_facing = _path_direction()
 
 
-func _launch() -> void:
+## center 為環繞的中心,平常就是角色腳下。
+func _launch(center := _hiker.position) -> void:
 	_hiker.stride(_at, false)
 	_hiker.hold(1.0)
-	_drone.launch(_hiker.hand(), _hiker.position, _facing, _camera.terrain)
+	_drone.launch(_hiker.hand(), center, _facing, _camera.terrain)
 
 
 ## 走到涼亭旁的步道,再走進亭子坐下。
@@ -336,11 +347,12 @@ func _rest_a_while(delta: float) -> void:
 		_facing = _rest.facing
 
 
-## 探索模式途中換到另一個地點。
+## 健身模式途中換到另一個地點。
 func move_to(line: String, distance: float) -> void:
 	_rest.cancel()
 	expedition.resting = false
 	journey.start_at(line, distance)
+	%Hud.workout.moved()
 	_show_exactly(journey.distance)
 	_stepping = 0
 	_cruising = false
@@ -350,15 +362,52 @@ func move_to(line: String, distance: float) -> void:
 	%Hud.refresh(0.0)
 
 
+## 導覽:切到某一景的位置、時刻、天氣與鏡頭。
+func stage(scene: Dictionary) -> void:
+	_drone.flying = false
+	_drone.visible = false
+	journey.start_at(scene["line"], scene["from"])
+	journey.heading = 1
+	journey.choosing = ""
+	journey.clock = scene["clock"]
+	expedition.weather.hours.fill(scene["weather"])
+	_stepping = 0
+	_camera.set_view(TourShow.VIEWS[scene["view"]])
+	jump_to(scene["from"])
+	perform(scene, 0.0, 0.0)
+	%Scenery.grow(TourShow.GROW)
+	if scene["view"] == Tour.FLY:
+		_launch(scene["target"] if scene["target"] != null else _hiker.position)
+		_drone.look(Vector2(0, deg_to_rad(scene["pitch"]) / 0.004))
+
+
+## 導覽:演出這一景,part 為進度 0 到 1。
+func perform(scene: Dictionary, part: float, delta: float) -> void:
+	var walking: bool = delta > 0.0 and journey.distance < scene["to"]
+	if walking:
+		journey.distance = minf(scene["to"], journey.distance + TourShow.PACE * delta)
+	_stepping = int(walking)
+	journey.pace = Journey.PLAYER_PACE if walking else Journey.Pace.STOP
+	_camera.yaw = deg_to_rad(lerpf(scene["yaw"].x, scene["yaw"].y, smoothstep(0.0, 1.0, part)))
+	if not _drone.flying:
+		_camera.pitch = deg_to_rad(scene["pitch"])
+	if scene["target"] != null:
+		var way: Vector3 = ((scene["target"] as Vector3) - _hiker.position).slide(Vector3.UP)
+		_camera.yaw += _facing.signed_angle_to(way, Vector3.UP)
+	if _drone.flying:
+		_drone.advance(delta * TourShow.FLIGHT_RATE)
+	_update_view(delta)
+
+
 ## 選到的位置照實際地點顯示,不併到最近的里程樁旁。
 func _show_exactly(distance: float) -> void:
 	_cuts[journey.line] = TrailCut.new(%Trail.trails[journey.line], distance)
 
 
-## 登山模式記下整趟行程,探索模式只記位置。
+## 登山模式記下整趟行程,健身模式只記位置。
 func save_trip() -> void:
 	_unsaved = 0.0
-	if not is_playable or expedition.is_over():
+	if not is_playable or expedition.is_over() or TripSetup.touring:
 		return
 	var id := journey.route.id
 	if expedition.exploring:
@@ -371,6 +420,8 @@ func save_trip() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_trip()
+		if is_playable:
+			%Hud.record_workout()
 
 
 func _fly(delta: float) -> void:
@@ -488,3 +539,8 @@ func _leave() -> void:
 	save_trip()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+
+## 導覽結束,回到選路線的頁面。
+func _end_tour() -> void:
+	get_tree().change_scene_to_file("res://scenes/explore.tscn")

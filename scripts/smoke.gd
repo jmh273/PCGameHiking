@@ -51,17 +51,20 @@ func _run(output: String, shots: String) -> void:
 	var journal := await _journal(menu, shots)
 	var explore := await _explore(menu, shots)
 	menu = get_tree().current_scene
+	var tour := await _tour(menu, shots)
+	menu = get_tree().current_scene
 	var report := {
 		"version": version,
 		"scene": scene,
 		"credits_visible": credits_visible,
 		"credits_count": credits_count,
 		"font": font.get_font_name(),
-		"missing_glyphs": missing + watch["missing_glyphs"] + routes["missing_glyphs"] + trail["missing_glyphs"] + journal["missing_glyphs"] + explore["missing_glyphs"],
+		"missing_glyphs": missing + watch["missing_glyphs"] + routes["missing_glyphs"] + trail["missing_glyphs"] + journal["missing_glyphs"] + explore["missing_glyphs"] + tour["missing_glyphs"],
 		"journal": journal,
 		"trail": trail,
 		"watch": watch,
 		"explore": explore,
+		"tour": tour,
 		"routes": routes,
 		"user_dir": OS.get_user_data_dir(),
 		"files": _files("res://"),
@@ -208,7 +211,7 @@ func _journal(menu: Node, shots: String) -> Dictionary:
 	return result
 
 
-## 探索模式:從主峰出發,切換視角並放一次空拍機。
+## 健身模式:從主峰出發,切換視角並放一次空拍機。
 func _explore(menu: Node, shots: String) -> Dictionary:
 	var menu_path := menu.scene_file_path
 	menu.get_node("%ExploreButton").pressed.emit()
@@ -221,6 +224,7 @@ func _explore(menu: Node, shots: String) -> Dictionary:
 		get_tree().change_scene_to_file(menu_path)
 		await get_tree().scene_changed
 		return result
+	page.get_node("%WeatherFair").button_pressed = true   # 空拍機要好天氣才能飛
 	page.get_node("%Map").choose(RouteNetwork.MAIN, 1e9)
 	await _shot(shots, "explore")
 	page.get_node("%GoButton").pressed.emit()
@@ -251,6 +255,48 @@ func _explore(menu: Node, shots: String) -> Dictionary:
 	result["landed"] = not drone.flying
 	result["missing_glyphs"] += Glyphs.missing(font, Glyphs.texts_in(game))
 	hud.leave_confirmed.emit()
+	await get_tree().scene_changed
+	return result
+
+
+## 路線導覽:由主選單進入,快轉播完,要自己回到選路線的頁面。curated 為讀到了編排檔。
+func _tour(menu: Node, shots: String) -> Dictionary:
+	var menu_path := menu.scene_file_path
+	menu.get_node("%TourButton").pressed.emit()
+	await get_tree().scene_changed
+	await _settle()
+	var page := get_tree().current_scene
+	var font := ThemeDB.get_project_theme().default_font
+	var result := {"curated": not Tour.load_picks(TripSetup.mountain).is_empty(), "scenes": 0, "returned": false,
+			"missing_glyphs": Glyphs.missing(font, Glyphs.texts_in(page))}
+	await _shot(shots, "tour")
+	if not page.get_node("%GoButton").disabled:
+		page.get_node("%GoButton").pressed.emit()
+		await get_tree().scene_changed
+		var game := get_tree().current_scene
+		if not game.is_playable:
+			await game.playable
+		game.set_process(false)
+		var show: TourShow = game.get_node("%Tour")
+		var state := {"done": false}
+		show.finished.connect(func() -> void: state["done"] = true)
+		var last := -1
+		for i in 400:
+			if show.index != last:
+				last = show.index
+				result["scenes"] += 1
+				result["missing_glyphs"] += Glyphs.missing(font, Glyphs.texts_in(show))
+				if last in [0, 5]:
+					show.advance(2.0)
+					await _settle()
+					await _shot(shots, "tour%d" % last)
+			show.advance(0.5)
+			if state["done"]:
+				break
+		if state["done"]:
+			await get_tree().scene_changed
+			result["returned"] = get_tree().current_scene.get_node_or_null("%GoButton") != null
+	get_tree().change_scene_to_file(menu_path)
 	await get_tree().scene_changed
 	return result
 
