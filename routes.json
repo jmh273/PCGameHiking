@@ -49,11 +49,11 @@
     {
       "id": "qilai",
       "name": "奇萊南華",
-      "version": 1,
-      "needs": 1,
-      "size": 3130247,
-      "sha256": "d7529c4506be7a9f4e222ddcc2a48c02df10eb54932f69e55af39fdcce9fbf73",
-      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-qilai-v1/PCGameHiking-route-qilai-v1.zip"
+      "version": 2,
+      "needs": 5,
+      "size": 3131164,
+      "sha256": "8703dc3cb2c3c28c3f816875626f6f41dc34adf8d34b3d39b63ed482fd07c416",
+      "url": "https://github.com/jmh273/PCGameHiking/releases/download/route-qilai-v2/PCGameHiking-route-qilai-v2.zip"
     },
     {
       "id": "qilai_north",
