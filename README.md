@@ -69,7 +69,7 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 - 「辨山」(V)標出看得到的山頭,「拍照」(P)存下不含介面的畫面。
 - 看過的風光、行程與照片在主選單的「登山日誌」,檔案在 `%APPDATA%\PCGameHiking`。
 
-## 用手錶踏步前進(試驗中)
+## 用手錶踏步前進
 
 原地踏步讓角色前進。需要能送出「虛擬跑步」資料的 Garmin 手錶,以及電腦的藍牙。
 
@@ -83,7 +83,7 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 
 岔路仍用鍵盤或滑鼠選。開發時從設定開啟需要 uv;沒有手錶時執行 `uv run tools\watch_link.py --fake`,會以步頻 120 重複踏步 20 秒、停 8 秒。
 
-## 用手機踏步前進(試驗中)
+## 用手機踏步前進
 
 沒有手錶時,用放在口袋的 Android 手機(10 以上)計步。
 
