@@ -22,6 +22,8 @@ const GOAL_SCORE := 30
 const PEAK_SCORE := 10
 ## 健身模式中,天氣最多讓時間變成這麼多倍。
 const FITNESS_SLOWEST := 1.15
+## 不適合坐下休息的路段。
+const NO_REST := ["slide", "cliff", "rope", "suspension", "bridge", "steel_bridge", "tunnel", "rock_shed", "chain"]
 
 var journey: Journey
 ## 可以過夜的山莊。
@@ -44,8 +46,15 @@ var peaks: Array[String] = []
 var exit_id := ""
 ## 健身模式:不消耗狀態,不會結束,天氣只稍微減速。
 var exploring := false
-## 坐在涼亭裡:沒有風雨,體力恢復較快。
+## 坐著休息,體力與元氣恢復較快。
 var resting := false
+## 坐在涼亭或山屋,沒有風雨。
+var sheltered := false
+var vitality := Vitality.new()
+## 這次坐下後已經吃過東西。
+var _eaten := false
+## 這一趟已經讓元氣提升過的風光。
+var _enjoyed: Array[String] = []
 
 var _next_tick: float
 
@@ -70,13 +79,15 @@ func _init(trip: Journey, sky: Weather, pack: Gear, seed_value: int, explore := 
 func snapshot() -> Dictionary:
 	return {"journey": journey.snapshot(), "state": state.snapshot(), "log": log.snapshot(), "peaks": Array(peaks),
 			"next_tick": _next_tick, "hours": Array(weather.hours), "forecast": weather.forecast.duplicate(true),
-			"counts": gear.counts.duplicate(), "worn": gear.worn.duplicate()}
+			"vitality": vitality.snapshot(), "enjoyed": Array(_enjoyed), "counts": gear.counts.duplicate(), "worn": gear.worn.duplicate()}
 
 
 ## 接在建立之後呼叫,種子要和暫存時相同。
 func restore(data: Dictionary) -> void:
 	journey.restore(data["journey"])
 	state.restore(data["state"])
+	vitality.restore(data.get("vitality", {}))
+	_enjoyed.assign(data.get("enjoyed", []))
 	log.restore(data["log"])
 	peaks.assign(data["peaks"])
 	_next_tick = data["next_tick"]
@@ -170,6 +181,7 @@ func _reached(place_id: String) -> void:
 	var place := journey.route.place(place_id)
 	if (place.get("goal", false) or place.get("peak", false)) and place_id not in peaks:
 		peaks.append(place_id)
+		vitality.add(Vitality.GOAL if place.get("goal", false) else Vitality.PEAK)
 		log.add(journey.clock, ("抵達%s" if place.get("foot", false) else "登上%s") % place["name"])
 	elif place.get("hut", false) and not log.entries.any(func(e: Dictionary) -> bool: return e["text"] == "抵達" + place["name"]):
 		log.add(journey.clock, "抵達" + place["name"])
@@ -197,10 +209,65 @@ func pavilion() -> Dictionary:
 	return {}
 
 
+## 附近能坐下休息的地點:涼亭、山屋、景點與山頂,取最近的;沒有時為空的。
+func rest_place() -> Dictionary:
+	var building := pavilion()
+	if not building.is_empty():
+		return journey.route.place(building["at"])
+	var places := journey.place_distances()
+	var best := {}
+	var closest := HUT_RANGE
+	for id: String in places:
+		var place := journey.route.place(id)
+		var gap := absf(places[id] - journey.distance)
+		if gap <= closest and can_rest_at(journey.route, place) and (exploring or not place.get("exit", false)):
+			closest = gap
+			best = place
+	return best
+
+
+## 起點、岔路,以及崩壁、橋與拉繩等路段不設座位。
+static func can_rest_at(route: RouteNetwork, place: Dictionary) -> bool:
+	if place["kind"] != "scene" or place.get("start", false):
+		return false
+	return not route.features.any(func(f: Dictionary) -> bool:
+		return f["kind"] in NO_REST and f["line"] == RouteNetwork.line_of(place) and place["km"] >= f["from"] - 0.01 and place["km"] <= f["to"] + 0.01)
+
+
 func sit_down() -> void:
 	if not resting:
+		var place := rest_place()
 		resting = true
-		log.add(journey.clock, "在%s休息" % journey.route.place(pavilion()["at"])["name"])
+		sheltered = place.get("hut", false) or not pavilion().is_empty()
+		_eaten = false
+		log.add(journey.clock, "在%s休息" % place["name"])
+
+
+func get_up() -> void:
+	resting = false
+	sheltered = false
+
+
+## 坐下後可以吃一次;登山模式用掉一份行動糧。
+func can_eat() -> bool:
+	return resting and not _eaten and (exploring or gear.has("food"))
+
+
+func eat() -> void:
+	if not can_eat():
+		return
+	_eaten = true
+	vitality.add(Vitality.MEAL)
+	if not exploring:
+		gear.change("food", -1)
+		state.energy = minf(100.0, state.energy + HikerState.FOOD)
+
+
+## 看到一處風光;同一處一趟只算一次。
+func enjoy(id: String) -> void:
+	if id not in _enjoyed:
+		_enjoyed.append(id)
+		vitality.add(Vitality.SIGHT)
 
 
 ## 岔路附近可以走的支線:[{place, km, minutes}]。
@@ -270,6 +337,7 @@ func sleep(early := false) -> void:
 	_next_tick = journey.clock + 1.0
 	if not exploring:
 		state.sleep(gear)
+	vitality.sleep()
 	weather.refresh_forecast(int(journey.clock / DAY))
 	_update_slowdown(surroundings())
 
@@ -284,8 +352,8 @@ func surroundings() -> Dictionary:
 		"climbing": ahead >= elevation,
 		"elevation": elevation,
 		"temperature": weather.temperature(journey.clock, elevation),
-		"wind": 0.0 if resting else weather.wind(journey.clock, elevation),
-		"rain": kind == Weather.Kind.RAIN and not resting,
+		"wind": 0.0 if sheltered else weather.wind(journey.clock, elevation),
+		"rain": kind == Weather.Kind.RAIN and not sheltered,
 		"resting": resting,
 		"fog": kind == Weather.Kind.FOG,
 		"roped": journey.route.roped(journey.line, here["km"]),
@@ -294,10 +362,16 @@ func surroundings() -> Dictionary:
 
 func _tick() -> void:
 	var around := surroundings()
-	if exploring:
+	vitality.tick(around, gear.worn["raincoat"])
+	if exploring:   # 元氣只供參考,不減速也不待援
 		_update_slowdown(around)
 		return
+	var food: int = gear.counts["food"]
 	state.tick(around, gear)
+	if gear.counts["food"] < food:
+		vitality.add(Vitality.SNACK)
+	if vitality.spent() and state.rescue.is_empty():
+		state.rescue = "元氣耗盡"
 	if state.exhausted:
 		journey.pace = Journey.Pace.STOP
 	_update_slowdown(around)
@@ -307,7 +381,14 @@ func _tick() -> void:
 		log.add(journey.clock, "%s,待援" % state.rescue)
 		finished.emit()
 	else:
-		log.watch(journey.clock, journey, current_weather(), state.dangers())
+		log.watch(journey.clock, journey, current_weather(), _dangers())
+
+
+func _dangers() -> Dictionary:
+	var result := state.dangers()
+	if vitality.value < Vitality.LOW:
+		result["vitality"] = "元氣不足"
+	return result
 
 
 func _update_slowdown(around: Dictionary) -> void:
@@ -315,7 +396,7 @@ func _update_slowdown(around: Dictionary) -> void:
 		var push: float = 1.0 + maxf(0.0, around["wind"] - 8.0) * 0.02
 		journey.slowdown = minf(FITNESS_SLOWEST, push * (1.1 if around["rain"] else 1.0))
 		return
-	var factor := state.slowdown() * (1.0 + 0.02 * gear.weight())
+	var factor := state.slowdown() * vitality.slowdown() * (1.0 + 0.02 * gear.weight())
 	if around["rain"]:
 		factor *= 1.35 if around["roped"] else 1.1   # 岩面濕滑
 	factor *= 1.0 + maxf(0.0, around["wind"] - 8.0) * 0.02

@@ -16,7 +16,7 @@ const FORK_WAIT := 8.0
 const TURNED_WAIT := 1.5
 ## 坐下時身體降低的公尺數。
 const SEAT_DROP := 0.42
-## 坐在涼亭裡時,時間加快的倍率;健身模式不加快。
+## 坐著休息時,時間加快的倍率;健身模式不加快。
 const REST_SPEED := 5.0
 ## 每隔這麼多秒自動暫存,當機時最多少走這一段。
 const SAVE_EVERY := 60.0
@@ -50,9 +50,9 @@ var _fork_wait := 0.0
 ## 自動前進時走到岔路,等選擇的時間到了要接著走。
 var _drifting := false
 var _rest := RestStop.new()
-## 涼亭正面的方向,休息時鏡頭由外面看進亭子。
+## 座位正面的方向,休息時鏡頭由前方看過去。
 var _rest_front := Vector3.FORWARD
-## 鏡頭轉到亭子正面的程度,0 到 1。
+## 鏡頭轉到座位正面的程度,0 到 1。
 var _rest_look := 0.0
 ## 這一幀是踏步在前進,不是按鍵。
 var _stepped := false
@@ -72,7 +72,7 @@ func _ready() -> void:
 	%Hud.view_chosen.connect(%Camera.set_view)
 	%Hud.walk_called.connect(_walk_the_way)
 	%Hud.drone_called.connect(_launch)
-	%Hud.rest_called.connect(_enter_pavilion)
+	%Hud.rest_called.connect(_go_rest)
 	%Hud.place_picked.connect(move_to)
 	%Hud.guide_toggled.connect(_show_guide)
 	_steps.link_changed.connect(_link_changed)
@@ -173,7 +173,7 @@ func _process(delta: float) -> void:
 		save_trip()
 
 
-## 遊戲時間的倍率:坐在涼亭裡加快,走在整段走完的路段時放慢。
+## 遊戲時間的倍率:坐著休息時加快,走在整段走完的路段時放慢。
 func _time_rate() -> float:
 	if _rest.seated and not expedition.exploring:
 		return REST_SPEED
@@ -318,18 +318,18 @@ func _launch(center := _hiker.position) -> void:
 	_drone.launch(_hiker.hand(), center, _facing, _camera.terrain)
 
 
-## 走到涼亭旁的步道,再走進亭子坐下。
-func _enter_pavilion() -> void:
-	var building := expedition.pavilion()
+## 走到休息點旁的步道,再走過去坐下。
+func _go_rest() -> void:
+	var place := expedition.rest_place()
 	var points := PackedVector3Array([_hiker.position])
 	var from := _at
-	journey.distance = journey.place_distances()[building["at"]]
+	journey.distance = journey.place_distances()[place["id"]]
 	_locate()
 	for i in range(1, int(absf(_at - from) / 2.0) + 1):   # 沿步道走,不直接切過山坡
 		points.append(journey.sample(move_toward(from, _at, i * 2.0))["position"])
 	points.append(journey.sample(_at)["position"])
 	var gate := points.size() - 1
-	var seat: Dictionary = %Works.seat(building["kind"])
+	var seat: Dictionary = %Works.rest_seat(place["id"])
 	points.append_array(seat["points"])
 	_rest_front = seat["front"]
 	_rest.begin(points, gate, seat["facing"], _facing)
@@ -342,7 +342,7 @@ func _rest_a_while(delta: float) -> void:
 	if _rest.seated:
 		expedition.sit_down()
 	else:
-		expedition.resting = false
+		expedition.get_up()
 	if not _rest.active:
 		_facing = _rest.facing
 
@@ -350,7 +350,7 @@ func _rest_a_while(delta: float) -> void:
 ## 健身模式途中換到另一個地點。
 func move_to(line: String, distance: float) -> void:
 	_rest.cancel()
-	expedition.resting = false
+	expedition.get_up()
 	journey.start_at(line, distance)
 	%Hud.workout.moved()
 	_show_exactly(journey.distance)

@@ -59,7 +59,8 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 - 視角有 POV、跟隨與空拍機(C 切換),拖曳滑鼠環顧。
 - 在山頂按「起飛」(F)放出空拍機,繞山頂一圈後自己飛回來;霧、雨、強風與天黑不能飛。
 - 岔路前後 150 公尺內可以按「登上玉山前峰」等按鈕走支線;登山模式走到岔路會停下,在右側選方向就會自動走過去,放開再按前進則照原方向走。在主線岔路繼續按著前進,8 秒沒有選擇就沿主線走。
-- 在孟祿亭與白木林休憩亭可以「進涼亭休息」(E):坐著時沒有風雨、體力恢復較快,時間過得較快;再按一次或按前進就走回步道。
+- 左上角的「元氣」會因爬坡、強風和下雨降低;坐下休息、吃東西、登頂、看到風光和過夜會提升。登山模式元氣太低會走得慢,用完後 90 分鐘內沒有休息就要待援;健身模式只供參考。
+- 在山屋、涼亭、景點與山頂附近可以「坐下休息」(E),角色會走到座位坐下,還能吃一次東西。山屋和涼亭沒有風雨,露天的長椅仍會淋雨;登山模式坐著時時間過得較快。再按一次或按前進就走回步道。
 - 「撤退」列出能下山的出口與時間,選定後一路走回去。
 - 回到登山口或待援時行程結束,顯示分數與時間軸。
 - 按住或按下 Tab 看五項狀態;某一項危險時會自己出現。
@@ -86,7 +87,7 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 
 沒有手錶時,用放在口袋的 Android 手機(10 以上)計步。
 
-1. 手機開啟「行山計步」,按「開始」並允許權限。
+1. 照[手機的下載與連線說明](docs/PHONE.md)安裝「行山計步」,開啟後按「開始」並允許權限。
 2. 遊戲的「設定」把「踏步裝置」選為「手機」,等兩邊都顯示「已連線」。
 3. 手機放進口袋,進入步道後開始踏步。
 
@@ -96,7 +97,7 @@ tools\check_update.ps1     # 用本機的假 Release 檢查 update.bat
 cd mobile/android && ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-發版:第一次先由本人在 Git Bash 執行 `bash mobile/scripts/setup-signing.sh` 與 `bash mobile/scripts/setup-drive.sh`。之後改 `mobile/android/gradle.properties` 的 `VERSION_NAME`,推送 `mobile-v<版號>` 的 tag,通過檢查的 APK 會放到 Google Drive 與 GitHub Release。
+發版:第一次先由本人在 Git Bash 執行 `bash mobile/scripts/setup-signing.sh` 與 `bash mobile/scripts/setup-drive.sh`。之後改 `mobile/android/gradle.properties` 的 `VERSION_NAME`,推送 `mobile-v<版號>` 的 tag,通過檢查的 APK 會放到 Google Drive 與 GitHub Release。發版後把 `docs/PHONE.md` 的下載連結改成新版(遊戲裡的 QR 碼連到這一頁,網址不要改)。
 
 ## 重新產生山區資料
 

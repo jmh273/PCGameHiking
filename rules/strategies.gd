@@ -47,6 +47,7 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 	var slept := false
 	var slept_again := false
 	var resting := false
+	var sitting := false
 	var goal := route.first_with("goal")
 	while journey.clock - begin < TIMEOUT and not trip.is_over():
 		var kind := trip.current_weather()
@@ -73,10 +74,17 @@ static func run(route: RouteNetwork, strategy: Dictionary, seed_value: int) -> D
 			resting = true
 		elif state.stamina > 30.0 or state.temperature < 35.5:
 			resting = false
+		# 元氣低時在休息點坐到恢復。
+		sitting = not trip.rest_place().is_empty() and trip.vitality.value < (60.0 if sitting else 30.0) and journey.choosing.is_empty() and state.temperature > 35.5
+		if sitting:
+			trip.sit_down()
+			trip.eat()
+		else:
+			trip.get_up()
 		var windy := kind == Weather.Kind.RAIN or kind == Weather.Kind.GALE
 		trip.wear("raincoat", windy)
-		trip.wear("jacket", resting or state.temperature < 36.6)
-		trip.set_pace(Journey.Pace.STOP if resting else Journey.PLAYER_PACE)
+		trip.wear("jacket", resting or sitting or state.temperature < 36.6)
+		trip.set_pace(Journey.Pace.STOP if resting or sitting else Journey.PLAYER_PACE)
 		trip.advance(5.0)
 	var outcome := "timeout"
 	if trip.is_over():

@@ -40,6 +40,7 @@ try {
     $sights = 0
     foreach ($mountain in 'yushan', 'qilai', 'qilai_north', 'daba', 'hehuan', 'hehuan_nw', 'jiaming', 'nanheng') { $sights += [regex]::Matches((Get-Content -Raw -Encoding UTF8 "$PSScriptRoot\..\data\$mountain\sights.json"), '"id":').Count }
     if ($r.journal.tab -notmatch " 1/$sights`$" -or $r.journal.trips -ne 1) { Stop-Smoke 'JOURNAL' "journal shows '$($r.journal.tab)', trips $($r.journal.trips)" }
+    if ($r.watch.covered) { Stop-Smoke 'MENU' 'the device state covers the settings button' }
     if (-not $r.watch.searched -or -not $r.watch.closed) { Stop-Smoke 'WATCH' "searched for a watch: $($r.watch.searched), closed afterwards: $($r.watch.closed), button '$($r.watch.text)'" }
     if ($r.explore.line -ne 'summit' -or $r.explore.height -lt 25 -or -not $r.explore.landed) { Stop-Smoke 'EXPLORE' "started at '$($r.explore.line)', drone reached $($r.explore.height) m, landed: $($r.explore.landed)" }
     if (-not $r.tour.curated -or $r.tour.scenes -lt 12 -or -not $r.tour.returned) { Stop-Smoke 'TOUR' "curated: $($r.tour.curated), scenes $($r.tour.scenes), returned: $($r.tour.returned)" }

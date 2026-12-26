@@ -12,10 +12,12 @@ const DRAIN := 0.19
 ## 拉繩攀爬時體力消耗的倍率。
 const ROPED := 1.3
 const REST := 0.25
-## 坐在涼亭裡休息時,體力恢復的倍率。
+## 坐著休息時,體力恢復的倍率。
 const SEATED := 1.6
 const SICKNESS := 0.19
 const CHILL := 0.0045
+## 一份行動糧補充的熱量。
+const FOOD := 45.0
 const LOW_STAMINA := 25.0
 const LOW_WATER := 25.0
 const LOW_ENERGY := 20.0
@@ -39,7 +41,7 @@ var exhausted := false
 var rescue := ""
 
 
-## around:pace、climbing、elevation、temperature、wind、rain、fog、resting(坐在涼亭裡,可省略)。
+## around:pace、climbing、elevation、temperature、wind、rain、fog、resting(坐著休息,可省略)。
 func tick(around: Dictionary, gear: Gear) -> void:
 	var pace: int = around["pace"]
 	var moving := pace != Journey.Pace.STOP
@@ -63,7 +65,7 @@ func _consume(effort: float, gear: Gear) -> void:
 		water += 70.0
 	if energy < 30.0 and gear.has("food"):
 		gear.change("food", -1)
-		energy += 45.0
+		energy += FOOD
 
 
 func _update_temperature(around: Dictionary, moving: bool, slope: float, gear: Gear) -> void:

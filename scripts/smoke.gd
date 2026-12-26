@@ -86,7 +86,11 @@ func _watch(menu: Node, shots: String) -> Dictionary:
 	while not steps.connected and steps.tries == 0 and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 	await _shot(shots, "watch")
-	var result := {"searched": steps.connected or steps.tries > 0, "bluetooth": steps.bluetooth, "text": page.get_node("%StepsState").text,
+	menu._show_page(page, false, menu.get_node("%SettingsButton"))   # 狀態不可蓋住按鈕;打包版的版面可能和開發版不同
+	await _settle()
+	var covered: bool = menu.get_node("%Device").get_global_rect().intersects(menu.get_node("%SettingsButton").get_global_rect())
+	await _shot(shots, "device")
+	var result := {"covered": covered, "searched": steps.connected or steps.tries > 0, "bluetooth": steps.bluetooth, "text": page.get_node("%StepsState").text,
 			"missing_glyphs": Glyphs.missing(page.get_theme_default_font(), Glyphs.texts_in(page))}
 	page.get_node("%StepsOff").pressed.emit()
 	page.closed.emit()

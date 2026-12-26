@@ -51,6 +51,8 @@ var _materials := {}
 ## 瀑布前方清出的視野與水潭範圍 Vector3(x, z, 半徑)。
 var _openings: Array[Vector3] = []
 var _pools: Array[Vector3] = []
+## 地點 id → 長椅的位置與面向。
+var _benches := {}
 var _noise_picture: ImageTexture
 var _track := {}          ## 線 id → 每 4 公尺的平面位置
 var _beams := {}          ## [40 m 格, 材質] → 圓桿的位置,最後合併成一批
@@ -157,6 +159,7 @@ func build(view: TrailView) -> void:
 			"hehuan_lift": _hehuan_lift(node)
 			"hehuan_barracks": _hehuan_barracks(node, building["blocks"])
 			_: nanheng.building(building["kind"], node)
+	_build_benches()
 	_place_beams()
 
 
@@ -228,6 +231,100 @@ func ground() -> GroundMap:
 		var trail: Journey = _view.trails[part["line"]]
 		map.add_scrub(trail, terrain, trail._distance_of_km(part["from"]), trail._distance_of_km(part["to"]), part["up"], part["down"])
 	return map
+
+
+## 各休息點放一張原木長椅;涼亭裡本來就有。
+func _build_benches() -> void:
+	var route := _view.journey.route
+	var indoors := route.buildings.filter(func(b: Dictionary) -> bool: return b["kind"].begins_with("pavilion")).map(func(b: Dictionary) -> String: return b["at"])
+	for place: Dictionary in route.places:
+		if place["id"] in indoors or not Expedition.can_rest_at(route, place):
+			continue
+		var spot := _bench_spot(place)
+		var node := Node3D.new()
+		node.add_to_group("benches")
+		add_child(node)
+		node.transform = Transform3D(Basis.looking_at(spot["facing"]), spot["at"])
+		_box(node, Vector3(1.5, 0.09, 0.42), Vector3(0, 0.42, 0.12), "wood")
+		for x: float in [-0.55, 0.55]:
+			_box(node, Vector3(0.24, 0.7, 0.34), Vector3(x, 0.04, 0.12), "log")
+		_benches[place["id"]] = spot
+	for spot: Dictionary in _benches.values():
+		_pools.append(Vector3(spot["at"].x, spot["at"].z, 1.3))
+
+
+## 長椅的位置:有建物時放在正面外側,否則放在步道旁;挑平坦、不擋路、不在水裡或屋裡的地方。
+func _bench_spot(place: Dictionary) -> Dictionary:
+	var route := _view.journey.route
+	var trail: Journey = _view.trails[RouteNetwork.line_of(place)]
+	var at: float = trail.place_distances()[place["id"]]
+	var gate: Vector3 = trail.sample(at)["position"]
+	var spots := []
+	for building: Dictionary in route.buildings:
+		if building["at"] != place["id"]:
+			continue
+		var center := Vector3(building["x"], gate.y, building["z"])
+		var front := Vector3(building["facing"][0], 0, building["facing"][1]).normalized()
+		for i in 24:
+			var way := front.rotated(Vector3.UP, TAU * i / 24.0)
+			spots.append([center + way * (building["radius"] + 1.2), way, front.angle_to(way)])
+	for side: float in [-1.0, 1.0]:
+		for far: float in [2.4, 3.2, 4.2, 5.5]:
+			for along: float in [0.0, -4.0, 4.0, -8.0, 8.0]:
+				var beside := TrailView.beside(trail, clampf(at + along, 0.0, trail.total_length), side * far)
+				var way := (Vector3(beside.x, 0, beside.z) - Vector3(gate.x, 0, gate.z)).normalized()
+				spots.append([beside, way if terrain.height_at(beside.x + way.x * 6.0, beside.z + way.z * 6.0) < beside.y else -way, 4.0 + absf(along) * 0.1])
+	var best := {}
+	var least := INF
+	for spot: Array in spots:
+		var here := Vector3(spot[0].x, terrain.height_at(spot[0].x, spot[0].z), spot[0].z)
+		var cost: float = spot[2] + _bench_trouble(here, gate, trail)
+		if cost < least:
+			least = cost
+			best = {"at": here, "facing": spot[1], "trouble": cost - spot[2]}
+	return best
+
+
+## 不適合放長椅的程度;50 以上代表不該放在這裡。
+func _bench_trouble(at: Vector3, gate: Vector3, trail: Journey) -> float:
+	var flat := Vector2(at.x, at.z)
+	var from := Vector2(gate.x, gate.z)
+	var trouble := absf(at.y - gate.y) * 1.5 + maxf(0.0, from.distance_to(flat) - 12.0) * 0.5
+	for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+		trouble += absf(terrain.height_at(flat.x + way.x * 0.8, flat.y + way.y * 0.8) - at.y) * 6.0
+	for building: Dictionary in _view.journey.route.buildings:
+		var center := Vector2(building["x"], building["z"])
+		if center.distance_to(flat) < building["radius"] + 1.0:
+			trouble += 100.0
+		elif Geometry2D.get_closest_point_to_segment(center, from, flat).distance_to(center) < building["radius"] * 0.8 and center.distance_to(from) > building["radius"] * 0.8:
+			trouble += 60.0
+	for pool: Vector3 in _pools:
+		if Vector2(pool.x, pool.y).distance_to(flat) < pool.z + 0.8:
+			trouble += 100.0
+	for feature: Dictionary in _view.journey.route.features:
+		if feature["kind"] in ["roadside", "far_road"]:
+			for point: Array in feature.get("path", []):
+				if Vector2(point[0], point[2]).distance_to(flat) < feature.get("half", 3.0) + 2.0:
+					trouble += 100.0
+					break
+	for line: String in _view.trails:
+		var other: Journey = _view.trails[line]
+		var near: Vector3 = other.sample(_nearest(line, flat))["position"]
+		if Vector2(near.x, near.z).distance_to(flat) < 1.9:
+			trouble += 100.0
+	return trouble
+
+
+## 休息點的座位,格式同 seat。
+func rest_seat(place_id: String) -> Dictionary:
+	for building: Dictionary in _view.journey.route.buildings:
+		if building["at"] == place_id and building["kind"].begins_with("pavilion"):
+			return seat(building["kind"])
+	var spot: Dictionary = _benches[place_id]
+	var facing: Vector3 = spot["facing"]
+	var before: Vector3 = spot["at"] + facing * 0.7
+	before.y = terrain.height_at(before.x, before.z)
+	return {"points": PackedVector3Array([before, spot["at"]]), "facing": facing, "front": facing}
 
 
 ## 涼亭的座位:{points: 由亭前到座位的路徑, facing: 坐著時的面向, front: 亭子正面的方向}。

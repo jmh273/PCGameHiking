@@ -52,6 +52,8 @@ func test_step_device_is_chosen_on_the_settings_page():
 	var pid: int = WatchLink._pipe["pid"]
 	on.pressed.emit()
 	assert_eq(WatchLink._pipe["pid"], pid, "已經開著時再按不會多開一個")
+	var guide: Control = page.get_node("%PhoneGuide")
+	assert_false(guide.visible, "選手錶時不教下載手機 App")
 	var phone: Button = page.get_node("%StepsPhone")
 	phone.pressed.emit()
 	assert_true(phone.button_pressed)
@@ -63,11 +65,14 @@ func test_step_device_is_chosen_on_the_settings_page():
 	steps.wait(StepInput.TIMEOUT + 1.0)
 	page._show_steps()
 	assert_eq(state.text, "連線中:請在手機的「行山計步」按「開始」")
+	assert_true(guide.visible, "還沒連上時教玩家下載")
 	steps.receive('{"linked":true,"cadence":100,"heart":0,"from":"phone"}')
 	page._show_steps()
 	assert_eq(state.text, "已連線")
+	assert_false(guide.visible, "連上後收起")
 	texts += state.text + steps.advice()
 	off.pressed.emit()
+	assert_false(guide.visible)
 	assert_true(off.button_pressed)
 	assert_eq(state.text, "")
 	for i in 50:
@@ -94,7 +99,9 @@ func test_menu_shows_the_step_device():
 	menu.set_process(false)
 	var texts := ""
 	menu._show_device()
-	assert_false(menu.get_node("%Device").visible, "沒選裝置時不顯示")
+	assert_eq(menu.get_node("%DeviceState").text, menu.DEVICE_HINT, "沒選裝置時引導去設定")
+	assert_string_contains(menu.DEVICE_HINT, "手錶或手機")
+	texts += menu.DEVICE_HINT
 	WatchLink.command = ["cmd.exe", "/c", "set /p x="]
 	for case: Array in [
 			["StepsWatch", "", "手錶連線中:請在手錶上開啟虛擬跑步"],
@@ -116,7 +123,7 @@ func test_menu_shows_the_step_device():
 	assert_string_starts_with(menu.get_node("%DeviceState").text, "手機連線中")
 	page.get_node("%StepsOff").pressed.emit()
 	menu._show_device()
-	assert_false(menu.get_node("%Device").visible, "關掉後不顯示")
+	assert_eq(menu.get_node("%DeviceState").text, menu.DEVICE_HINT, "關掉後回到引導")
 	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), texts), "")
 	WatchLink.command = []
 

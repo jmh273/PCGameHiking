@@ -86,7 +86,7 @@ func before_each() -> void:
 	hud._sights.seen.clear()
 	hud._card_wait = 0.0
 	game._rest.cancel()
-	game.expedition.resting = false
+	game.expedition.get_up()
 	game.expedition.exploring = false
 	hud.get_node("%Card").visible = false
 	hud.get_node("%PeaksButton").button_pressed = false
@@ -399,11 +399,11 @@ func test_weather_and_clothes():
 
 
 func test_sleep_button_at_hut_only():
-	assert_false(hud.get_node("%Hut").visible)
+	assert_false(hud.get_node("%SleepButton").visible)
 	game.jump_to(journey.place_distances()["paiyun"])
 	journey.clock = 720.0
 	hud.refresh(0.0)
-	assert_true(hud.get_node("%Hut").visible)
+	assert_true(hud.get_node("%SleepButton").visible)
 	assert_true(hud.get_node("%SleepButton").disabled)
 	assert_string_contains(hud.get_node("%SleepButton").text, "14:00")
 	journey.clock = 900.0
@@ -544,6 +544,74 @@ func test_walks_into_each_pavilion_sits_and_comes_back():
 		assert_false(game.expedition.resting)
 		assert_eq(journey.distance, there)
 		assert_lt((hiker.position - journey.sample(there)["position"]).length(), 0.3)
+
+
+## 山屋、景點與山頂也走得過去坐下,再走回步道。
+func test_walks_to_the_benches_and_comes_back():
+	var works: Node3D = game.get_node("%Works")
+	var hiker: Node3D = game.get_node("%Hiker")
+	var terrain: TerrainData = game.get_node("%Terrain").data
+	for id: String in ["paiyun", "summit"]:
+		var spot: Dictionary = works._benches[id]
+		assert_lt(spot["trouble"], 50.0, id)
+		game.jump_to(journey.place_distances()[id] - 15.0)
+		game.expedition.set_pace(Journey.Pace.STOP)
+		hud.refresh(0.0)
+		assert_eq(hud.get_node("%RestButton").text, "坐下休息")
+		assert_false(hud.get_node("%EatButton").visible)
+		hud.get_node("%RestButton").pressed.emit()
+		var lowest := INF
+		for i in 80:
+			_rest_for(0.5)
+			if game._rest.sitting == 0.0:
+				lowest = minf(lowest, hiker.position.y - terrain.height_at(hiker.position.x, hiker.position.z))
+		assert_gt(lowest, -0.2, "不會陷進地面")
+		assert_true(game._rest.seated, id)
+		assert_lt((hiker.position - spot["at"]).slide(Vector3.UP).length(), 0.1)
+		assert_eq(game.expedition.sheltered, id == "paiyun")
+		hud.refresh(0.0)
+		assert_true(hud.get_node("%EatButton").visible)
+		assert_eq(hud.get_node("%RestButton").text, "起來繼續走")
+		_key(KEY_E)
+		_rest_for(25.0)
+		assert_false(game._rest.active)
+		assert_false(game.expedition.resting)
+
+
+func test_vitality_is_always_shown_and_explains_itself():
+	var vitality: Vitality = game.expedition.vitality
+	var note: Label = hud.get_node("%VitalityNote")
+	vitality.value = 60.0
+	hud._vitality = 60.0
+	hud._gain_left = 0.0
+	hud.refresh(0.0)
+	assert_eq(hud.get_node("%VitalityValue").text, "60")
+	assert_false(note.visible, "正常時只有數字")
+	vitality.add(Vitality.GOAL)
+	hud.refresh(0.0)
+	assert_eq(note.text, "+25")
+	hud.refresh(3.0)
+	assert_false(note.visible)
+	vitality.value = 10.0
+	hud.refresh(0.0)
+	assert_eq(note.text, "找地方坐下休息")
+	vitality.value = 0.0
+	vitality.empty = 30.0
+	hud.refresh(0.0)
+	assert_string_contains(note.text, "60 分鐘")
+	assert_eq(Glyphs.missing(load("res://assets/fonts/NotoSansTC.ttf"), "元氣坐下休息起來繼續走吃行動糧剩找地方再分鐘不就要待援耗盡"), "")
+	vitality.add(Vitality.START)
+	for tall: bool in [false, true]:   # 三行說明的卡片不可碰到左上角
+		hud.get_node("%ChartButton").button_pressed = tall
+		hud.get_node("%CardText").text = "一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六"
+		hud.get_node("%Card").visible = true
+		hud._card_left = 5.0
+		for i in 4:
+			hud.refresh(0.0)
+			await wait_process_frames(1)
+		assert_false(hud.get_node("%Card").get_global_rect().intersects(hud.get_node("Status").get_global_rect()), "高度圖 %s" % tall)
+	hud.get_node("%ChartButton").button_pressed = false
+	hud.close_card()
 
 
 func test_sights_appear_with_photo_while_walking():

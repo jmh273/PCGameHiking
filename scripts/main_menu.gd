@@ -1,5 +1,7 @@
 extends Node
 
+const DEVICE_HINT := "到「設定」連接手錶或手機,原地踏步就能前進"
+
 
 func _ready() -> void:
 	%Version.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
@@ -14,6 +16,7 @@ func _ready() -> void:
 	%SettingsPage.closed.connect(_show_page.bind(%SettingsPage, false, %SettingsButton))
 	%QuitButton.pressed.connect(get_tree().quit)
 	%CreditsPage.closed.connect(_show_page.bind(%CreditsPage, false, %CreditsButton))
+	%Device.grow_horizontal = Control.GROW_DIRECTION_END   # 寫在場景檔會在匯出時遺失,打包版就往左長、蓋住「設定」
 	%StartButton.grab_focus()
 	_show_device()
 
@@ -22,9 +25,10 @@ func _process(_delta: float) -> void:
 	_show_device()
 
 
+## 「設定」旁的一行:選了踏步裝置時為連線狀態,沒選時引導玩家去設定。
 func _show_device() -> void:
-	%DeviceState.text = %SettingsPage.device_state()
-	%Device.visible = not %DeviceState.text.is_empty()
+	var state: String = %SettingsPage.device_state()
+	%DeviceState.text = DEVICE_HINT if state.is_empty() else state
 
 
 func _tour() -> void:

@@ -19,12 +19,14 @@ const FADE := 0.4
 const SIDE := 24.0
 ## 短訊息停留的秒數。
 const NOTICE := 2.5
+## 元氣一次增加這麼多以上才顯示數字。
+const GAIN := 2.0
 ## 風光卡片停留的秒數,以及到下一張之間的間隔。
 const CARD_LASTS := 12.0
 const CARD_GAP := 3.0
 ## 風光卡片的照片高度;下方換成高度圖時改矮,才不會頂到左上角的時間。
-const PHOTO_HEIGHT := 200.0
-const PHOTO_LOW := 90.0
+const PHOTO_HEIGHT := 164.0
+const PHOTO_LOW := 56.0
 const EXPLORE := preload("res://scenes/explore.tscn")
 const DANGER := Color(0.72, 0.22, 0.10)
 const FLIGHT := {Weather.Kind.FOG: "霧太濃", Weather.Kind.RAIN: "下雨", Weather.Kind.GALE: "風太大"}
@@ -64,6 +66,11 @@ var _map: Control
 var _notice_left := 0.0
 ## 還沒走過,一直提示怎麼前進。
 var _hinting := false
+## 在山屋過夜後拿到當天的預報。
+var _forecast_known := false
+## 上次顯示的元氣,以及變化數字還要顯示幾秒。
+var _vitality := -1.0
+var _gain_left := 0.0
 
 
 func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Drone, rest_stop: RestStop) -> void:
@@ -93,6 +100,7 @@ func setup(trip: Expedition, sights: Sightings, terrain: TerrainData, flyer: Dro
 	%SleepButton.pressed.connect(_sleep.bind(false))
 	%EarlyButton.pressed.connect(_sleep.bind(true))
 	%RestButton.pressed.connect(take_rest)
+	%EatButton.pressed.connect(_eat)
 	%MapButton.pressed.connect(open_map)
 	%CardButton.pressed.connect(close_card)
 	%PeaksButton.toggled.connect(_show_peaks)
@@ -133,7 +141,7 @@ func _condition_row(title: String) -> Array:
 	return [label, bar, note]
 
 
-## 空拍機在飛,或角色正在涼亭裡;這時不能走動。
+## 空拍機在飛,或角色正在休息;這時不能走動。
 func busy() -> bool:
 	return drone.flying or rest.active
 
@@ -166,14 +174,19 @@ func grounded_reason() -> String:
 	return "天黑" if Weather.is_dark(journey.clock) else FLIGHT.get(expedition.current_weather(), "")
 
 
-## 走進附近的涼亭坐下,或起來走回步道。
+## 走到附近的休息點坐下,或起來走回步道。
 func take_rest() -> void:
 	if rest.active:
 		rest.leave()
-	elif not expedition.pavilion().is_empty() and not busy() and not expedition.is_over():
+	elif not expedition.rest_place().is_empty() and not busy() and not expedition.is_over():
 		%RetreatButton.set_pressed_no_signal(false)
 		expedition.set_pace(Journey.Pace.STOP)
 		rest_called.emit()
+	refresh(0.0)
+
+
+func _eat() -> void:
+	expedition.eat()
 	refresh(0.0)
 
 
@@ -259,7 +272,7 @@ func _sleep(early: bool) -> void:
 	if day < expedition.weather.forecast.size() and not expedition.exploring:
 		var kinds: Array = expedition.weather.forecast[day]
 		%HutForecast.text = "今日預報 上午%s 下午%s" % [Weather.NAMES[kinds[0]], Weather.NAMES[kinds[1]]]
-		%HutForecast.visible = true
+		_forecast_known = true
 	refresh(0.0)
 
 
@@ -283,6 +296,7 @@ func _update_sight(delta: float) -> void:
 ## 顯示一處風光,並記進日誌。
 func _show_sight(sight: Dictionary) -> void:
 	_sights.seen.append(sight["id"])
+	expedition.enjoy(sight["id"])
 	var first := Journal.see(sight["id"])
 	_found += int(first)
 	%CardPhoto.texture = Sights.photo(journey.route.id, sight["id"])
@@ -621,15 +635,17 @@ func refresh(delta: float) -> void:
 		_view_buttons[view].set_pressed_no_signal(view == _view)
 		_view_buttons[view].disabled = drone.flying
 	%MapButton.disabled = not expedition.exploring or busy()
-	%RestButton.visible = rest.active or not expedition.pavilion().is_empty() and not expedition.is_over()
-	%RestButton.text = "離開涼亭" if rest.active else "進涼亭休息"
+	_update_rest()
+	_update_vitality(delta)
 	%DroneButton.text = "降落" if drone.flying else "起飛"
 	%DroneButton.disabled = expedition.is_over() or drone.returning() or not drone.flying and not expedition.at_summit()
 	for id: String in ["jacket", "raincoat"]:
 		var button: Button = %JacketButton if id == "jacket" else %RaincoatButton
 		button.disabled = not expedition.gear.has(id)
 		button.set_pressed_no_signal(expedition.gear.worn[id])
-	%Hut.visible = expedition.near_hut()
+	for part: Control in [%SleepButton, %EarlyButton]:
+		part.visible = expedition.near_hut()
+	%HutForecast.visible = _forecast_known and expedition.near_hut()
 	%SleepButton.disabled = not expedition.can_sleep()
 	%SleepButton.text = "過夜到 05:00" if expedition.hut_is_open() else "過夜(14:00 開放)"
 	%EarlyButton.disabled = not expedition.can_wake_early()
@@ -646,6 +662,40 @@ func refresh(delta: float) -> void:
 	%RouteBar.follow()
 	%RouteChart.follow()
 	_update_place_name(delta)
+
+
+## 休息、吃東西;兩者只在能休息的地方出現。
+func _update_rest() -> void:
+	var place := expedition.rest_place()
+	%RestButton.visible = rest.active or not place.is_empty() and not expedition.is_over()
+	%RestButton.text = "起來繼續走" if rest.active else "坐下休息"
+	%EatButton.visible = rest.active
+	%EatButton.disabled = not expedition.can_eat()
+	%EatButton.text = "吃東西" if expedition.exploring else "吃行動糧(剩 %d)" % expedition.gear.counts["food"]
+
+
+## 左上角的元氣:一次增加一截時顯示增加多少,偏低時說明該做什麼。
+func _update_vitality(delta: float) -> void:
+	var now := expedition.vitality.value
+	var gain := now - _vitality
+	if _vitality >= 0.0 and gain >= GAIN:
+		%VitalityNote.text = "+%d" % roundi(gain)
+		_gain_left = NOTICE
+	_vitality = now
+	_gain_left -= delta
+	var low := now < Vitality.LOW and not rest.active   # 已經坐下就不必再提醒
+	%Vitality.value = now
+	%VitalityValue.text = str(roundi(now))
+	%VitalityNote.visible = _gain_left > 0.0 or low
+	if _gain_left <= 0.0 and low:
+		%VitalityNote.text = "找地方坐下休息"
+		if now <= 0.0 and not expedition.exploring:
+			%VitalityNote.text = "再 %d 分鐘不休息就要待援" % ceili(Vitality.LAST - expedition.vitality.empty)
+	for part: Label in [%VitalityValue, %VitalityNote]:
+		if low and _gain_left <= 0.0:
+			part.add_theme_color_override("font_color", DANGER)
+		else:
+			part.remove_theme_color_override("font_color")
 
 
 func _update_condition() -> void:

@@ -37,41 +37,73 @@ offset_left = 24.0
 offset_top = 24.0
 mouse_filter = 2
 
-[node name="Row" type="HBoxContainer" parent="Status"]
+[node name="Rows" type="VBoxContainer" parent="Status"]
+layout_mode = 2
+theme_override_constants/separation = 2
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Status/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 24
 mouse_filter = 2
 
-[node name="Clock" type="Label" parent="Status/Row"]
+[node name="Clock" type="Label" parent="Status/Rows/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "08:00"
 
-[node name="Elevation" type="Label" parent="Status/Row"]
+[node name="Elevation" type="Label" parent="Status/Rows/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "0 m"
 
-[node name="Km" type="Label" parent="Status/Row"]
+[node name="Km" type="Label" parent="Status/Rows/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "0.0K"
 
-[node name="WeatherName" type="Label" parent="Status/Row"]
+[node name="WeatherName" type="Label" parent="Status/Rows/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "晴"
 
-[node name="KeyCadence" type="Label" parent="Status/Row"]
+[node name="KeyCadence" type="Label" parent="Status/Rows/Row"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = ""
+
+[node name="Mood" type="HBoxContainer" parent="Status/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+mouse_filter = 2
+
+[node name="VitalityName" type="Label" parent="Status/Rows/Mood"]
+layout_mode = 2
+text = "元氣"
+
+[node name="Vitality" type="ProgressBar" parent="Status/Rows/Mood"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+show_percentage = false
+
+[node name="VitalityValue" type="Label" parent="Status/Rows/Mood"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+
+[node name="VitalityNote" type="Label" parent="Status/Rows/Mood"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 
 [node name="Watch" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -164,7 +196,7 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 visible = false
 offset_left = 24.0
-offset_top = 118.0
+offset_top = 134.0
 mouse_filter = 2
 
 [node name="ConditionRows" type="GridContainer" parent="Condition"]
@@ -177,7 +209,6 @@ mouse_filter = 2
 
 [node name="Hut" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
-visible = false
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
@@ -186,14 +217,42 @@ grow_horizontal = 2
 theme_override_constants/separation = 10
 mouse_filter = 2
 
-[node name="SleepButton" type="Button" parent="Hut"]
+[node name="Break" type="HBoxContainer" parent="Hut"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 10
+mouse_filter = 2
+
+[node name="RestButton" type="Button" parent="Hut/Break"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "坐下休息"
+
+[node name="EatButton" type="Button" parent="Hut/Break"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "吃東西"
+
+[node name="Night" type="HBoxContainer" parent="Hut"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 10
+mouse_filter = 2
+
+[node name="SleepButton" type="Button" parent="Hut/Night"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "過夜"
 
-[node name="EarlyButton" type="Button" parent="Hut"]
+[node name="EarlyButton" type="Button" parent="Hut/Night"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -208,17 +267,6 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.13, 0.25, 0.23, 1)
 theme_override_constants/outline_size = 8
 horizontal_alignment = 1
-
-[node name="RestButton" type="Button" parent="."]
-unique_name_in_owner = true
-visible = false
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_top = 222.0
-grow_horizontal = 2
-focus_mode = 0
-text = "進涼亭休息"
 
 [node name="Side" type="MarginContainer" parent="."]
 anchors_preset = 15

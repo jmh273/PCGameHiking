@@ -50,6 +50,7 @@ func _show_steps() -> void:
 	for button: Button in [%StepsOff, %StepsWatch, %StepsPhone]:
 		button.set_pressed_no_signal(button == chosen)
 	%StepsState.text = _steps_state()
+	%PhoneGuide.visible = WatchLink.device == "phone" and not %Steps.connected   # 連上了就不必再教下載
 
 
 ## 主選單用的一行狀態,例如「手錶已連線」;沒選裝置時為空的。

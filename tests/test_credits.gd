@@ -2,7 +2,7 @@ extends GutTest
 
 ## 自製、不需登記的檔案。
 const OWN_FILES := ["assets/credits.json", "assets/theme.tres", "assets/icon/icon.svg", "data/gear.json", "data/tours.json", "assets/hiker/hiker.glb",
-		"assets/menu.jpg"]
+		"assets/menu.jpg", "assets/phone-qr.png"]
 ## 每條路線自製的檔案。
 const OWN_NAMES := ["pack.json", "sights.json", "credits.json", ".gdignore"]
 
